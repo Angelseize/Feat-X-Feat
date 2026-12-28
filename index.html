@@ -111,7 +111,7 @@ button.txt{background:none;border:0;color:var(--mut);font-size:13px;text-decorat
 
 #splash{position:fixed;inset:0;z-index:999;background:#0C0B0A;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s ease}
 #splash.off{opacity:0;pointer-events:none}
-#splash img{width:min(62vw,280px);height:auto;animation:spin 7s linear infinite;border-radius:50%}
+#splash img{width:min(88vw,420px);height:auto;animation:spin 7s linear infinite;border-radius:50%}
 #splash .t{font:400 44px/1 "Instrument Serif",Georgia,serif;color:#EFE9DC}
 #splash .t em{color:#FF5A36;font-style:normal}
 #splash .s{font:600 11px/1 "DM Sans",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#8D8777}
@@ -119,7 +119,7 @@ button.txt{background:none;border:0;color:var(--mut);font-size:13px;text-decorat
 </style>
 </head>
 <body>
-<div id="splash"><img src="apple-touch-icon.png" alt=""><div class="t">Feat <em>×</em> Feat</div><div class="s">Una canción · Dos artistas · Nueve cruces</div></div>
+<div id="splash"><img src="apple-touch-icon.png" alt=""></div>
 <main>
 <p class="sub" id="num"></p>
 <h1>Feat <em>x</em> Feat</h1>
@@ -245,6 +245,6 @@ $("rnd").onclick=()=>start(Math.floor(Math.random()*1e9),"Tablero aleatorio");
 $("day").onclick=()=>start(20260000+dayNo(),`Tablero #${dayNo()}`);
 $("day").click();
 </script>
-<script>setTimeout(function(){var e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(function(){e.remove()},500)}},1400);</script>
+<script>setTimeout(function(){var e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(function(){e.remove()},500)}},5000);</script>
 </body>
 </html>
