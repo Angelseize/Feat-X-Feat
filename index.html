@@ -8,6 +8,15 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <meta name="apple-mobile-web-app-title" content="Feat X Feat">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0C0B0A">
+<link rel="apple-touch-startup-image" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3)" href="splash-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3)" href="splash-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)" href="splash-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:2)" href="splash-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width:414px) and (device-height:896px) and (-webkit-device-pixel-ratio:3)" href="splash-1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:667px) and (-webkit-device-pixel-ratio:2)" href="splash-750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3)" href="splash-1125x2436.png">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Instrument+Serif&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0C0B0A;--ink:#EFE9DC;--mut:#8D8777;--sur:#171513;--sur2:#221F1B;--line:#34302A;--hot:#FF5A36;color-scheme:dark;
@@ -99,9 +108,18 @@ button.txt{background:none;border:0;color:var(--mut);font-size:13px;text-decorat
 #slist .mine span::before{content:"";display:inline-block;width:10px;height:5px;border-left:2px solid #0C0B0A;border-bottom:2px solid #0C0B0A;transform:rotate(-45deg);margin-right:9px;vertical-align:2px}
 #slab{margin-bottom:6px}
 @media (prefers-reduced-motion:reduce){.sh,.c{animation:none;transition:none}}
+
+#splash{position:fixed;inset:0;z-index:999;background:#0C0B0A;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s ease}
+#splash.off{opacity:0;pointer-events:none}
+#splash img{width:min(62vw,280px);height:auto;animation:spin 7s linear infinite;border-radius:50%}
+#splash .t{font:400 44px/1 "Instrument Serif",Georgia,serif;color:#EFE9DC}
+#splash .t em{color:#FF5A36;font-style:normal}
+#splash .s{font:600 11px/1 "DM Sans",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#8D8777}
+@keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
+<div id="splash"><img src="apple-touch-icon.png" alt=""><div class="t">Feat <em>×</em> Feat</div><div class="s">Una canción · Dos artistas · Nueve cruces</div></div>
 <main>
 <p class="sub" id="num"></p>
 <h1>Feat <em>x</em> Feat</h1>
@@ -227,5 +245,6 @@ $("rnd").onclick=()=>start(Math.floor(Math.random()*1e9),"Tablero aleatorio");
 $("day").onclick=()=>start(20260000+dayNo(),`Tablero #${dayNo()}`);
 $("day").click();
 </script>
+<script>setTimeout(function(){var e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(function(){e.remove()},500)}},1400);</script>
 </body>
 </html>
