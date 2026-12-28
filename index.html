@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Feat X Feat</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Instrument+Serif&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0C0B0A;--ink:#EFE9DC;--mut:#8D8777;--sur:#171513;--sur2:#221F1B;--line:#34302A;--hot:#FF5A36;color-scheme:dark;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 "DM Sans",system-ui,sans-serif}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.11;
+background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.1 -.1'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+main{max-width:460px;margin:0 auto;padding:22px 16px 44px;position:relative}
+.sub,.lab{font:600 11px/1 "DM Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.sub{margin:0 0 12px}
+h1{font:400 clamp(60px,19vw,84px)/.86 "Instrument Serif",Georgia,serif;letter-spacing:-.015em;margin:0 0 10px}
+h1 em{color:var(--hot);padding:0 .03em}
+.tag{font:400 15px/1.3 "DM Sans",sans-serif;color:var(--mut);margin:0 0 20px}
+details{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:11px 0;margin-bottom:20px;font-size:14px;color:var(--mut)}
+summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;font:600 11px/1 "DM Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ink)}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+"}details[open] summary::after{content:"–"}
+details p{margin:10px 0 0}
+.g{display:grid;grid-template-columns:minmax(0,.6fr) repeat(3,minmax(0,1fr));gap:6px}
+.h{display:flex;align-items:center;overflow-wrap:anywhere}
+.hc{justify-content:center;text-align:center;font:500 12px/1.15 "DM Sans",sans-serif;border:1px solid var(--line);border-radius:999px;padding:7px 6px;min-height:34px}
+.hr{justify-content:flex-start;text-align:left;font:500 12px/1.2 "DM Sans",sans-serif;color:var(--mut);padding-right:4px}
+.c{aspect-ratio:1;border-radius:8px;border:1px solid var(--line);background:var(--sur);color:var(--ink);padding:8px;font:500 clamp(10px,3.1vw,13px)/1.15 "DM Sans",sans-serif;display:flex;align-items:flex-end;justify-content:flex-start;text-align:left;position:relative;overflow-wrap:anywhere;transition:transform .12s,box-shadow .12s,background-color .3s,border-color .3s}
+button.c{cursor:pointer}
+button.c:not(.f):not(.gv){color:var(--mut)}
+button.c:hover{border-color:#6a6355}
+.c.on{background:var(--ink);color:#0C0B0A;border-color:var(--ink);box-shadow:4px 4px 0 var(--hot);transform:translate(-2px,-2px)}
+.c.on::after{content:"";position:absolute;top:9px;left:9px;width:13px;height:7px;border-left:2.5px solid #0C0B0A;border-bottom:2.5px solid #0C0B0A;transform:rotate(-45deg)}
+.c.f{border-color:transparent}
+.c.f b{position:absolute;top:6px;right:6px;border-radius:999px;padding:2px 7px;font:600 10px/1.3 "DM Sans",sans-serif;background:#0C0B0A;color:var(--ink)}
+.r0{background:#277A49;color:#fff}
+.r1{background:var(--hot);color:#0C0B0A}
+.r2{background:var(--ink);color:#0C0B0A}
+.r3{background:var(--sur2);color:var(--ink);border:1px solid #4a453c}
+.c.gv{border-style:dashed;background:transparent;color:var(--mut);align-items:center;font-weight:400}
+.sh{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.st{display:flex;justify-content:space-between;align-items:center;margin:24px 0 18px}
+.pips{display:flex;gap:4px}
+.pips i{display:block;width:22px;height:22px;border-radius:50%}
+.pips i svg{display:block;width:100%;height:100%}
+.pips i.x{border:1px dashed #4a453c}
+#who{font:500 18px/1.2 "DM Sans",sans-serif;margin:8px 0 12px}
+form{display:flex;gap:8px}
+#q{flex:1;min-width:0;font:inherit;font-size:16px;padding:13px 14px;border-radius:8px;border:1px solid var(--line);background:var(--sur);color:var(--ink)}
+#q::placeholder{color:#6b665a}
+#q:focus{outline:none;border-color:var(--ink)}
+button{font:inherit;cursor:pointer}
+button.go{background:var(--ink);color:#0C0B0A;font-weight:600;border:0;border-radius:999px;padding:13px 22px;box-shadow:3px 3px 0 var(--hot)}
+button.go:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--hot)}
+button.sec{background:transparent;color:var(--ink);font-weight:500;font-size:14px;border:1px solid #6a6355;border-radius:999px;padding:10px 18px}
+button.txt{background:none;border:0;color:var(--mut);font-size:13px;text-decoration:underline;text-underline-offset:3px;padding:6px 0}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+#sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#sug button{font-size:13px;font-weight:500;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:5px 12px}
+#msg{min-height:22px;margin:14px 0 0;font-size:14px;color:var(--mut)}
+#rect{margin-top:10px}
+.row{display:flex;align-items:center;gap:16px;margin-top:22px;flex-wrap:wrap}
+.sp{flex:1}
+#end{margin-top:26px;border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--sur);box-shadow:5px 5px 0 var(--hot)}
+#end p{margin:8px 0 0;font-size:14px}
+#end .sc{font:400 84px/.9 "Instrument Serif",Georgia,serif;margin:8px 0 4px}
+#dlg,#sheet{position:fixed;inset:0;background:rgba(6,5,4,.78);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px));z-index:60}
+#dlg .box,#sheet .box{background:var(--sur);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:18px;max-width:420px;width:100%;max-height:100%;overflow:auto;box-shadow:6px 6px 0 var(--hot)}
+#dlg h2,#sheet h2{margin:0 0 6px;font:600 18px/1.2 "DM Sans",sans-serif}
+#dlg p,#sheet p{margin:0 0 12px;font-size:14px;color:var(--mut)}
+#opts{display:grid;gap:6px;margin-bottom:8px}
+#opts label{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-weight:500}
+#opts label:has(input:checked){background:var(--ink);color:#0C0B0A;border-color:var(--ink)}
+#opts input{width:18px;height:18px;accent-color:#0C0B0A}
+#dlg .row{flex-direction:column;align-items:stretch;gap:10px;margin-top:6px}
+#dlg .row button{width:100%}
+#dlg .row button.txt{text-align:center}
+.c.bad{background:#C0362B;border-color:#C0362B;color:#fff}
+.vfly{position:fixed;z-index:70;pointer-events:none}
+.vfly .vh{position:absolute;inset:0}
+.vfly .vh svg{display:block;width:100%;height:100%}
+.vfly .l{clip-path:inset(0 50% 0 0)}
+.vfly .r{clip-path:inset(0 0 0 50%)}
+.vfly .crack{position:absolute;inset:0;width:100%;height:100%;opacity:0;overflow:visible}
+#slist{display:grid;gap:6px;margin:12px 0 10px;max-height:44vh;overflow:auto}
+#slist div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-weight:500}
+#slist b{font:600 12px/1.3 "DM Sans",sans-serif;border:1px solid var(--line);border-radius:999px;padding:2px 9px;white-space:nowrap}
+#slist .mine{background:var(--ink);color:#0C0B0A;border-color:var(--ink)}
+#slist .mine b{border-color:#0C0B0A}
+#slist .mine span::before{content:"";display:inline-block;width:10px;height:5px;border-left:2px solid #0C0B0A;border-bottom:2px solid #0C0B0A;transform:rotate(-45deg);margin-right:9px;vertical-align:2px}
+#slab{margin-bottom:6px}
+@media (prefers-reduced-motion:reduce){.sh,.c{animation:none;transition:none}}
+</style>
+</head>
+<body>
+<main>
+<p class="sub" id="num"></p>
+<h1>Feat <em>x</em> Feat</h1>
+<p class="tag">Una canción. Dos artistas. Nueve cruces.</p>
+<details><summary>Cómo se juega</summary>
+<p>Toca una casilla y escribe una canción donde canten juntos el artista de la fila y el de la columna. Pueden salir más invitados.</p>
+<p>Tienes 9 intentos; cada intento, acierte o falle, gasta uno. Cada casilla llena suma su rareza (el % de gente que puso esa misma canción) y cada casilla vacía suma 100. Menos es mejor: de 0 a 900. La rareza y tu puntaje se revelan hasta el final. Una canción solo se usa una vez. Si te rindes en una casilla no gastas intento, pero cuenta como vacía.</p></details>
+<div class="g" id="grid"></div>
+<div class="st"><span class="lab">Intentos</span><div class="pips" id="pips" aria-label="Intentos restantes"></div></div>
+<div id="ask">
+<div class="lab">Casilla elegida</div>
+<div id="who"></div>
+<form id="f" autocomplete="off"><input id="q" placeholder="Escribe una canción" aria-label="Canción" enterkeyhint="go"><button class="go" type="submit">Probar</button></form>
+<div id="sug"></div>
+</div>
+<p id="msg" role="status"></p>
+<div id="rect" hidden><button class="sec" id="rbtn" type="button">Rectificar: sí la cantan juntos</button></div>
+<div class="row"><button class="sec" id="fin" type="button">Rendirse</button><span class="sp"></span><button class="txt" id="rnd" type="button">Tablero nuevo</button><button class="txt" id="day" type="button">Tablero de hoy</button></div>
+<div id="end" hidden></div>
+</main>
+<div id="sheet" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="st2"><div class="lab" id="slab"></div><h2 id="st2"></h2><p id="smine"></p><div id="slist"></div><p>Menos % es mejor. La rareza todavía es simulada.</p><div class="row"><button class="sec" id="sclose" type="button">Cerrar</button></div></div></div>
+<div id="dlg" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="dt"><h2 id="dt">¿Rendirte?</h2><p>Elige en qué casillas. Rendirte no gasta intentos, pero cada casilla rendida cuenta como vacía (100).</p><div id="opts"></div><p id="dmsg" role="status"></p><div class="row"><button class="go" id="dgo" type="button">Rendirme en las elegidas</button><button class="sec" id="dall" type="button">Rendirme en todo el juego</button><button class="txt" id="dno" type="button">Cancelar</button></div></div></div>
+<script>
+const D={"artists":["Bad Bunny","Feid","Myke Towers","Maluma","Karol G","J Balvin","Ozuna","Anuel AA","Rauw Alejandro","Farruko","Nicky Jam","Arcángel","De La Ghetto","Wisin","Yandel","Sech","Mora","Jhay Cortez"],"songs":[{"t":"+57","k":"57","a":[1,3,4,5]},{"t":"100","k":"100","a":[6,7]},{"t":"105F (Remix)","k":"105f","a":[2,9,11]},{"t":"2/Catorce","k":"2catorce","a":[1,8]},{"t":"47 (Remix)","k":"47","a":[0,7,9]},{"t":"512","k":"512","a":[16,17]},{"t":"6 AM","k":"6am","a":[5,9]},{"t":"69","k":"69","a":[1,10]},{"t":"911 (Remix)","k":"911","a":[15,17]},{"t":"9AM – Me Dijo Que! Xopa!","k":"9ammedijoquexopa","a":[2,15]},{"t":"A Correr Los Lakers (Remix)","k":"acorrerloslakers","a":[6,10,11]},{"t":"Abusadora","k":"abusadora","a":[2,8,13,14]},{"t":"Acho PR","k":"achopr","a":[0,11]},{"t":"Adicto","k":"adicto","a":[6,7,13]},{"t":"Adivino","k":"adivino","a":[0,2]},{"t":"Ahora Dice","k":"ahoradice","a":[5,6,7,8,11]},{"t":"Ahora Me Llama","k":"ahoramellama","a":[0,4]},{"t":"Algo Me Gusta De Ti","k":"algomegustadeti","a":[13,14]},{"t":"Aloha","k":"aloha","a":[3,8]},{"t":"AM","k":"am","a":[0,5]},{"t":"Amantes y Amigos","k":"amantesyamigos","a":[11,15]},{"t":"Amor de Dos","k":"amordedos","a":[4,10]},{"t":"Andan Por Ahí","k":"andanporahi","a":[0,6,9,10,11,13]},{"t":"Ande Con Quien Ande","k":"andeconquienande","a":[2,17]},{"t":"Antes","k":"antes","a":[6,7]},{"t":"Arca 10Mil","k":"arca10mil","a":[1,11]},{"t":"Así Soy Yo","k":"asisoyyo","a":[0,7]},{"t":"Atrévete","k":"atrevete","a":[10,15]},{"t":"Ayer (Remix)","k":"ayer","a":[7,9]},{"t":"Ayer 2","k":"ayer2","a":[5,7,10]},{"t":"Ayer y Hoy","k":"ayeryhoy","a":[11,16]},{"t":"Baby","k":"baby","a":[9,10]},{"t":"Baby Father 2.0","k":"babyfather20","a":[2,11]},{"t":"Bad Con Nicky","k":"badconnicky","a":[0,10]},{"t":"Badwine Extended Remix","k":"badwine","a":[1,9]},{"t":"Baila Baila Baila (Remix)","k":"bailabailabaila","a":[5,6,7,9]},{"t":"Barranquilla Bajo Cero","k":"barranquillabajocero","a":[1,2]},{"t":"Bebé Qué Bien Te Ves","k":"bebequebienteves","a":[1,5]},{"t":"Bentley","k":"bentley","a":[2,15]},{"t":"Besos Mojados","k":"besosmojados","a":[13,14]},{"t":"Billetes de 100","k":"billetesde100","a":[2,5]},{"t":"Blockia","k":"blockia","a":[0,9]},{"t":"Bonita Remix","k":"bonita","a":[5,13]},{"t":"Borracho y Loco","k":"borrachoyloco","a":[2,14]},{"t":"Botero","k":"botero","a":[3,11]},{"t":"Brickell","k":"brickell","a":[1,14]},{"t":"Bum Bum Tam Tam (Remix)","k":"bumbumtamtam","a":[0,5]},{"t":"Café Malibú","k":"cafemalibu","a":[15,16]},{"t":"Caile","k":"caile","a":[0,12]},{"t":"Caliente","k":"caliente","a":[5,12]},{"t":"Canción Con Yandel","k":"cancionconyandel","a":[0,14]},{"t":"Caramelo Remix","k":"caramelo","a":[2,4,6]},{"t":"Cazadores","k":"cazadores","a":[8,11]},{"t":"Celos","k":"celos","a":[2,5]},{"t":"China","k":"china","a":[4,5,6,7]},{"t":"Como Lo Hacía Yo (Remix)","k":"comolohaciayo","a":[10,11]},{"t":"Como Se Siente","k":"comosesiente","a":[0,17]},{"t":"Como Soy II","k":"comosoyii","a":[7,9,11]},{"t":"Como Un Bebé","k":"comounbebe","a":[0,5]},{"t":"Conocerte","k":"conocerte","a":[2,6]},{"t":"Contra el Mundo","k":"contraelmundo","a":[6,7]},{"t":"Contrabando","k":"contrabando","a":[8,13]},{"t":"Coronamos (Remix II)","k":"coronamos","a":[0,2,5,7],"al":["coronamosii","ii"]},{"t":"Coronao Now (Remix)","k":"coronaonow","a":[2,15]},{"t":"Costear (Equipo Rojo Remix)","k":"costear","a":[8,17],"al":["costearequiporojo","equiporojo"]},{"t":"Crazy","k":"crazy","a":[6,11]},{"t":"Créeme","k":"creeme","a":[3,4]},{"t":"Cuaderno","k":"cuaderno","a":[1,10,15]},{"t":"Cuerpo En Venta","k":"cuerpoenventa","a":[2,8]},{"t":"Cuidao Por Ahí","k":"cuidaoporahi","a":[0,5]},{"t":"Culpables","k":"culpables","a":[4,7]},{"t":"Dakiti","k":"dakiti","a":[0,17]},{"t":"Dame Algo","k":"damealgo","a":[0,13,14]},{"t":"Dañamos La Amistad","k":"danamoslaamistad","a":[4,15]},{"t":"De Cora","k":"decora","a":[5,8]},{"t":"De Las 2","k":"delas2","a":[0,11]},{"t":"Delincuente","k":"delincuente","a":[7,9]},{"t":"Dembow 2020","k":"dembow2020","a":[8,14]},{"t":"Despacio","k":"despacio","a":[2,10,11]},{"t":"Deséame Suerte","k":"deseamesuerte","a":[4,17]},{"t":"Diabla (Remix)","k":"diabla","a":[0,9]},{"t":"Diablo, Qué Chimba","k":"diabloquechimba","a":[3,7]},{"t":"Dices Que Te Vas","k":"dicesquetevas","a":[4,7]},{"t":"Diles","k":"diles","a":[0,6,9,11]},{"t":"Dime","k":"dime","a":[0,5,11,12]},{"t":"Dime Si Tu","k":"dimesitu","a":[10,11]},{"t":"Dime Tú","k":"dimetu","a":[6,7]},{"t":"Diosa (Remix)","k":"diosa","a":[2,7]},{"t":"Dispuesto","k":"dispuesto","a":[3,6]},{"t":"DM","k":"dm","a":[5,11,12]},{"t":"Doblexxó","k":"doblexxo","a":[1,5]},{"t":"Don & Tego","k":"dontego","a":[2,11]},{"t":"Donde CRJ (Remix)","k":"dondecrj","a":[16,17]},{"t":"Doxxis","k":"doxxis","a":[11,14]},{"t":"Easy (Remix)","k":"easy","a":[6,17]},{"t":"El Amante (Remix)","k":"elamante","a":[0,6,10]},{"t":"El Cel","k":"elcel","a":[5,6,11]},{"t":"El Cielo","k":"elcielo","a":[1,2]},{"t":"El Combo Me Llama 2","k":"elcombomellama2","a":[0,9]},{"t":"El Favor","k":"elfavor","a":[9,10,15]},{"t":"El Último Beso","k":"elultimobeso","a":[15,16]},{"t":"Elegí Remix","k":"elegi","a":[7,8,9,15]},{"t":"Ella Entendió","k":"ellaentendio","a":[9,14]},{"t":"Ella y Yo","k":"ellayyo","a":[7,9]},{"t":"En La De Ella","k":"enladeella","a":[1,15,17]},{"t":"En Un Avión","k":"enunavion","a":[11,16]},{"t":"Enemigos Ocultos","k":"enemigosocultos","a":[2,6,11,13]},{"t":"Escápate Conmigo","k":"escapateconmigo","a":[0,6,11,13]},{"t":"Estamos Arriba","k":"estamosarriba","a":[0,2]},{"t":"Esto No Acaba","k":"estonoacaba","a":[6,10]},{"t":"Está Cabrón Ser Yo","k":"estacabronseryo","a":[0,7]},{"t":"Están Pa' Mí","k":"estanpami","a":[5,17]},{"t":"Explícale","k":"explicale","a":[0,14]},{"t":"Fantasía Sexual","k":"fantasiasexual","a":[2,8]},{"t":"Fantasías","k":"fantasias","a":[7,8,9]},{"t":"Favorito de los Capos (Remix)","k":"favoritodeloscapos","a":[0,11]},{"t":"Fenti","k":"fenti","a":[6,17]},{"t":"Fiel (Remix)","k":"fiel","a":[2,7,17]},{"t":"FLOWHOT","k":"flowhot","a":[11,15]},{"t":"Follow","k":"follow","a":[4,7]},{"t":"FP","k":"fp","a":[8,11]},{"t":"FRESH KERIAS","k":"freshkerias","a":[1,3]},{"t":"Friki","k":"friki","a":[1,4]},{"t":"Fumeteo (Remix)","k":"fumeteo","a":[1,16]},{"t":"Gafas Negras","k":"gafasnegras","a":[3,5]},{"t":"Gan-Ga (Remix)","k":"ganga","a":[7,9,15,17]},{"t":"Ginza Remix","k":"ginza","a":[5,9,10,11,12,14]},{"t":"Hasta Que Dios Diga","k":"hastaquediosdiga","a":[0,7]},{"t":"Hello","k":"hello","a":[4,6]},{"t":"Hey Mor","k":"heymor","a":[1,6]},{"t":"Hibiki","k":"hibiki","a":[0,16]},{"t":"Huracheee","k":"huracheee","a":[8,9,11]},{"t":"Hypnotixx","k":"hypnotixx","a":[1,13]},{"t":"I Like It","k":"ilikeit","a":[0,5]},{"t":"Ignorantes","k":"ignorantes","a":[0,15]},{"t":"Infeliz","k":"infeliz","a":[0,10,11]},{"t":"Instinto Natural","k":"instintonatural","a":[3,15]},{"t":"Jamaica","k":"jamaica","a":[1,15]},{"t":"Karma","k":"karma","a":[5,6]},{"t":"Krippy Kush","k":"krippykush","a":[0,9]},{"t":"La Baby","k":"lababy","a":[1,15]},{"t":"La Calle","k":"lacalle","a":[2,11,17]},{"t":"La Cama Remix","k":"lacama","a":[2,6,8]},{"t":"La Canción","k":"lacancion","a":[0,5]},{"t":"La Cartera","k":"lacartera","a":[0,9]},{"t":"La Curiosidad (Blue Grand Prix Remix)","k":"lacuriosidad","a":[2,8,17],"al":["bluegrandprix","lacuriosidadbluegrandprix"]},{"t":"La Inocente","k":"lainocente","a":[1,16]},{"t":"La Isla","k":"laisla","a":[1,15]},{"t":"La Jeepeta Remix","k":"lajeepeta","a":[2,7]},{"t":"La Jumpa","k":"lajumpa","a":[0,11]},{"t":"La Luz","k":"laluz","a":[5,15]},{"t":"La María","k":"lamaria","a":[6,7]},{"t":"La Nota","k":"lanota","a":[2,8]},{"t":"La Ocasión Remix","k":"laocasion","a":[5,6,7,9,10,11,12]},{"t":"La Oportunidad (Remix)","k":"laoportunidad","a":[2,8]},{"t":"La Playa Remix","k":"laplaya","a":[2,3,9]},{"t":"La Ranger","k":"laranger","a":[2,15]},{"t":"La Tóxica (Remix)","k":"latoxica","a":[2,9,15]},{"t":"La Varita","k":"lavarita","a":[11,15]},{"t":"La Venganza","k":"lavenganza","a":[5,17]},{"t":"La Última Vez","k":"laultimavez","a":[0,7]},{"t":"Laguna","k":"laguna","a":[11,16]},{"t":"Las Gárgolas","k":"lasgargolas","a":[11,16]},{"t":"Ley Seca","k":"leyseca","a":[7,17]},{"t":"Leyendas","k":"leyendas","a":[4,10,13,14]},{"t":"Liberace (Remix)","k":"liberace","a":[0,7,9,11]},{"t":"Llueve","k":"llueve","a":[15,17]},{"t":"Location","k":"location","a":[4,5,7]},{"t":"Loco","k":"loco","a":[10,15]},{"t":"Loco Contigo (Remix)","k":"lococontigo","a":[10,15]},{"t":"Lollipop Remix","k":"lollipop","a":[3,6]},{"t":"Los Bandoleros","k":"losbandoleros","a":[11,17]},{"t":"Los Bo","k":"losbo","a":[2,17]},{"t":"Los Dioses","k":"losdioses","a":[6,7]},{"t":"Luz Apagá","k":"luzapaga","a":[6,8]},{"t":"Madrid","k":"madrid","a":[2,3]},{"t":"Magnum","k":"magnum","a":[10,17]},{"t":"Matarse Solita","k":"matarsesolita","a":[8,11]},{"t":"Me Acostumbré","k":"meacostumbre","a":[0,11]},{"t":"Me Llamas","k":"mellamas","a":[0,11]},{"t":"Me Mata","k":"memata","a":[0,11]},{"t":"Medusa","k":"medusa","a":[5,7,17]},{"t":"Memoria Rota","k":"memoriarota","a":[2,11]},{"t":"Memorias","k":"memorias","a":[16,17]},{"t":"Mi Cama Remix","k":"micama","a":[4,5,10]},{"t":"Mi Niña Remix","k":"minina","a":[2,3,13]},{"t":"Mi Voz Cuesta Un Billón","k":"mivozcuestaunbillon","a":[7,16]},{"t":"Mientes","k":"mientes","a":[7,10]},{"t":"Miss Lonely (Full Remix)","k":"misslonely","a":[4,7,9,15],"al":["full","misslonelyfull"]},{"t":"Mojaita","k":"mojaita","a":[0,5]},{"t":"Mojando Asientos","k":"mojandoasientos","a":[1,3]},{"t":"Mood","k":"mood","a":[8,15]},{"t":"Municiones","k":"municiones","a":[6,7]},{"t":"Muy Personal","k":"muypersonal","a":[5,14]},{"t":"Mírame (Remix)","k":"mirame","a":[2,8]},{"t":"Mírame Baby","k":"miramebaby","a":[1,11]},{"t":"Na de Eso","k":"nadeeso","a":[10,11]},{"t":"Nadie (Remix)","k":"nadie","a":[6,9]},{"t":"Nena Buena","k":"nenabuena","a":[6,7]},{"t":"No Fue (Remix)","k":"nofue","a":[1,8]},{"t":"No Me Conoce","k":"nomeconoce","a":[0,5,17]},{"t":"No Puedo Olvidarte","k":"nopuedoolvidarte","a":[3,10]},{"t":"No Sales de Mi Mente","k":"nosalesdemimente","a":[10,14]},{"t":"No Se Enamora","k":"noseenamora","a":[9,11]},{"t":"No Te Vayas","k":"notevayas","a":[5,14]},{"t":"Noche Loca (Remix)","k":"nocheloca","a":[2,16]},{"t":"Normal","k":"normal","a":[11,17]},{"t":"Nunca","k":"nunca","a":[6,7]},{"t":"Nunca y Pico","k":"nuncaypico","a":[3,14]},{"t":"OA","k":"oa","a":[3,7]},{"t":"Odio","k":"odio","a":[0,5]},{"t":"Oficial","k":"oficial","a":[11,15]},{"t":"Oh Mama","k":"ohmama","a":[2,9]},{"t":"Ohnana (Remix)","k":"ohnana","a":[3,9,10]},{"t":"Only Fans (Remix)","k":"onlyfans","a":[2,11,17]},{"t":"Original","k":"original","a":[0,11]},{"t":"Otra Ve (Remix)","k":"otrave","a":[0,11]},{"t":"Otra Vez (Remake)","k":"otravez","a":[0,9],"al":["otravezremake","remake"]},{"t":"Otro Nivel","k":"otronivel","a":[2,15]},{"t":"Otro Trago (Remix)","k":"otrotrago","a":[6,7,10,15]},{"t":"P FKN R","k":"pfknr","a":[0,11]},{"t":"Pa Ti Estoy","k":"patiestoy","a":[6,7]},{"t":"Pa' Guayarte","k":"paguayarte","a":[5,6]},{"t":"Pa' Mí (Remix)","k":"pami","a":[1,15]},{"t":"Pam Pam","k":"pampam","a":[13,14]},{"t":"Panamera (Remix)","k":"panamera","a":[0,11]},{"t":"Paradixe (Remix)","k":"paradixe","a":[1,2]},{"t":"Party","k":"party","a":[0,8]},{"t":"Pasiempre","k":"pasiempre","a":[0,2,11,17]},{"t":"Patek","k":"patek","a":[6,7]},{"t":"Paz Contigo","k":"pazcontigo","a":[4,8]},{"t":"Peligrosa","k":"peligrosa","a":[5,13,14]},{"t":"Pensándote","k":"pensandote","a":[10,11]},{"t":"Perder El Tiempo","k":"perdereltiempo","a":[2,17]},{"t":"Perfecto","k":"perfecto","a":[6,7]},{"t":"Perreo","k":"perreo","a":[6,7]},{"t":"Perro Negro","k":"perronegro","a":[0,1]},{"t":"Pinky Ring (Remix)","k":"pinkyring","a":[2,5,17]},{"t":"Playa","k":"playa","a":[8,10,15]},{"t":"Poblado Remix","k":"poblado","a":[4,5,10]},{"t":"Polaris","k":"polaris","a":[1,16]},{"t":"Polvo","k":"polvo","a":[2,10]},{"t":"Ponle","k":"ponle","a":[5,9]},{"t":"Ponte Pa' Mí","k":"pontepami","a":[2,8]},{"t":"Por Fin","k":"porfin","a":[10,11]},{"t":"Porfa Remix","k":"porfa","a":[1,3,5,10,15]},{"t":"Privado","k":"privado","a":[9,10,11]},{"t":"Prohibida","k":"prohibida","a":[2,17]},{"t":"Puesto Pa' Guerrial","k":"puestopaguerrial","a":[0,2]},{"t":"Pure","k":"pure","a":[0,9]},{"t":"Pégate (Remix)","k":"pegate","a":[16,17]},{"t":"Que Le Dé","k":"quelede","a":[2,8,10]},{"t":"Que Se Joda","k":"quesejoda","a":[7,9]},{"t":"Quiero Repetir","k":"quierorepetir","a":[5,6]},{"t":"Quisieras","k":"quisieras","a":[8,10]},{"t":"Quizás","k":"quizas","a":[1,13,15]},{"t":"Qué Más Pues (Remix)","k":"quemaspues","a":[3,9,10,15]},{"t":"Qué Pasaría","k":"quepasaria","a":[0,8]},{"t":"Qué Pena","k":"quepena","a":[3,5]},{"t":"Qué Pretendes","k":"quepretendes","a":[0,5]},{"t":"Qué Raro","k":"queraro","a":[1,5]},{"t":"Rakata","k":"rakata","a":[13,14]},{"t":"RD","k":"rd","a":[6,7]},{"t":"Rebota (Remix)","k":"rebota","a":[10,15]},{"t":"Relación","k":"relacion","a":[5,9,15]},{"t":"Reloj","k":"reloj","a":[7,8]},{"t":"Revolú","k":"revolu","a":[1,8]},{"t":"Rojo","k":"rojo","a":[7,11]},{"t":"ROSITA","k":"rosita","a":[8,17]},{"t":"Rápido","k":"rapido","a":[2,9]},{"t":"Sal y Perrea","k":"salyperrea","a":[5,15]},{"t":"Satisfacción","k":"satisfaccion","a":[0,10,11]},{"t":"Se Le Ve","k":"seleve","a":[11,15]},{"t":"Se Supone (Remix)","k":"sesupone","a":[2,17]},{"t":"Secreto","k":"secreto","a":[4,7]},{"t":"Sensualidad","k":"sensualidad","a":[0,5]},{"t":"Sexy Movimiento","k":"sexymovimiento","a":[13,14]},{"t":"Si Me Permites","k":"simepermites","a":[2,8]},{"t":"Si No Te Quiere (Remix)","k":"sinotequiere","a":[6,9,11]},{"t":"Si Pepe (Remix)","k":"sipepe","a":[8,9,11,17]},{"t":"Si Se Da Remix","k":"siseda","a":[2,9,11,15]},{"t":"Si Te Vas","k":"sitevas","a":[6,10,11,15]},{"t":"Si Tu Novio Te Deja Sola","k":"situnoviotedejasola","a":[0,5]},{"t":"Si Tú La Ves","k":"situlaves","a":[10,13]},{"t":"Si Tú Lo Dejas","k":"situlodejas","a":[0,9,10]},{"t":"Si Tú No Estás","k":"situnoestas","a":[2,10,12,16]},{"t":"Sigues Con Él (Remix)","k":"siguesconel","a":[11,15]},{"t":"Sin Pensarlo","k":"sinpensarlo","a":[12,13]},{"t":"Singapur (Remix)","k":"singapur","a":[2,9]},{"t":"Sola (Remix)","k":"sola","a":[7,9]},{"t":"Solita","k":"solita","a":[0,6,9,15]},{"t":"Soy Peor (Remix)","k":"soypeor","a":[0,5,6,11]},{"t":"Soy Una Gárgola","k":"soyunagargola","a":[8,11]},{"t":"Subiendo de Nivel (Remix)","k":"subiendodenivel","a":[2,17]},{"t":"Suelta","k":"suelta","a":[8,9]},{"t":"Sígueme (Remix)","k":"sigueme","a":[1,15]},{"t":"Sígueme Los Pasos","k":"siguemelospasos","a":[5,6]},{"t":"Sígueme y Te Sigo","k":"siguemeytesigo","a":[13,14]},{"t":"Sólo Tú","k":"solotu","a":[3,11]},{"t":"Súbelo","k":"subelo","a":[2,7,17]},{"t":"Tarot","k":"tarot","a":[0,17]},{"t":"Te Acuerdas","k":"teacuerdas","a":[11,15]},{"t":"Te Acuerdas de Mí","k":"teacuerdasdemi","a":[5,14]},{"t":"Te Boté Remix","k":"tebote","a":[0,6,10]},{"t":"Te Entiendo (Remix)","k":"teentiendo","a":[1,3]},{"t":"Te Extraño","k":"teextrano","a":[11,15]},{"t":"Te Lo Meto Yo","k":"telometoyo","a":[0,9,11]},{"t":"Te Lo Quiero Hacer","k":"teloquierohacer","a":[4,12]},{"t":"Thinkin","k":"thinkin","a":[0,7]},{"t":"Travesuras Remix","k":"travesuras","a":[5,10,11,12]},{"t":"Tremenda Sata (Remix) (Parte 1)","k":"tremendasata","a":[10,11],"al":["tremendasataparte1"]},{"t":"Tremendo Desastre","k":"tremendodesastre","a":[2,8]},{"t":"Triste (Remix)","k":"triste","a":[0,7]},{"t":"Trofeo","k":"trofeo","a":[3,14]},{"t":"Tu Cariño","k":"tucarino","a":[3,11]},{"t":"Tumba La Casa (Remix)","k":"tumbalacasa","a":[10,11]},{"t":"Tus Lágrimas","k":"tuslagrimas","a":[15,16]},{"t":"Tá OK (Remix)","k":"taok","a":[3,4]},{"t":"Tú No Amas","k":"tunoamas","a":[4,7,11]},{"t":"Tú No Metes Cabra (Remix)","k":"tunometescabra","a":[0,7]},{"t":"Tú No Vive Así","k":"tunoviveasi","a":[0,11]},{"t":"Un Año Tarde","k":"unanotarde","a":[3,11]},{"t":"Un Día (One Day)","k":"undia","a":[0,5],"al":["oneday","undiaoneday"]},{"t":"Un Peso","k":"unpeso","a":[0,5]},{"t":"Un Polvo","k":"unpolvo","a":[0,3,11,12]},{"t":"UNA DE UNA","k":"unadeuna","a":[2,10]},{"t":"Una Locura","k":"unalocura","a":[5,6]},{"t":"Una Nota","k":"unanota","a":[5,15]},{"t":"Una Vez","k":"unavez","a":[0,16]},{"t":"Vamos Pa' La Calle (Remix)","k":"vamospalacalle","a":[0,7]},{"t":"Ven y Hazlo Tú","k":"venyhazlotu","a":[5,7,10,11]},{"t":"Verano Rosa","k":"veranorosa","a":[1,4]},{"t":"Verte Ir","k":"verteir","a":[7,10]},{"t":"Volando","k":"volando","a":[0,15,16]},{"t":"Vuelva a Ver (Remix)","k":"vuelvaaver","a":[8,15]},{"t":"Whine Up","k":"whineup","a":[7,10]},{"t":"Wow (Remix)","k":"wow","a":[10,11]},{"t":"X (Equis)","k":"x","a":[3,5,6,10],"al":["equis","xequis"]},{"t":"Yandel 150","k":"yandel150","a":[1,14]},{"t":"Yo Le Llego","k":"yolellego","a":[0,5]},{"t":"Zun Da Da","k":"zundada","a":[13,14]},{"t":"¿Dónde Estás?","k":"dondeestas","a":[3,9]}]};
+const A=D.artists,S=D.songs,P={};
+S.forEach((s,si)=>{for(const x of s.a)for(const y of s.a)if(x<y)(P[x+"-"+y]??=[]).push(si)});
+const valid=(x,y)=>P[Math.min(x,y)+"-"+Math.max(x,y)]||[];
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\(.*?\)/g,"").replace(/extended|remix/g,"").replace(/[^a-z0-9]/g,"");
+const rng=seed=>()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+function matchable(cells){const own={};const go=(c,seen)=>{for(const s of cells[c]){if(seen.has(s))continue;seen.add(s);if(own[s]===undefined||go(own[s],seen)){own[s]=c;return true}}return false};return cells.every((_,c)=>go(c,new Set()))}
+function makeBoard(seed){const r=rng(seed);for(let n=0;n<5000;n++){const p=[...A.keys()];for(let i=p.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[p[i],p[j]]=[p[j],p[i]]}
+const rows=p.slice(0,3),cols=p.slice(3,6),cells=[];for(const y of rows)for(const x of cols)cells.push(valid(y,x));
+if(cells.every(c=>c.length)&&matchable(cells))return{rows,cols,cells,seed}}}
+// Rareza simulada: reparte 100% entre las canciones válidas de la casilla (reparto tipo Zipf).
+function pct(B,c,si){const L=B.cells[c],h=s=>((s*2654435761+c*40503+B.seed*97)>>>0)%1009;
+const order=[...L].sort((a,b)=>h(a)-h(b)),tot=L.reduce((a,_,i)=>a+1/(i+1),0);return 100/(order.indexOf(si)+1)/tot}
+const fmt=n=>n<1?n.toFixed(1):Math.round(n);
+let B,F,used,left,sel,over,shake=-1,bad=-1,badTk=0,rectLeft,last=null,DB=null;
+const $=id=>document.getElementById(id);
+const dayNo=()=>Math.max(1,Math.floor((Date.now()-new Date(2026,11,1))/864e5)+1);
+(async()=>{try{if(typeof claude!=="undefined")DB=await claude.use("db")}catch(e){DB=null}})();
+const log=(type,x)=>{try{if(DB)DB.doc("reports/"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)).set({type,t:Date.now(),...x}).catch(()=>{})}catch(e){}};
+const hit=q=>S.findIndex(s=>s.k===q||(s.al||[]).includes(q));
+const nm=i=>`${A[B.rows[Math.floor(i/3)]]} × ${A[B.cols[i%3]]}`;
+const done=f=>f&&!f.gave;
+const score=()=>F.reduce((a,f)=>a+(done(f)?f.pct:100),0);
+const VINYL=`<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#141210" stroke="#3a362f"/><circle cx="20" cy="20" r="15.5" fill="none" stroke="#2c2924" stroke-width=".6"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="#2c2924" stroke-width=".6"/><circle cx="20" cy="20" r="9.8" fill="none" stroke="#2c2924" stroke-width=".6"/><circle cx="20" cy="20" r="6.4" fill="#FF5A36"/><circle cx="20" cy="20" r="1.4" fill="#0C0B0A"/><path d="M7.5 13A14 14 0 0 1 13 7.5" fill="none" stroke="#EFE9DC" stroke-opacity=".3" stroke-width="1.3" stroke-linecap="round"/></svg>`;
+async function breakVinyl(r){
+if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;
+const w=r.width,vw=document.documentElement.clientWidth,vh=innerHeight;
+const box=document.createElement("div");box.className="vfly";
+box.style.cssText=`left:${r.left}px;top:${r.top}px;width:${w}px;height:${w}px`;
+box.innerHTML=`<div class="vh l">${VINYL}</div><div class="vh r">${VINYL}</div><svg class="crack" viewBox="0 0 40 40"><polyline points="20,-3 16.5,8 23,15 17.5,24 22.5,31 20,43" fill="none" stroke="#EFE9DC" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
+document.body.append(box);
+const [l,rr]=box.querySelectorAll(".vh"),ck=box.querySelector(".crack");
+const S=Math.min(170,vw*.46)/w,dx=vw/2-(r.left+w/2),dy=vh/2-(r.top+w/2),fall=(vh/2+240)/S;
+try{
+await box.animate([{transform:"translate(0,0) scale(1) rotate(0deg)"},{transform:`translate(${dx}px,${dy}px) scale(${S}) rotate(720deg)`}],{duration:700,easing:"cubic-bezier(.2,.8,.25,1)",fill:"forwards"}).finished;
+await ck.animate([{opacity:0},{opacity:1}],{duration:130,fill:"forwards"}).finished;
+const o={duration:220,easing:"ease-out",fill:"forwards"};
+await Promise.all([l.animate([{transform:"translate(0,0) rotate(0deg)"},{transform:"translate(-8%,2%) rotate(-9deg)"}],o).finished,rr.animate([{transform:"translate(0,0) rotate(0deg)"},{transform:"translate(8%,2%) rotate(9deg)"}],o).finished]);
+const f={duration:900,easing:"cubic-bezier(.55,0,1,.45)",fill:"forwards"};
+ck.animate([{opacity:1},{opacity:0}],{duration:250,fill:"forwards"});
+await Promise.all([l.animate([{transform:"translate(-8%,2%) rotate(-9deg)"},{transform:`translate(-28%,${fall}px) rotate(-42deg)`}],f).finished,rr.animate([{transform:"translate(8%,2%) rotate(9deg)"},{transform:`translate(30%,${fall}px) rotate(46deg)`}],f).finished]);
+}catch(e){}
+box.remove()}
+function openSheet(i){
+const L=B.cells[i].map(si=>({si,p:pct(B,i,si)})).sort((a,b)=>a.p-b.p),f=F[i];
+$("slab").textContent=`${L.length} ${L.length===1?"canción válida":"canciones válidas"}`;
+$("st2").textContent=nm(i);
+$("smine").textContent=done(f)?`Tu respuesta: “${S[f.si].t}” (${fmt(f.pct)}%).`:f?"Te rendiste en esta casilla (100).":"La dejaste vacía (100).";
+$("slist").innerHTML=L.map(x=>`<div class="${done(f)&&f.si===x.si?"mine":""}"><span>${S[x.si].t}</span><b>${fmt(x.p)}%</b></div>`).join("");
+$("sheet").hidden=false}
+$("sclose").onclick=()=>{$("sheet").hidden=true};
+$("sheet").onclick=e=>{if(e.target===$("sheet"))$("sheet").hidden=true};
+addEventListener("keydown",e=>{if(e.key==="Escape"){$("sheet").hidden=true;$("dlg").hidden=true}});
+function start(seed,label){B=makeBoard(seed);F=Array(9).fill(null);used=new Set();left=9;sel=0;over=false;rectLeft=2;last=null;
+$("num").textContent=label;$("msg").textContent="";$("q").value="";$("sug").innerHTML="";$("dlg").hidden=true;$("sheet").hidden=true;render()}
+function render(){
+let h="<i></i>"+B.cols.map(c=>`<div class="h hc">${A[c]}</div>`).join("");
+for(let r=0;r<3;r++){h+=`<div class="h hr">${A[B.rows[r]]}</div>`;for(let c=0;c<3;c++){const i=r*3+c,f=F[i],T=over?"button":"div",R=over?` data-r="${i}" type="button"`:"";
+if(done(f))h+=`<${T}${R} class="c f ${!over?"r0":f.pct<10?"r1":f.pct<40?"r2":"r3"}">${over?`<b>${fmt(f.pct)}%</b>`:""}${S[f.si].t}</${T}>`;
+else if(f)h+=`<${T}${R} class="c gv">Rendida${over?"<br>Ej: "+S[B.cells[i][0]].t:""}</${T}>`;
+else h+=`<button class="c${i===sel&&!over?" on":""}${i===shake?" sh":""}${i===bad?" bad":""}" ${over?`data-r="${i}"`:`data-i="${i}"`}>${over?"Ej: "+S[B.cells[i][0]].t:""}</button>`}}
+$("grid").innerHTML=h;
+$("pips").innerHTML=Array.from({length:9},(_,i)=>i<left?`<i>${VINYL}</i>`:`<i class="x"></i>`).join("");
+$("ask").hidden=over;$("fin").hidden=over;
+$("rect").hidden=!(last&&rectLeft>0);
+$("who").textContent=sel>=0?nm(sel):"";
+const e=$("end");e.hidden=!over;
+if(over){const n=F.filter(done).length;
+e.innerHTML=`<div class="lab">Tu rareza</div><div class="sc">${Math.round(score())}</div><p><b>${n} de 9 casillas llenas</b> · ${9-n} vacías (100 cada una). Menos es mejor.</p><p>Toca cualquier casilla para ver las canciones que podías usar y su rareza.</p><p style="color:var(--mut);font-size:13px">La rareza todavía es simulada: falta guardar las respuestas reales de los jugadores.</p>`}}
+function nextEmpty(){const i=F.findIndex((f,k)=>!f&&k>=sel);return i>=0?i:F.findIndex(f=>!f)}
+function clear(){$("q").value="";$("sug").innerHTML=""}
+function submit(text){const m=$("msg");if(!text.trim()||over||F[sel])return;
+const si=hit(norm(text));last=null;
+if(si<0){m.textContent="Esa canción no está en el catálogo todavía. No gastaste intento; la guardé para revisarla.";log("missing",{song:text.slice(0,80),cell:nm(sel)});clear();render();return}
+if(used.has(si)){m.textContent="Ya usaste esa canción. No gastaste intento.";return}
+left--;shake=-1;let vr=null;
+if(B.cells[sel].includes(si)){used.add(si);F[sel]={si,pct:pct(B,sel,si)};m.textContent=`“${S[si].t}” cuenta.`}
+else{shake=sel;last={si,cell:sel};bad=sel;vr=$("pips").children[left].getBoundingClientRect();const tk=++badTk;setTimeout(()=>{if(badTk===tk){bad=-1;render()}},1000);m.textContent=`“${S[si].t}” no la cantan juntos ${nm(sel)}. Perdiste un intento. Si crees que sí la cantan, toca Rectificar.`}
+clear();
+if(F.every(Boolean)||left===0)over=true;else if(F[sel])sel=nextEmpty();
+render();if(vr)breakVinyl(vr);setTimeout(()=>shake=-1,400)}
+$("grid").onclick=e=>{const q=e.target.closest("[data-r]");if(q&&over){openSheet(+q.dataset.r);return}const b=e.target.closest("button[data-i]");if(b&&!over){sel=+b.dataset.i;render();$("q").focus()}};
+$("f").onsubmit=e=>{e.preventDefault();submit($("q").value)};
+$("q").oninput=e=>{const q=norm(e.target.value);$("sug").innerHTML=q?S.filter((s,i)=>(s.k.includes(q)||(s.al||[]).some(a=>a.includes(q)))&&!used.has(i)).slice(0,6).map(s=>`<button type="button">${s.t}</button>`).join(""):""};
+$("sug").onclick=e=>{const b=e.target.closest("button");if(b)submit(b.textContent)};
+$("rbtn").onclick=()=>{if(!last||rectLeft<1)return;rectLeft--;left++;over=false;
+log("rectify",{song:S[last.si].t,cell:nm(last.cell)});
+$("msg").textContent=`Reporte enviado: “${S[last.si].t}” en ${nm(last.cell)}. Te devolvimos el intento (te quedan ${rectLeft} rectificaciones en esta partida).`;
+last=null;render()};
+$("fin").onclick=()=>{if(over)return;const o=$("opts");o.innerHTML="";$("dmsg").textContent="";
+F.forEach((f,i)=>{if(!f){const l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";c.value=i;c.checked=i===sel;l.append(c,nm(i));o.append(l)}});$("dlg").hidden=false};
+$("dgo").onclick=()=>{const ids=[...$("opts").querySelectorAll("input:checked")].map(c=>+c.value);
+if(!ids.length){$("dmsg").textContent="Elige al menos una casilla.";return}
+ids.forEach(i=>F[i]={gave:true});$("dlg").hidden=true;last=null;
+$("msg").textContent=`Te rendiste en ${ids.length} casilla${ids.length>1?"s":""}. No gastaste intentos.`;
+if(F.every(Boolean))over=true;else if(F[sel])sel=nextEmpty();render()};
+$("dall").onclick=()=>{$("dlg").hidden=true;last=null;over=true;render()};
+$("dno").onclick=()=>{$("dlg").hidden=true};
+$("rnd").onclick=()=>start(Math.floor(Math.random()*1e9),"Tablero aleatorio");
+$("day").onclick=()=>start(20260000+dayNo(),`Tablero #${dayNo()}`);
+$("day").click();
+</script>
+</body>
+</html>
