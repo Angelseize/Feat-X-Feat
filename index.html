@@ -154,7 +154,7 @@ button.txt{background:none;border:0;color:var(--mut);font-size:13px;text-decorat
 <p class="tag">Una canción. Dos artistas. Nueve cruces.</p>
 <details><summary>Cómo se juega</summary>
 <p>Toca una casilla y escribe una canción donde canten juntos el artista de la fila y el de la columna. Pueden salir más invitados.</p>
-<p>Tienes 9 intentos; cada intento, acierte o falle, gasta uno. Cada casilla llena suma su rareza (el % de gente que puso esa misma canción) y cada casilla vacía suma 100. Menos es mejor: de 0 a 900. La rareza y tu puntaje se revelan hasta el final. Una canción solo se usa una vez. Si te rindes en una casilla no gastas intento, pero cuenta como vacía.</p></details><p class="sub" id="invbar"></p>
+<p>Tienes 9 intentos; cada intento, acierte o falle, gasta uno. Cada casilla llena suma su rareza (el % de gente que puso esa misma canción) y cada casilla vacía suma 100. Menos es mejor: de 0 a 900. La rareza y tu puntaje se revelan hasta el final. Una canción solo se usa una vez. Si te rindes en una casilla no gastas intento, pero cuenta como vacía.</p></details><div id="balbox" style="display:flex;align-items:center;gap:10px;border:2px solid var(--hot);border-radius:12px;padding:10px 14px;margin:12px 0;font-size:22px;font-weight:800"><span>♪</span><span id="balnum">0</span><button id="pluscode" type="button" style="margin-left:auto;background:var(--hot);color:#111;border:0;border-radius:8px;width:36px;height:36px;font-size:24px;font-weight:800">+</button></div><p class="sub" id="invbar"></p>
 <div class="g" id="grid"></div>
 <div class="st"><span class="lab">Intentos</span><div class="pips" id="pips" aria-label="Intentos restantes"></div></div>
 <div id="ask">
@@ -414,8 +414,12 @@ const qb=e.target.closest('[data-qty]');if(qb){const conf2=document.querySelecto
 </script><script>
 /* codes */
 document.addEventListener('click',e=>{
-if(e.target.id==='codebtn'){const code=prompt('Ingresa tu código:');if(!code)return;const CODES={'FEAT100':100,'VINILO500':500,'ANGEL1000':1000,'DIARIO250':250};const used=JSON.parse(localStorage.getItem('fxf-codes')||'[]');const c=code.trim().toUpperCase();if(used.includes(c)){openModal('<div class="lab">Código ya canjeado</div>');return}if(CODES[c]){used.push(c);localStorage.setItem('fxf-codes',JSON.stringify(used));setCoins(coins()+CODES[c]);openModal('<div class="lab">¡Código canjeado! ✓</div><p>Ganaste ♪ '+CODES[c]+' notas. Saldo: ♪ '+coins()+'</p>')}else openModal('<div class="lab">Código no válido</div>');return}
+if(e.target.id==='codebtn'){const code=prompt('Ingresa tu código:');if(!code)return;const CODES={'FEAT100':100,'VINILO500':500,'ANGEL1000':1000,'676767':10000,'DIARIO250':250};const used=JSON.parse(localStorage.getItem('fxf-codes')||'[]');const c=code.trim().toUpperCase();if(used.includes(c)){openModal('<div class="lab">Código ya canjeado</div>');return}if(CODES[c]){used.push(c);localStorage.setItem('fxf-codes',JSON.stringify(used));setCoins(coins()+CODES[c]);openModal('<div class="lab">¡Código canjeado! ✓</div><p>Ganaste ♪ '+CODES[c]+' notas. Saldo: ♪ '+coins()+'</p>')}else openModal('<div class="lab">Código no válido</div>');return}
 },true);
 const _mset=$("mset").onclick;$("mset").onclick=()=>{_mset();const b=$("modalbody");if(b&&!document.getElementById('codebtn'))b.insertAdjacentHTML('beforeend','<p><button class="sec" id="codebtn" type="button">🎟 Canjear código</button></p>')};
+</script><script>
+/* balbox */
+setInterval(()=>{const b=document.getElementById('balnum');if(b)b.textContent=coins()},500);
+document.addEventListener('click',e=>{if(e.target.id==='pluscode'){const cb=document.getElementById('codebtn');if(cb)cb.click();else{const code=prompt('Ingresa tu código:');if(code){const C={'FEAT100':100,'DIARIO250':250,'VINILO500':500,'ANGEL1000':1000,'676767':10000};const used=JSON.parse(localStorage.getItem('fxf-codes')||'[]');const c=code.trim().toUpperCase();if(C[c]&&!used.includes(c)){used.push(c);localStorage.setItem('fxf-codes',JSON.stringify(used));setCoins(coins()+C[c]);alert('¡+♪'+C[c]+' notas!')}else alert(used.includes(c)?'Código ya canjeado':'Código no válido')}}}},true);
 </script></body>
 </html>
