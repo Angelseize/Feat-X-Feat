@@ -129,11 +129,25 @@ button.txt{background:none;border:0;color:var(--mut);font-size:13px;text-decorat
 #menubox{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--sur)}
 #menubox p{margin:8px 0;font-size:14px}
 .shopitem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+
+#menu{background:radial-gradient(600px 400px at 50% -10%,#2a1710,#0C0B0A 60%)}
+.mhead h1{text-shadow:4px 4px 0 rgba(255,90,54,.35)}
+.mbtn{background:linear-gradient(180deg,#1e1b17,#141210);letter-spacing:.02em}
+.mbtn:disabled{opacity:.45;box-shadow:none}
+.cd{display:block;font:500 13px/1.4 "DM Sans",sans-serif;color:var(--mut);margin-top:6px}
+#modal{position:fixed;inset:0;background:rgba(6,5,4,.82);z-index:80;display:flex;align-items:center;justify-content:center;padding:16px}
+#modal .box{background:var(--sur);border:1px solid var(--line);border-radius:12px;max-width:440px;width:100%;max-height:88vh;overflow:auto;padding:20px;position:relative;box-shadow:6px 6px 0 var(--hot)}
+#modal .x{position:absolute;top:10px;right:12px;background:none;border:0;color:var(--ink);font-size:24px;line-height:1}
+.shopgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.shopcard{border:1px solid var(--line);border-radius:10px;padding:14px;text-align:center;background:var(--sur2)}
+.shopcard .img{font-size:52px;line-height:1.2}
+.shopcard .nm{font-weight:600;font-size:14px;margin:6px 0}
+.shopcard .pr{color:var(--hot);font-weight:600;margin:4px 0 10px}
 </style>
 </head>
 <body>
 <div id="splash"><img src="apple-touch-icon.png" alt=""></div>
-<div id="menu"><div class="mhead"><img src="apple-touch-icon.png" alt=""><h1>Feat <em>x</em> Feat</h1></div><p class="coins">♪ <b id="coinbal">0</b> notas musicales</p><button class="mbtn" id="mday" type="button">Tablero Hoy</button><button class="mbtn" id="mrnd" type="button">Tablero Aleatorio</button><button class="mbtn" id="march" type="button">Tableros pasados</button><div class="mrow"><button class="mbtn small" id="mshop" type="button">🛒 Tienda</button><button class="mbtn small" id="mset" type="button">⚙ Ajustes</button></div><div id="menubox" hidden></div></div>
+<div id="menu"><div class="mhead"><img src="apple-touch-icon.png" alt=""><h1>Feat <em>x</em> Feat</h1></div><p class="coins">♪ <b id="coinbal">0</b> notas musicales</p><button class="mbtn" id="mday" type="button">Tablero diario<span class="cd" id="countdown"></span></button><button class="mbtn" id="mrnd" type="button">Tablero Aleatorio</button><button class="mbtn" id="march" type="button">Tableros pasados</button><button class="mbtn" id="mhist" type="button">Mis tableros</button><div class="mrow"><button class="mbtn small" id="mshop" type="button">🛒 Tienda</button><button class="mbtn small" id="mset" type="button">⚙ Ajustes</button></div><div id="menubox" hidden></div></div>
 <main id="game" hidden>
 <p class="sub"><button class="txt" id="back" type="button">← Menú</button> · <span id="num"></span> · ♪ <b id="coinbal2">0</b></p>
 <h1>Feat <em>x</em> Feat</h1>
@@ -151,9 +165,9 @@ button.txt{background:none;border:0;color:var(--mut);font-size:13px;text-decorat
 </div>
 <p id="msg" role="status"></p>
 <div id="rect" hidden><button class="sec" id="rbtn" type="button">Rectificar: sí la cantan juntos</button></div>
-<div class="row"><button class="sec" id="usepista" type="button">Usar pista</button><button class="sec" id="useextra" type="button">Intento extra</button></div><div class="row"><button class="sec" id="fin" type="button">Rendirse</button><span class="sp"></span><button class="txt" id="rnd" type="button">Tablero nuevo</button><button class="txt" id="day" type="button">Tablero de hoy</button><button class="txt" id="stats" type="button">Estadísticas</button><button class="txt" id="snd" type="button">Sonido: sí</button><button class="txt" id="rank" type="button">Ranking</button><button class="txt" id="acct" type="button">Cuenta</button></div><div id="statsbox" hidden></div><div id="rankbox" hidden></div>
+<div class="row"><button class="sec" id="usepista" type="button">Usar pista</button><button class="sec" id="useextra" type="button">Intento extra</button></div><div class="row"><button class="sec" id="fin" type="button">Rendirse</button><span class="sp"></span><button class="txt" id="rnd" type="button" hidden>Tablero nuevo</button><button class="txt" id="day" type="button" hidden>Tablero diario</button><button class="txt" id="stats" type="button">Estadísticas</button><button class="txt" id="snd" type="button">Sonido: sí</button><button class="txt" id="rank" type="button">Ranking</button><button class="txt" id="acct" type="button">Cuenta</button></div><div id="statsbox" hidden></div><div id="rankbox" hidden></div>
 <div id="end" hidden></div>
-</main>
+</main><div id="modal" hidden><div class="box"><button class="x" id="modalx" type="button" aria-label="Cerrar">×</button><div id="modalbody"></div></div></div>
 <div id="sheet" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="st2"><div class="lab" id="slab"></div><h2 id="st2"></h2><p id="smine"></p><div id="slist"></div><p>Menos % es mejor.</p><div class="row"><button class="sec" id="sclose" type="button">Cerrar</button></div></div></div>
 <div id="dlg" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="dt"><h2 id="dt">¿Rendirte?</h2><p>Elige en qué casillas. Rendirte no gasta intentos, pero cada casilla rendida cuenta como vacía (100).</p><div id="opts"></div><p id="dmsg" role="status"></p><div class="row"><button class="go" id="dgo" type="button">Rendirme en las elegidas</button><button class="sec" id="dall" type="button">Rendirme en todo el juego</button><button class="txt" id="dno" type="button">Cancelar</button></div></div></div>
 <script>
@@ -235,7 +249,7 @@ $("sheet").onclick=e=>{if(e.target===$("sheet"))$("sheet").hidden=true};
 addEventListener("keydown",e=>{if(e.key==="Escape"){$("sheet").hidden=true;$("dlg").hidden=true}});
 function start(seed,lab,md){label=lab;mode=md||'rnd';counted=false;B=makeBoard(seed);F=Array(9).fill(null);used=new Set();left=9;sel=0;over=false;rectLeft=2;last=null;
 $("num").textContent=lab;$("msg").textContent="";$("q").value="";$("sug").innerHTML="";$("dlg").hidden=true;$("sheet").hidden=true;render()}
-function render(){if(over){recordStats();awardCoins();onlineSync().then(()=>submitScore())}save();
+function render(){if(over){recordStats();saveHistory();awardCoins();onlineSync().then(()=>submitScore())}save();
 let h="<i></i>"+B.cols.map(c=>`<div class="h hc">${A[c]}</div>`).join("");
 for(let r=0;r<3;r++){h+=`<div class="h hr">${A[B.rows[r]]}</div>`;for(let c=0;c<3;c++){const i=r*3+c,f=F[i],T=over?"button":"div",R=over?` data-r="${i}" type="button"`:"";
 if(done(f))h+=`<${T}${R} class="c f ${!over?"r0":f.pct<10?"r1":f.pct<40?"r2":"r3"}">${over?`<b>${fmt(f.pct)}%</b>`:""}${S[f.si].t}</${T}>`;
@@ -313,7 +327,25 @@ $("mshop").onclick=()=>{const b=$("menubox"),inv=JSON.parse(localStorage.getItem
 $("mset").onclick=()=>{const b=$("menubox");b.hidden=false;b.innerHTML='<div class="lab">Ajustes</div><p><button class="sec" id="setname" type="button">Cuenta / nombre</button></p><p><button class="sec" id="setsound" type="button">Sonido sí/no</button></p><p style="color:var(--mut)">El tablero de hoy se bloquea al completarlo y da notas según tu rareza.</p>'};
 
 function applyCos(){const inv=JSON.parse(localStorage.getItem('fxf-inv')||'{}');if(inv.tema)document.documentElement.style.setProperty('--hot','#2EC4B6');if(inv.oro)document.querySelectorAll('#menu img,#splash img').forEach(i=>i.style.filter='sepia(1) saturate(3) hue-rotate(5deg) brightness(1.15)')}
-applyCos();setCoins(coins());showMenu();
+applyCos();
+function openModal(html){$("modalbody").innerHTML=html;$("modal").hidden=false}
+$("modalx").onclick=()=>{$("modal").hidden=true};
+$("modal").onclick=e=>{if(e.target===$("modal"))$("modal").hidden=true};
+function dailyDone(){try{const sv=JSON.parse(localStorage.getItem('fxf-save-day-'+dayNo()));return !!(sv&&sv.over)}catch(e){return false}}
+function tickCd(){const now=new Date(),mid=new Date(now);mid.setHours(24,0,0,0);let d=Math.floor((mid-now)/1000);const h=String(Math.floor(d/3600)).padStart(2,'0'),m=String(Math.floor(d%3600/60)).padStart(2,'0'),sec=String(d%60).padStart(2,'0');const el=$("countdown");if(el)el.textContent=dailyDone()?`Completado · nuevo en ${h}:${m}:${sec}`:`Nuevo tablero en ${h}:${m}:${sec}`;$("mday").disabled=dailyDone()}
+setInterval(tickCd,1000);
+const _showMenu=showMenu;showMenu=function(){_showMenu();tickCd()};
+$("mshop").onclick=()=>{const inv=invGet();openModal(`<div class="lab">Tienda</div><p>♪ <b>${coins()}</b> notas musicales</p><div class="shopgrid">`+[['tema','🎨','Tema turquesa',50],['pista','💡','Pista',30],['extra','➕','Intento extra',40],['oro','🏆','Vinilo dorado',150]].map(x=>`<div class="shopcard"><div class="img">${x[1]}</div><div class="nm">${x[2]}</div><div class="pr">♪ ${x[3]}</div><button class="go" data-buy2="${x[0]}" data-price="${x[3]}" type="button">${(x[0]==='tema'||x[0]==='oro')&&inv[x[0]]?'Comprado ✓':'Comprar'}</button></div>`).join('')+'</div><p style="color:var(--mut)">Ganas notas al terminar el tablero diario: entre menor tu rareza, más notas.</p>')};
+$("mset").onclick=()=>openModal('<div class="lab">Ajustes</div><p><button class="sec" id="setname" type="button">Cuenta / nombre</button></p><p><button class="sec" id="setsound" type="button">Sonido sí/no</button></p><p style="color:var(--mut)">El tablero diario se bloquea al completarlo y da notas según tu rareza.</p>');
+$("march").onclick=()=>{const n=dayNo();openModal('<div class="lab">Tableros pasados</div>'+(n<=1?'<p>Hoy es el día 1. Mañana aquí verás el tablero de hoy.</p>':Array.from({length:n-1},(_,i)=>n-1-i).map(d=>{const bb=makeBoard(20260000+d);return `<p><button class="sec" data-arch="${d}" type="button">Tablero #${d}</button> ${bb.rows.map(r=>A[r]).join(' · ')} × ${bb.cols.map(c=>A[c]).join(' · ')}</p>`}).join('')))};
+$("mhist").onclick=()=>{const hist=JSON.parse(localStorage.getItem('fxf-history')||'[]');openModal('<div class="lab">Mis tableros</div>'+(hist.length?hist.slice().reverse().map((h,i)=>`<p><button class="sec" data-hist="${hist.length-1-i}" type="button">${h.label}</button> ${h.filled}/9 · rareza ${h.score}</p>`).join(''):'<p>Todavía no completas ningún tablero.</p>'))};
+$("modalbody").onclick=e=>{
+const a=e.target.closest('[data-arch]');if(a){$("modal").hidden=true;const d=+a.dataset.arch;showGame();if(!loadSave('fxf-save-arch-'+(20260000+d)))start(20260000+d,'Tablero #'+d+' (archivo)','arch');return}
+const hh=e.target.closest('[data-hist]');if(hh){const hist=JSON.parse(localStorage.getItem('fxf-history')||'[]'),h=hist[+hh.dataset.hist];openModal(`<div class="lab">${h.label} · ${h.filled}/9 · rareza ${h.score}</div>`+h.cells.map((c,i)=>`<p>${i+1}. ${c||'— vacía —'}</p>`).join(''));return}
+const buy=e.target.closest('[data-buy2]');if(buy){const price=+buy.dataset.price,item=buy.dataset.buy2,inv=invGet();if(inv[item]&&(item==='tema'||item==='oro'))return;if(coins()<price){const old=buy.textContent;buy.textContent='Te faltan notas';setTimeout(()=>buy.textContent=old,1000);return}setCoins(coins()-price);inv[item]=(inv[item]||0)+1;localStorage.setItem('fxf-inv',JSON.stringify(inv));applyCos();buy.textContent=(item==='tema'||item==='oro')?'Comprado ✓':'Comprado ✓ ('+inv[item]+')';return}
+if(e.target.id==='setname')$("acct").click();if(e.target.id==='setsound')$("snd").click()};
+function saveHistory(){const hist=JSON.parse(localStorage.getItem('fxf-history')||'[]');const key=label+'-'+B.seed;if(hist.some(h=>h.key===key))return;hist.push({key,label,score:Math.round(score()),filled:F.filter(done).length,cells:F.map(f=>done(f)?S[f.si].t:null)});localStorage.setItem('fxf-history',JSON.stringify(hist))}
+setCoins(coins());showMenu();tickCd();
 </script>
 <script>setTimeout(function(){var e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(function(){e.remove()},500)}},2000);</script>
 </body>
