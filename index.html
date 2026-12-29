@@ -440,5 +440,8 @@ if(e.target.id==='friendsbtn'){const friends=JSON.parse(localStorage.getItem('fx
 if(e.target.id==='friendadd'){const v=document.getElementById('friendin').value.trim().toUpperCase();if(!v)return;const friends=JSON.parse(localStorage.getItem('fxf-friends')||'[]');if(!friends.includes(v))friends.push(v);localStorage.setItem('fxf-friends',JSON.stringify(friends));openModal('<div class="lab">Amigo agregado ✓</div><p>'+v+'</p>');return}
 },true);
 const _ms=$("mset").onclick;$("mset").onclick=()=>{_ms();const b=$("modalbody");if(b&&!document.getElementById('friendsbtn'))b.insertAdjacentHTML('beforeend','<p><button class="sec" id="friendsbtn" type="button">👥 Amigos</button></p>')};
+</script><script>
+/* players online */
+(async()=>{try{const code=localStorage.getItem('fxf-mycode');if(code)await fetch(SB.url+'/rest/v1/players',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify({code,name:playerName()||'Sin nombre'})})}catch(e){}})();
 </script></body>
 </html>
