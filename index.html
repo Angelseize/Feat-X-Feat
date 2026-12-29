@@ -467,5 +467,14 @@ if(e.target.id==='vsinvite'){const id=localStorage.getItem('fxf-match');const tx
 if(e.target.id==='vscustom'){openModal('<div class="lab">Personalizar sala</div><p>Nombre de sala, color y vinilo se eligen en Tienda/Ajustes. Pronto: reglas propias.</p>');return}
 if(e.target.id==='vsplay'){document.getElementById('modal').hidden=true;$("mday").click();return}
 },true);
+</script><script>
+/* minigames */
+document.addEventListener('click',e=>{
+if(e.target.id==='minibtn'){openModal('<div class="lab">🎮 Mini Juegos</div><p><button class="pri" id="mini1" type="button">🎤 Adivina la canción</button></p><p>Pronto más juegos.</p>');return}
+if(e.target.id==='mini1'){openModal('<div class="lab">Adivina la canción</div><p><button class="sec" data-diff="facil" type="button">Fácil: adivina el título</button></p><p><button class="sec" data-diff="medio" type="button">Medio: ¿de quién es?</button></p><p><button class="sec" data-diff="dificil" type="button">Difícil: título + completa</button></p>');return}
+const d=e.target.closest('[data-diff]');if(d){const song=S[Math.floor(Math.random()*S.length)];const title=song.t.toUpperCase();localStorage.setItem('fxf-mini',JSON.stringify({title,artist:song.a||'',diff:d.dataset.diff}));openModal('<div class="lab">'+d.dataset.diff.toUpperCase()+'</div><p>🎵 Estrofa: "…" (letra pronto)</p><p>'+title.replace(/[A-ZÁÉÍÓÚÑ]/g,'_ ')+'</p><p><input id="miniin" placeholder="Tu respuesta" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>');return}
+if(e.target.id==='minicheck'){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');const v=document.getElementById('miniin').value.trim().toUpperCase();openModal(v===m.title?'<div class="lab">¡Correcto! ✓</div><p>'+m.title+'</p>':'<div class="lab">No es esa</div><p>Era: '+m.title+'</p>');return}
+},true);
+const _ms3=$("mset").onclick;$("mset").onclick=()=>{_ms3();const b=$("modalbody");if(b&&!document.getElementById('minibtn'))b.insertAdjacentHTML('beforeend','<p><button class="sec" id="minibtn" type="button">🎮 Mini Juegos</button></p>')};
 </script></body>
 </html>
