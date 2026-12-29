@@ -481,5 +481,11 @@ document.addEventListener('click',e=>{
 if(e.target.id==='mmini'){document.getElementById('minibtn')?.click()||openModal('<div class="lab">🎮 Mini Juegos</div><p><button class="pri" id="mini1" type="button">🎤 Adivina la canción</button></p>');return}
 if(e.target.id==='mfriends'){openModal('<div class="lab">👥 Amigos</div><p><button class="pri" id="friendsbtn" type="button">Agregar amigo</button></p><p><button class="sec" id="vsbtn" type="button">⚔️ Jugar partida 1 vs 1</button></p>');return}
 },true);
+</script><script>
+/* mini screen */
+document.addEventListener('click',e=>{
+if(e.target.id==='mmini'){e.stopImmediatePropagation();document.getElementById('menu').hidden=true;let sc=document.getElementById('miniscreen');if(!sc){sc=document.createElement('main');sc.id='miniscreen';document.body.appendChild(sc)}sc.hidden=false;sc.innerHTML='<p><button class="txt" id="miniback" type="button">← Menú</button></p><h1>🎮<br>Mini Juegos</h1><p class="tag">Elige un juego. En Adivina la canción: Fácil y Difícil escoges artista; Medio es artista aleatorio, tú adivinas de quién es.</p><p><button class="pri" id="mini1" type="button">🎤 Adivina la canción</button></p>';return}
+if(e.target.id==='miniback'){document.getElementById('miniscreen').hidden=true;document.getElementById('menu').hidden=false;return}
+},true);
 </script></body>
 </html>
