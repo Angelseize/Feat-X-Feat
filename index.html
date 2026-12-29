@@ -476,5 +476,10 @@ const d=e.target.closest('[data-diff]');if(d){const song=S[Math.floor(Math.rando
 if(e.target.id==='minicheck'){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');const v=document.getElementById('miniin').value.trim().toUpperCase();openModal(v===m.title?'<div class="lab">¡Correcto! ✓</div><p>'+m.title+'</p>':'<div class="lab">No es esa</div><p>Era: '+m.title+'</p>');return}
 },true);
 const _ms3=$("mset").onclick;$("mset").onclick=()=>{_ms3();const b=$("modalbody");if(b&&!document.getElementById('minibtn'))b.insertAdjacentHTML('beforeend','<p><button class="sec" id="minibtn" type="button">🎮 Mini Juegos</button></p>')};
+</script><script>
+document.addEventListener('click',e=>{
+if(e.target.id==='mmini'){document.getElementById('minibtn')?.click()||openModal('<div class="lab">🎮 Mini Juegos</div><p><button class="pri" id="mini1" type="button">🎤 Adivina la canción</button></p>');return}
+if(e.target.id==='mfriends'){openModal('<div class="lab">👥 Amigos</div><p><button class="pri" id="friendsbtn" type="button">Agregar amigo</button></p><p><button class="sec" id="vsbtn" type="button">⚔️ Jugar partida 1 vs 1</button></p>');return}
+},true);
 </script></body>
 </html>
