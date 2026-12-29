@@ -424,5 +424,13 @@ document.addEventListener('click',e=>{if(e.target.id==='pluscode'){const cb=docu
 </script><script>
 setInterval(()=>{const b=document.getElementById('menubal');if(b)b.textContent=coins()},500);
 document.addEventListener('click',e=>{if(e.target.id==='pluscode2'){const p=document.getElementById('pluscode');if(p)p.click()}},true);
+</script><script>
+/* own modal inputs */
+document.addEventListener('click',e=>{
+if(e.target.id==='setname'){e.stopImmediatePropagation();openModal('<div class="lab">Tu nombre</div><p><input id="namein" value="'+(playerName()||'')+'" placeholder="Tu nombre" style="width:100%;padding:12px;border-radius:10px;font-size:18px"></p><p><button class="pri" id="namesave" type="button">Guardar</button></p>');return}
+if(e.target.id==='namesave'){const v=document.getElementById('namein').value.trim();if(v){localStorage.setItem('fxf-name',v);openModal('<div class="lab">Nombre guardado ✓</div><p>'+v+'</p>')}return}
+if(e.target.id==='codebtn'||e.target.id==='pluscode'||e.target.id==='pluscode2'){e.stopImmediatePropagation();openModal('<div class="lab">Canjear código</div><p><input id="codein" placeholder="Código" style="width:100%;padding:12px;border-radius:10px;font-size:18px;text-transform:uppercase"></p><p><button class="pri" id="coderedeem" type="button">Canjear</button></p>');return}
+if(e.target.id==='coderedeem'){const c=document.getElementById('codein').value.trim().toUpperCase();const C={'FEAT100':100,'DIARIO250':250,'VINILO500':500,'ANGEL1000':1000,'676767':10000,'FEAT50':50,'FEAT75':75,'FEAT150':150,'FEAT200':200,'FEAT300':300,'FEAT400':400,'FEAT600':600,'FEAT750':750,'FEAT900':900,'FEAT1200':1200,'VINILO150':150,'VINILO250':250,'VINILO750':750,'DIARIO100':100,'DIARIO500':500,'ANGEL250':250,'ANGEL500':500,'ANGEL2000':2000,'REGGAETON500':500,'LEYENDA1000':1000};const used=JSON.parse(localStorage.getItem('fxf-codes')||'[]');if(used.includes(c))openModal('<div class="lab">Código ya canjeado</div>');else if(C[c]){used.push(c);localStorage.setItem('fxf-codes',JSON.stringify(used));setCoins(coins()+C[c]);openModal('<div class="lab">¡Código canjeado! ✓</div><p>+♪'+C[c]+' · Saldo ♪'+coins()+'</p>')}else openModal('<div class="lab">Código no válido</div>');return}
+},true);
 </script></body>
 </html>
