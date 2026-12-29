@@ -399,7 +399,7 @@ const conf=e.target.closest('[data-confirm]');if(conf){setTimeout(()=>{if(!$("mo
 /* batch fixes */
 document.addEventListener('click',e=>{
 const qb=e.target.closest('[data-qty]');if(qb){sessionStorage.setItem('fxf-qty',qb.dataset.qty);document.querySelectorAll('[data-qty]').forEach(b=>b.style.borderColor='');qb.style.borderColor='var(--hot)';qb.style.color='var(--hot)';return}
-if(e.target.id==='setsound'){$("snd").click();openModal('<div class="lab">Ajustes</div><p>Sonido: '+(localStorage.getItem('fxf-sound')==='0'?'no':'sí')+'</p>');return}
+if(e.target.id==='setsound'){$("snd").click();return}
 if(e.target.id==='langbtn'){localStorage.setItem('fxf-lang',(localStorage.getItem('fxf-lang')||'es')==='es'?'en':'es');applyLang();openModal('<div class="lab">Idioma</div><p>'+localStorage.getItem('fxf-lang').toUpperCase()+'</p>');return}
 if(e.target.id==='setname'){$("acct").click();return}
 },true);
@@ -411,5 +411,11 @@ if(e.target.id==='setsound'){e.stopImmediatePropagation();$("snd").click();e.tar
 const conf=e.target.closest('[data-confirm]');if(conf){const item=conf.dataset.confirm;setTimeout(()=>{const TH={'tema':'#2EC4B6','tema-morado':'#9B5DE5','tema-verde':'#06D6A0','tema-rosa':'#FF70A6','tema-azul':'#4CC9F0','tema-degradado':'#FF70A6'};if(TH[item]){localStorage.setItem('fxf-theme',item);document.documentElement.style.setProperty('--hot',TH[item])}const F={oro:'sepia(1) saturate(3) hue-rotate(5deg) brightness(1.15)',platino:'grayscale(1) brightness(1.5) contrast(1.1)',diamante:'hue-rotate(180deg) saturate(2) brightness(1.3)'};if(F[item]){localStorage.setItem('fxf-vinyl',item);document.querySelectorAll('#menu img,#splash img').forEach(i=>i.style.filter=F[item])}},400)}
 const qb=e.target.closest('[data-qty]');if(qb){const conf2=document.querySelector('[data-confirm]');if(conf2){const total=+conf2.dataset.price*+qb.dataset.qty;const red=document.querySelector('#modalbody .red');if(red)red.textContent=coins()<total?`Te faltan ♪ ${total-coins()} notas.`:`Quedarás con ♪ ${coins()-total} notas.`}}
 },true);
+</script><script>
+/* codes */
+document.addEventListener('click',e=>{
+if(e.target.id==='codebtn'){const code=prompt('Ingresa tu código:');if(!code)return;const CODES={'FEAT100':100,'VINILO500':500,'ANGEL1000':1000,'DIARIO250':250};const used=JSON.parse(localStorage.getItem('fxf-codes')||'[]');const c=code.trim().toUpperCase();if(used.includes(c)){openModal('<div class="lab">Código ya canjeado</div>');return}if(CODES[c]){used.push(c);localStorage.setItem('fxf-codes',JSON.stringify(used));setCoins(coins()+CODES[c]);openModal('<div class="lab">¡Código canjeado! ✓</div><p>Ganaste ♪ '+CODES[c]+' notas. Saldo: ♪ '+coins()+'</p>')}else openModal('<div class="lab">Código no válido</div>');return}
+},true);
+const _mset=$("mset").onclick;$("mset").onclick=()=>{_mset();const b=$("modalbody");if(b&&!document.getElementById('codebtn'))b.insertAdjacentHTML('beforeend','<p><button class="sec" id="codebtn" type="button">🎟 Canjear código</button></p>')};
 </script></body>
 </html>
