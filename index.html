@@ -147,7 +147,7 @@ button.txt{background:none;border:0;color:var(--mut);font-size:13px;text-decorat
 </head>
 <body>
 <div id="splash"><img src="apple-touch-icon.png" alt=""></div>
-<div id="menu"><div class="mhead"><img src="apple-touch-icon.png" alt=""><h1>Feat <em>x</em> Feat</h1></div><p class="coins" id="greet"></p><p class="coins">♪ <b id="coinbal">0</b> notas musicales</p><button class="mbtn" id="mday" type="button">Tablero diario<span class="cd" id="countdown"></span></button><button class="mbtn" id="mrnd" type="button">Tablero Aleatorio</button><button class="mbtn" id="march" type="button">Tableros pasados</button><button class="mbtn" id="mhist" type="button">Mis tableros</button><div class="mrow"><button class="mbtn small" id="mshop" type="button">🛒 Tienda</button><button class="mbtn small" id="mset" type="button">⚙ Ajustes</button></div><div id="menubox" hidden></div></div>
+<div id="menu"><div class="mhead"><img src="apple-touch-icon.png" alt=""><h1>Feat <em>x</em> Feat</h1></div><p class="coins" id="greet"></p><p class="coins">♪ <b id="coinbal">0</b> notas musicales</p><button class="mbtn" id="mday" type="button">Tablero diario<span class="cd" id="countdown"></span></button><button class="mbtn" id="mrnd" type="button">Tablero Aleatorio</button><button class="mbtn" id="march" type="button">Tableros pasados</button><button class="mbtn" id="mhist" type="button">Mis tableros</button><button class="mbtn" id="mrank" type="button">Ranking de hoy</button><div class="mrow"><button class="mbtn small" id="mshop" type="button">🛒 Tienda</button><button class="mbtn small" id="mset" type="button">⚙ Ajustes</button></div><div id="menubox" hidden></div></div>
 <main id="game" hidden>
 <p class="sub"><button class="txt" id="back" type="button">← Menú</button> · <span id="num"></span> · ♪ <b id="coinbal2">0</b></p>
 <h1>Feat <em>x</em> Feat</h1>
@@ -328,6 +328,7 @@ $("mset").onclick=()=>{const b=$("menubox");b.hidden=false;b.innerHTML='<div cla
 
 function applyCos(){const inv=JSON.parse(localStorage.getItem('fxf-inv')||'{}');if(inv.tema)document.documentElement.style.setProperty('--hot','#2EC4B6');if(inv.oro)document.querySelectorAll('#menu img,#splash img').forEach(i=>i.style.filter='sepia(1) saturate(3) hue-rotate(5deg) brightness(1.15)')}
 applyCos();
+$("mrank").onclick=async()=>{openModal('<div class="lab">Ranking de hoy</div><p>Cargando…</p>');try{const seed=20260000+dayNo();const r=await fetch(SB.url+"/rest/v1/scores?board_seed=eq."+seed+"&mode=eq.day&select=name,score,filled&order=score.asc&limit=50",{headers:{apikey:SB.key,Authorization:"Bearer "+SB.key}});const d=await r.json();const best={};(Array.isArray(d)?d:[]).forEach(x=>{if(!best[x.name]||x.score<best[x.name].score)best[x.name]=x});const list=Object.values(best).sort((a,b)=>a.score-b.score).slice(0,20);openModal('<div class="lab">Ranking de hoy · Tablero #'+dayNo()+'</div>'+(list.length?list.map((x,i)=>`<p>${i+1}. <b>${x.name.replace(/[<>&]/g,'')}</b> · ${x.score} · ${x.filled}/9</p>`).join(''):'<p>Todavía nadie. Pon tu nombre en Ajustes y termina el diario.</p>'))}catch(e){openModal('<div class="lab">Ranking de hoy</div><p>No se pudo cargar.</p>')}};
 function openModal(html){$("modalbody").innerHTML=html;$("modal").hidden=false}
 $("modalx").onclick=()=>{$("modal").hidden=true};
 $("modal").onclick=e=>{if(e.target===$("modal"))$("modal").hidden=true};
@@ -351,9 +352,11 @@ if(e.target.id==='setname')$("acct").click();if(e.target.id==='setsound')$("snd"
 function saveHistory(){const hist=JSON.parse(localStorage.getItem('fxf-history')||'[]');const key=label+'-'+B.seed;if(hist.some(h=>h.key===key))return;hist.push({key,label,score:Math.round(score()),filled:F.filter(done).length,cells:F.map(f=>done(f)?S[f.si].t:null)});localStorage.setItem('fxf-history',JSON.stringify(hist))}
 
 function greet(){const n=playerName(),g=$("greet");if(g)g.textContent=n?`${n}, ¿Podrás pasar el nivel de hoy?`:''}
-const _acct=$("acct").onclick;$("acct").onclick=()=>{_acct();greet();submitPending()};
+const _acct=$("acct").onclick;$("acct").onclick=()=>{_acct();greet();submitPending();resubmitFromHistory()};
 async function submitPending(){try{const pend=JSON.parse(localStorage.getItem('fxf-pending-score'));if(pend&&playerName()){await fetch(SB.url+"/rest/v1/scores",{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({...pend,name:playerName()})});localStorage.removeItem('fxf-pending-score')}}catch(e){}}
-greet();setCoins(coins());showMenu();tickCd();
+
+async function resubmitFromHistory(){try{if(localStorage.getItem('fxf-submitted-'+dayNo())||!playerName()||!dailyDone())return;const hist=JSON.parse(localStorage.getItem('fxf-history')||'[]');const h=hist.filter(x=>x.key&&x.key.endsWith('-'+(20260000+dayNo()))).pop();if(!h)return;const r=await fetch(SB.url+"/rest/v1/scores",{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({board_seed:20260000+dayNo(),mode:'day',name:playerName(),score:h.score,filled:h.filled})});if(r.ok)localStorage.setItem('fxf-submitted-'+dayNo(),'1')}catch(e){}}
+greet();setCoins(coins());showMenu();tickCd();submitPending();resubmitFromHistory();
 </script>
 <script>setTimeout(function(){var e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(function(){e.remove()},500)}},2000);</script>
 </body>
