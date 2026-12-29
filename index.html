@@ -81,7 +81,7 @@ button.txt{background:none;border:0;color:var(--mut);font-size:13px;text-decorat
 .sp{flex:1}
 #end{margin-top:26px;border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--sur);box-shadow:5px 5px 0 var(--hot)}
 #end p{margin:8px 0 0;font-size:14px}
-#statsbox{margin-top:18px;border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--sur)}#statsbox p{margin:6px 0;font-size:14px}
+#statsbox,#rankbox{margin-top:18px;border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--sur)}#statsbox p,#rankbox p{margin:6px 0;font-size:14px}
 #end .sc{font:400 84px/.9 "Instrument Serif",Georgia,serif;margin:8px 0 4px}
 #dlg,#sheet{position:fixed;inset:0;background:rgba(6,5,4,.78);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px));z-index:60}
 #dlg .box,#sheet .box{background:var(--sur);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:18px;max-width:420px;width:100%;max-height:100%;overflow:auto;box-shadow:6px 6px 0 var(--hot)}
@@ -138,7 +138,7 @@ button.txt{background:none;border:0;color:var(--mut);font-size:13px;text-decorat
 </div>
 <p id="msg" role="status"></p>
 <div id="rect" hidden><button class="sec" id="rbtn" type="button">Rectificar: sí la cantan juntos</button></div>
-<div class="row"><button class="sec" id="fin" type="button">Rendirse</button><span class="sp"></span><button class="txt" id="rnd" type="button">Tablero nuevo</button><button class="txt" id="day" type="button">Tablero de hoy</button><button class="txt" id="stats" type="button">Estadísticas</button><button class="txt" id="snd" type="button">Sonido: sí</button></div><div id="statsbox" hidden></div>
+<div class="row"><button class="sec" id="fin" type="button">Rendirse</button><span class="sp"></span><button class="txt" id="rnd" type="button">Tablero nuevo</button><button class="txt" id="day" type="button">Tablero de hoy</button><button class="txt" id="stats" type="button">Estadísticas</button><button class="txt" id="snd" type="button">Sonido: sí</button><button class="txt" id="rank" type="button">Ranking</button><button class="txt" id="acct" type="button">Cuenta</button></div><div id="statsbox" hidden></div><div id="rankbox" hidden></div>
 <div id="end" hidden></div>
 </main>
 <div id="sheet" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="st2"><div class="lab" id="slab"></div><h2 id="st2"></h2><p id="smine"></p><div id="slist"></div><p>Menos % es mejor.</p><div class="row"><button class="sec" id="sclose" type="button">Cerrar</button></div></div></div>
@@ -218,7 +218,7 @@ $("sheet").onclick=e=>{if(e.target===$("sheet"))$("sheet").hidden=true};
 addEventListener("keydown",e=>{if(e.key==="Escape"){$("sheet").hidden=true;$("dlg").hidden=true}});
 function start(seed,lab,md){label=lab;mode=md||'rnd';counted=false;B=makeBoard(seed);F=Array(9).fill(null);used=new Set();left=9;sel=0;over=false;rectLeft=2;last=null;
 $("num").textContent=lab;$("msg").textContent="";$("q").value="";$("sug").innerHTML="";$("dlg").hidden=true;$("sheet").hidden=true;render()}
-function render(){if(over){recordStats();onlineSync()}save();
+function render(){if(over){recordStats();onlineSync().then(()=>submitScore())}save();
 let h="<i></i>"+B.cols.map(c=>`<div class="h hc">${A[c]}</div>`).join("");
 for(let r=0;r<3;r++){h+=`<div class="h hr">${A[B.rows[r]]}</div>`;for(let c=0;c<3;c++){const i=r*3+c,f=F[i],T=over?"button":"div",R=over?` data-r="${i}" type="button"`:"";
 if(done(f))h+=`<${T}${R} class="c f ${!over?"r0":f.pct<10?"r1":f.pct<40?"r2":"r3"}">${over?`<b>${fmt(f.pct)}%</b>`:""}${S[f.si].t}</${T}>`;
@@ -267,6 +267,13 @@ $("stats").onclick=()=>{const st=stats(),b=$("statsbox");b.hidden=!b.hidden;b.in
 addEventListener('pointerdown',()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}},{once:false});
 const sndBtn=()=>{$("snd").textContent="Sonido: "+(soundOn?"sí":"no")};sndBtn();
 $("snd").onclick=()=>{soundOn=!soundOn;try{localStorage.setItem('fxf-sound',soundOn?'1':'0')}catch(e){}sndBtn();if(soundOn)sfx.tap()};
+
+const playerName=()=>localStorage.getItem('fxf-name')||'';
+async function submitScore(){const name=playerName();if(!name||mode!=='day')return;try{await fetch(SB.url+"/rest/v1/scores",{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({board_seed:B.seed,mode,name,score:Math.round(score()),filled:F.filter(done).length})})}catch(e){}}
+async function showRank(){const b=$("rankbox");b.hidden=false;b.innerHTML='<div class="lab">Ranking de hoy</div><p>Cargando…</p>';try{const seed=20260000+dayNo();const r=await fetch(SB.url+"/rest/v1/scores?board_seed=eq."+seed+"&mode=eq.day&select=name,score,filled&order=score.asc&limit=50",{headers:{apikey:SB.key,Authorization:"Bearer "+SB.key}});const d=await r.json();const best={};(Array.isArray(d)?d:[]).forEach(x=>{if(!best[x.name]||x.score<best[x.name].score)best[x.name]=x});const list=Object.values(best).sort((a,b2)=>a.score-b2.score).slice(0,20);b.innerHTML='<div class="lab">Ranking de hoy · Tablero #'+dayNo()+'</div>'+(list.length?list.map((x,i)=>`<p>${i+1}. <b>${x.name.replace(/[<>&]/g,'')}</b> · ${x.score} · ${x.filled}/9</p>`).join(''):'<p>Todavía nadie. Termina el tablero de hoy con tu cuenta y sé el primero.</p>')}catch(e){b.innerHTML='<div class="lab">Ranking de hoy</div><p>No se pudo cargar.</p>'}}
+$("rank").onclick=showRank;
+const acctBtn=()=>{$("acct").textContent=playerName()?("Cuenta: "+playerName()):"Cuenta"};acctBtn();
+$("acct").onclick=()=>{const n=prompt("Tu nombre para el ranking:",playerName());if(n!==null){localStorage.setItem('fxf-name',n.trim().slice(0,24));acctBtn()}};
 $("rnd").onclick=()=>start(Math.floor(Math.random()*1e9),"Tablero aleatorio","rnd");
 $("day").onclick=()=>start(20260000+dayNo(),`Tablero #${dayNo()}`,"day");
 
