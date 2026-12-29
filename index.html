@@ -147,14 +147,14 @@ button.txt{background:none;border:0;color:var(--mut);font-size:13px;text-decorat
 </head>
 <body>
 <div id="splash"><img src="apple-touch-icon.png" alt=""></div>
-<div id="menu"><div class="mhead"><img src="apple-touch-icon.png" alt=""><h1>Feat<br><em>x</em><br>Feat</h1></div><p class="coins" id="greet"></p><p class="coins">♪ <b id="coinbal">0</b> notas musicales</p><button class="mbtn" id="mday" type="button">Tablero diario<span class="cd" id="countdown"></span></button><button class="mbtn" id="mrnd" type="button">Tablero Aleatorio</button><button class="mbtn" id="march" type="button">Tableros pasados</button><button class="mbtn" id="mhist" type="button">Mis tableros</button><div class="mrow"><button class="mbtn small" id="mshop" type="button">🛒 Tienda</button><button class="mbtn small" id="mset" type="button">⚙ Ajustes</button><button class="mbtn small" id="mrank" type="button">🏆 Ranking</button></div><div id="menubox" hidden></div></div>
+<div id="menu"><div class="mhead"><img src="apple-touch-icon.png" alt=""><h1>Feat<br><em>x</em><br>Feat</h1></div><p class="coins" id="greet"></p><div style="display:flex;align-items:center;gap:10px;border:2px solid var(--hot);border-radius:14px;padding:14px 16px;font-size:30px;font-weight:800"><span>♪</span><span id="menubal">0</span><button id="pluscode2" type="button" style="margin-left:auto;background:var(--hot);color:#111;border:0;border-radius:10px;width:44px;height:44px;font-size:30px;font-weight:800">+</button></div><button class="mbtn" id="mday" type="button">Tablero diario<span class="cd" id="countdown"></span></button><button class="mbtn" id="mrnd" type="button">Tablero Aleatorio</button><button class="mbtn" id="march" type="button">Tableros pasados</button><button class="mbtn" id="mhist" type="button">Mis tableros</button><div class="mrow"><button class="mbtn small" id="mshop" type="button">🛒 Tienda</button><button class="mbtn small" id="mset" type="button">⚙ Ajustes</button><button class="mbtn small" id="mrank" type="button">🏆 Ranking</button></div><div id="menubox" hidden></div></div>
 <main id="game" hidden>
 <p class="sub"><button class="txt" id="back" type="button">← Menú</button> · <span id="num"></span> · ♪ <b id="coinbal2">0</b></p>
 <h1>Feat<br><em>x</em><br>Feat</h1>
 <p class="tag">Una canción. Dos artistas. Nueve cruces.</p>
 <details><summary>Cómo se juega</summary>
 <p>Toca una casilla y escribe una canción donde canten juntos el artista de la fila y el de la columna. Pueden salir más invitados.</p>
-<p>Tienes 9 intentos; cada intento, acierte o falle, gasta uno. Cada casilla llena suma su rareza (el % de gente que puso esa misma canción) y cada casilla vacía suma 100. Menos es mejor: de 0 a 900. La rareza y tu puntaje se revelan hasta el final. Una canción solo se usa una vez. Si te rindes en una casilla no gastas intento, pero cuenta como vacía.</p></details><div id="balbox" style="display:flex;align-items:center;gap:10px;border:2px solid var(--hot);border-radius:12px;padding:10px 14px;margin:12px 0;font-size:22px;font-weight:800"><span>♪</span><span id="balnum">0</span><button id="pluscode" type="button" style="margin-left:auto;background:var(--hot);color:#111;border:0;border-radius:8px;width:36px;height:36px;font-size:24px;font-weight:800">+</button></div><p class="sub" id="invbar"></p>
+<p>Tienes 9 intentos; cada intento, acierte o falle, gasta uno. Cada casilla llena suma su rareza (el % de gente que puso esa misma canción) y cada casilla vacía suma 100. Menos es mejor: de 0 a 900. La rareza y tu puntaje se revelan hasta el final. Una canción solo se usa una vez. Si te rindes en una casilla no gastas intento, pero cuenta como vacía.</p></details><div id="balbox" style="display:flex;align-items:center;gap:10px;border:2px solid var(--hot);border-radius:12px;padding:10px 14px;margin:12px 0;font-size:17px;font-weight:800"><span>♪</span><span id="balnum">0</span><button id="pluscode" type="button" style="margin-left:auto;background:var(--hot);color:#111;border:0;border-radius:8px;width:36px;height:36px;font-size:24px;font-weight:800">+</button></div><p class="sub" id="invbar"></p>
 <div class="g" id="grid"></div>
 <div class="st"><span class="lab">Intentos</span><div class="pips" id="pips" aria-label="Intentos restantes"></div></div>
 <div id="ask">
@@ -400,7 +400,7 @@ const conf=e.target.closest('[data-confirm]');if(conf){setTimeout(()=>{if(!$("mo
 document.addEventListener('click',e=>{
 const qb=e.target.closest('[data-qty]');if(qb){sessionStorage.setItem('fxf-qty',qb.dataset.qty);document.querySelectorAll('[data-qty]').forEach(b=>b.style.borderColor='');qb.style.borderColor='var(--hot)';qb.style.color='var(--hot)';return}
 if(e.target.id==='setsound'){$("snd").click();return}
-if(e.target.id==='langbtn'){localStorage.setItem('fxf-lang',(localStorage.getItem('fxf-lang')||'es')==='es'?'en':'es');applyLang();openModal('<div class="lab">Idioma</div><p>'+localStorage.getItem('fxf-lang').toUpperCase()+'</p>');return}
+if(e.target.id==='langbtn'){localStorage.setItem('fxf-lang',(localStorage.getItem('fxf-lang')||'es')==='es'?'en':'es');applyLang();e.target.textContent='Idioma / Language: '+localStorage.getItem('fxf-lang').toUpperCase();return}
 if(e.target.id==='setname'){$("acct").click();return}
 },true);
 </script><script>
@@ -421,5 +421,8 @@ const _mset=$("mset").onclick;$("mset").onclick=()=>{_mset();const b=$("modalbod
 /* balbox */
 setInterval(()=>{const b=document.getElementById('balnum');if(b)b.textContent=coins()},500);
 document.addEventListener('click',e=>{if(e.target.id==='pluscode'){const cb=document.getElementById('codebtn');if(cb)cb.click();else{const code=prompt('Ingresa tu código:');if(code){const C={'FEAT100':100,'DIARIO250':250,'VINILO500':500,'ANGEL1000':1000,'676767':10000};const used=JSON.parse(localStorage.getItem('fxf-codes')||'[]');const c=code.trim().toUpperCase();if(C[c]&&!used.includes(c)){used.push(c);localStorage.setItem('fxf-codes',JSON.stringify(used));setCoins(coins()+C[c]);alert('¡+♪'+C[c]+' notas!')}else alert(used.includes(c)?'Código ya canjeado':'Código no válido')}}}},true);
+</script><script>
+setInterval(()=>{const b=document.getElementById('menubal');if(b)b.textContent=coins()},500);
+document.addEventListener('click',e=>{if(e.target.id==='pluscode2'){const p=document.getElementById('pluscode');if(p)p.click()}},true);
 </script></body>
 </html>
