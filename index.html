@@ -388,5 +388,12 @@ if(e.target.id==='new-rnd'){$("modal").hidden=true;showGame();$("rnd").click();r
 const conf=e.target.closest('[data-confirm]');if(conf){const item=conf.dataset.confirm,qty=+(sessionStorage.getItem('fxf-qty')||1),price=+conf.dataset.price*qty,inv=invGet();sessionStorage.removeItem('fxf-qty');if(coins()<price){conf.textContent='Te faltan notas';return}setCoins(coins()-price);inv[item]=(inv[item]||0)+qty;localStorage.setItem('fxf-inv',JSON.stringify(inv));if(item.startsWith('tema'))localStorage.setItem('fxf-theme',item);if(item.startsWith('marco-'))localStorage.setItem('fxf-marco',item);if(['oro','platino','diamante'].includes(item))localStorage.setItem('fxf-vinyl',item);applyCos();openModal('<div class="lab">Compra lista ✓</div><p>Quedaste con ♪ '+coins()+' notas.</p>');return}
 });
 $("mhist").onclick=()=>{const hist=JSON.parse(localStorage.getItem('fxf-history')||'[]');openModal('<div class="lab">Mis tableros</div>'+(hist.length?hist.slice().reverse().map((h,i)=>`<p><button class="sec" data-hist="${hist.length-1-i}" type="button">${h.label}</button> ${h.filled}/9 · rareza ${h.score}</p>`).join(''):'<p>Todavía no completas ningún tablero.</p>'))};
+</script><script>
+/* final fixes */
+document.addEventListener('click',e=>{
+const ut=e.target.closest('[data-use-theme]');if(ut){localStorage.setItem('fxf-theme',ut.dataset.useTheme);const TH={'tema':'#2EC4B6','tema-morado':'#9B5DE5','tema-verde':'#06D6A0','tema-rosa':'#FF70A6','tema-azul':'#4CC9F0','tema-degradado':'#FF70A6'};document.documentElement.style.setProperty('--hot',TH[ut.dataset.useTheme]||'#FF5A36');openModal('<div class="lab">Tema aplicado ✓</div>');return}
+const eq=e.target.closest('[data-equip]');if(eq&&['oro','platino','diamante'].includes(eq.dataset.equip)){localStorage.setItem('fxf-vinyl',eq.dataset.equip);const F={oro:'sepia(1) saturate(3) hue-rotate(5deg) brightness(1.15)',platino:'grayscale(1) brightness(1.5) contrast(1.1)',diamante:'hue-rotate(180deg) saturate(2) brightness(1.3)'};document.querySelectorAll('#menu img,#splash img').forEach(i=>i.style.filter=F[eq.dataset.equip]);openModal('<div class="lab">Equipado ✓</div><p>Vinilo equipado.</p>');return}
+const conf=e.target.closest('[data-confirm]');if(conf){setTimeout(()=>{if(!$("modal").hidden&&$("modalbody").textContent.includes('Confirmar compra'))openModal('<div class="lab">Compra lista ✓</div><p>Quedaste con ♪ '+coins()+' notas.</p>')},300)}
+},true);
 </script></body>
 </html>
