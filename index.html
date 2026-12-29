@@ -459,5 +459,13 @@ if(e.target.id==='vscreate'){const id='VS-'+Math.random().toString(36).slice(2,8
 if(e.target.id==='vsjoin'){const id=document.getElementById('vsin').value.trim().toUpperCase();try{const r=await fetch(SB.url+'/rest/v1/matches?id=eq.'+encodeURIComponent(id)+'&select=*',{headers:{apikey:SB.key,Authorization:'Bearer '+SB.key}});const d=await r.json();if(Array.isArray(d)&&d.length){await fetch(SB.url+'/rest/v1/matches?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json'},body:JSON.stringify({guest:playerName()||'Sin nombre'})});localStorage.setItem('fxf-match',id);openModal('<div class="lab">¡En la sala! ✓</div><p>Contra <b>'+d[0].host+'</b>. Juegan el tablero de hoy.</p>')}else openModal('<div class="lab">Sala no encontrada</div>')}catch(err){openModal('<div class="lab">Sin conexión</div>')}return}
 },true);
 const _ms2=$("mset").onclick;$("mset").onclick=()=>{_ms2();const b=$("modalbody");if(b&&!document.getElementById('vsbtn'))b.insertAdjacentHTML('beforeend','<p><button class="sec" id="vsbtn" type="button">⚔️ 1 vs 1 en línea</button></p>')};
+</script><script>
+/* room screen */
+document.addEventListener('click',e=>{
+if(e.target.id==='vscreate'||e.target.id==='vsjoin'){setTimeout(()=>{const id=localStorage.getItem('fxf-match');if(id)openModal('<div class="lab">Sala '+id+'</div><p>⚔️ '+(playerName()||'Tú')+' vs Esperando rival…</p><p><button class="pri" id="vsinvite" type="button">+ Invitar amigos</button></p><p><button class="sec" id="vscustom" type="button">Personalizar sala</button></p><p><button class="sec" id="vsplay" type="button">Jugar tablero de hoy</button></p>')},800);return}
+if(e.target.id==='vsinvite'){const id=localStorage.getItem('fxf-match');const txt='¡Te reto en Feat x Feat! Sala '+id+' https://angelseize.github.io/Feat-X-Feat/';if(navigator.share)navigator.share({text:txt});else{navigator.clipboard&&navigator.clipboard.writeText(txt);alert('Código copiado: '+id)}return}
+if(e.target.id==='vscustom'){openModal('<div class="lab">Personalizar sala</div><p>Nombre de sala, color y vinilo se eligen en Tienda/Ajustes. Pronto: reglas propias.</p>');return}
+if(e.target.id==='vsplay'){document.getElementById('modal').hidden=true;$("mday").click();return}
+},true);
 </script></body>
 </html>
