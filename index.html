@@ -169,7 +169,7 @@ const done=f=>f&&!f.gave;
 const score=()=>F.reduce((a,f)=>a+(done(f)?f.pct:100),0);
 
 const buzz=p=>{try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}};
-let AC=null;function beep(f,d=.12,type='sine',g=.08){if(!soundOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,AC.currentTime);v.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
+let AC=null;function beep(f,d=.12,type='sine',g=.08){if(!soundOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,AC.currentTime);v.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 const sfx={ok:()=>{beep(660,.1);setTimeout(()=>beep(880,.14),70);buzz(30)},bad:()=>{beep(160,.22,'sawtooth',.05);buzz([60,40,60])},end:()=>{[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.18),i*110));buzz([40,40,80])},tap:()=>beep(440,.05,'sine',.03)};
 function save(){try{localStorage.setItem('fxf-save',JSON.stringify({seed:B.seed,label,mode,F,used:[...used],left,sel,over,rectLeft,counted}))}catch(e){}}
 function stats(){try{return JSON.parse(localStorage.getItem('fxf-stats'))||{games:0,best:null,total:0,filled:0,daily:{}}}catch(e){return{games:0,best:null,total:0,filled:0,daily:{}}}}
@@ -254,6 +254,7 @@ $("dno").onclick=()=>{$("dlg").hidden=true};
 
 $("end").onclick=async e=>{if(e.target.id==="again"){$("rnd").click();return}if(e.target.id!=="share")return;const t=shareText();try{if(navigator.share)await navigator.share({text:t});else{await navigator.clipboard.writeText(t);$("sharemsg").textContent="Resultado copiado."}}catch(err){try{await navigator.clipboard.writeText(t);$("sharemsg").textContent="Resultado copiado."}catch(e2){$("sharemsg").textContent=t}}};
 $("stats").onclick=()=>{const st=stats(),b=$("statsbox");b.hidden=!b.hidden;b.innerHTML=`<div class="lab">Estadísticas</div><p>Partidas terminadas: <b>${st.games}</b></p><p>Mejor rareza: <b>${st.best===null?"—":st.best}</b> · Promedio: <b>${st.games?Math.round(st.total/st.games):"—"}</b></p><p>Casillas llenas en total: <b>${st.filled}</b></p><p>Racha diaria: <b>${streak()} día${streak()===1?"":"s"}</b></p>`};
+addEventListener('pointerdown',()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}},{once:false});
 const sndBtn=()=>{$("snd").textContent="Sonido: "+(soundOn?"sí":"no")};sndBtn();
 $("snd").onclick=()=>{soundOn=!soundOn;try{localStorage.setItem('fxf-sound',soundOn?'1':'0')}catch(e){}sndBtn();if(soundOn)sfx.tap()};
 $("rnd").onclick=()=>start(Math.floor(Math.random()*1e9),"Tablero aleatorio","rnd");
