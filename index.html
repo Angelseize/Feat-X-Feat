@@ -448,5 +448,8 @@ const _ms=$("mset").onclick;$("mset").onclick=()=>{_ms();const b=$("modalbody");
 document.addEventListener('click',async e=>{
 if(e.target.id==='friendadd'){e.stopImmediatePropagation();const v=document.getElementById('friendin').value.trim().toUpperCase();if(!v)return;try{const r=await fetch(SB.url+'/rest/v1/players?code=eq.'+encodeURIComponent(v)+'&select=code,name',{headers:{apikey:SB.key,Authorization:'Bearer '+SB.key}});const d=await r.json();if(Array.isArray(d)&&d.length){const friends=JSON.parse(localStorage.getItem('fxf-friends')||'[]');const label=d[0].name+' ('+d[0].code+')';if(!friends.includes(label))friends.push(label);localStorage.setItem('fxf-friends',JSON.stringify(friends));openModal('<div class="lab">Amigo agregado ✓</div><p>'+label+'</p>')}else openModal('<div class="lab">No encontré ese código</div><p>Revisa que esté bien escrito y que tu amigo ya haya abierto el juego.</p>')}catch(err){openModal('<div class="lab">Sin conexión</div>')}return}
 },true);
+</script><script>
+/* anti cheat */
+let fxfWarn=0;document.addEventListener('visibilitychange',()=>{const g=document.getElementById('game');if(document.hidden&&g&&!g.hidden){fxfWarn++;if(fxfWarn===1)alert('⚠️ Advertencia 1 de 2: salirte de la página durante la partida puede anular tu juego.');else if(fxfWarn>=2){alert('🚫 Segunda salida: tu partida queda anulada.');location.reload()}}});
 </script></body>
 </html>
