@@ -353,7 +353,7 @@ async function submitPending(){try{const pend=JSON.parse(localStorage.getItem('f
 
 async function resubmitFromHistory(){try{if(localStorage.getItem('fxf-submitted-'+dayNo())||!playerName()||!dailyDone())return;const hist=JSON.parse(localStorage.getItem('fxf-history')||'[]');const h=hist.filter(x=>x.key&&x.key.endsWith('-'+(20260000+dayNo()))).pop();if(!h)return;const r=await fetch(SB.url+"/rest/v1/scores",{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({board_seed:20260000+dayNo(),mode:'day',name:playerName(),score:h.score,filled:h.filled})});if(r.ok)localStorage.setItem('fxf-submitted-'+dayNo(),'1')}catch(e){}}
 
-(function(){const q=new URLSearchParams(location.search);if(q.get('notas')&&!localStorage.getItem('fxf-grant')){localStorage.setItem('fxf-grant','1');setCoins(coins()+ (+q.get('notas')||0))}})();
+
 const LANG={es:{day:'Tablero diario',rnd:'Tablero Aleatorio',arch:'Tableros pasados',hist:'Mis tableros',shop:'🛒 Tienda',set:'⚙ Ajustes',rank:'🏆 Ranking'},en:{day:'Daily board',rnd:'Random board',arch:'Past boards',hist:'My boards',shop:'🛒 Shop',set:'⚙ Settings',rank:'🏆 Ranking'}};
 function applyLang(){const l=localStorage.getItem('fxf-lang')||'es',t=LANG[l];$("mrnd").textContent=t.rnd;$("march").textContent=t.arch;$("mhist").textContent=t.hist;$("mshop").textContent=t.shop;$("mset").textContent=t.set;$("mrank").textContent=t.rank;$("mday").firstChild.textContent=t.day}
 
