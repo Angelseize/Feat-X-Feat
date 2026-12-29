@@ -117,12 +117,25 @@ button.txt{background:none;border:0;color:var(--mut);font-size:13px;text-decorat
 #splash .t em{color:#FF5A36;font-style:normal}
 #splash .s{font:600 11px/1 "DM Sans",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#8D8777}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+#menu{max-width:460px;margin:0 auto;padding:34px 16px 44px;display:flex;flex-direction:column;gap:14px}
+.mhead{display:flex;align-items:center;gap:18px}
+.mhead img{width:44%;max-width:190px;border-radius:50%;animation:spin 9s linear infinite}
+.mhead h1{font-size:clamp(52px,16vw,76px)}
+.coins{color:var(--mut);margin:0;font-size:15px}.coins b{color:var(--hot)}
+.mbtn{background:var(--sur);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:20px;font:600 20px/1 "DM Sans",sans-serif;box-shadow:4px 4px 0 var(--hot)}
+.mbtn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--hot)}
+.mrow{display:flex;gap:14px}.mbtn.small{flex:1;font-size:16px;padding:16px}
+#menubox{border:1px solid var(--line);border-radius:8px;padding:16px;background:var(--sur)}
+#menubox p{margin:8px 0;font-size:14px}
+.shopitem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 </style>
 </head>
 <body>
 <div id="splash"><img src="apple-touch-icon.png" alt=""></div>
-<main>
-<p class="sub" id="num"></p>
+<div id="menu"><div class="mhead"><img src="apple-touch-icon.png" alt=""><h1>Feat <em>x</em> Feat</h1></div><p class="coins">♪ <b id="coinbal">0</b> notas musicales</p><button class="mbtn" id="mday" type="button">Tablero Hoy</button><button class="mbtn" id="mrnd" type="button">Tablero Aleatorio</button><button class="mbtn" id="march" type="button">Tableros pasados</button><div class="mrow"><button class="mbtn small" id="mshop" type="button">🛒 Tienda</button><button class="mbtn small" id="mset" type="button">⚙ Ajustes</button></div><div id="menubox" hidden></div></div>
+<main id="game" hidden>
+<p class="sub"><button class="txt" id="back" type="button">← Menú</button> · <span id="num"></span> · ♪ <b id="coinbal2">0</b></p>
 <h1>Feat <em>x</em> Feat</h1>
 <p class="tag">Una canción. Dos artistas. Nueve cruces.</p>
 <details><summary>Cómo se juega</summary>
@@ -160,7 +173,7 @@ const order=[...L].sort((a,b)=>h(a)-h(b)),tot=L.reduce((a,_,i)=>a+1/(i+1),0);ret
 const fmt=n=>n<1?n.toFixed(1):Math.round(n);
 let B,F,used,left,sel,over,shake=-1,bad=-1,badTk=0,rectLeft,last=null,DB=null,mode='day',label='',counted=false,soundOn=localStorage.getItem('fxf-sound')!=='0';
 const $=id=>document.getElementById(id);
-const dayNo=()=>Math.max(1,Math.floor((Date.now()-new Date(2026,11,1))/864e5)+1);
+const dayNo=()=>Math.max(1,Math.floor((Date.now()-new Date(2026,11,28))/864e5)+1);
 (async()=>{try{if(typeof claude!=="undefined")DB=await claude.use("db")}catch(e){DB=null}})();
 const log=(type,x)=>{try{fetch("https://wbdweupuzbwaqgscvrcg.supabase.co/rest/v1/reports",{method:"POST",headers:{apikey:"sb_publishable_LRrEaQnPNiDOtN68frS1Kw_gwek0BDE",Authorization:"Bearer sb_publishable_LRrEaQnPNiDOtN68frS1Kw_gwek0BDE","Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({type,song:x.song||null,cell:x.cell||null})}).catch(()=>{})}catch(e){}try{if(DB)DB.doc("reports/"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)).set({type,t:Date.now(),...x}).catch(()=>{})}catch(e){}};
 const hit=q=>S.findIndex(s=>s.k===q||(s.al||[]).includes(q));
@@ -171,7 +184,7 @@ const score=()=>F.reduce((a,f)=>a+(done(f)?(f.real!=null?f.real:f.pct):100),0);
 const buzz=p=>{try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}};
 let AC=null;function beep(f,d=.12,type='sine',g=.08){if(!soundOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,AC.currentTime);v.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 const sfx={ok:()=>{beep(660,.1);setTimeout(()=>beep(880,.14),70);buzz(30)},bad:()=>{beep(160,.22,'sawtooth',.05);buzz([60,40,60])},end:()=>{[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.18),i*110));buzz([40,40,80])},tap:()=>beep(440,.05,'sine',.03)};
-function save(){try{localStorage.setItem('fxf-save',JSON.stringify({seed:B.seed,label,mode,F,used:[...used],left,sel,over,rectLeft,counted}))}catch(e){}}
+function save(){try{const k=mode==='day'?'fxf-save-day-'+dayNo():mode==='arch'?'fxf-save-arch-'+B.seed:'fxf-save-rnd';localStorage.setItem(k,JSON.stringify({seed:B.seed,label,mode,F,used:[...used],left,sel,over,rectLeft,counted}))}catch(e){}}
 function stats(){try{return JSON.parse(localStorage.getItem('fxf-stats'))||{games:0,best:null,total:0,filled:0,daily:{}}}catch(e){return{games:0,best:null,total:0,filled:0,daily:{}}}}
 
 const SB={url:"https://wbdweupuzbwaqgscvrcg.supabase.co",key:"sb_publishable_LRrEaQnPNiDOtN68frS1Kw_gwek0BDE"};
@@ -183,6 +196,10 @@ const r=await fetch(SB.url+"/rest/v1/answers?board_seed=eq."+B.seed+"&select=cel
 const data=await r.json();if(Array.isArray(data)&&data.length){realPct={};const tot={};data.forEach(x=>{tot[x.cell]=(tot[x.cell]||0)+1;realPct[x.cell+"-"+x.song]=(realPct[x.cell+"-"+x.song]||0)+1});
 F.forEach((f,i)=>{if(done(f)){const c=realPct[i+"-"+f.si]||0,t=tot[i]||0;f.real=t>=5?100*c/t:null;f.players=t}});render()}
 }catch(e){}}
+
+const coins=()=>+localStorage.getItem('fxf-coins')||0;
+function setCoins(n){localStorage.setItem('fxf-coins',n);document.querySelectorAll('#coinbal,#coinbal2').forEach(e=>e.textContent=n)}
+function awardCoins(){if(mode!=='day'||!over)return;const k='fxf-awarded-'+dayNo();if(localStorage.getItem(k))return;localStorage.setItem(k,'1');const gain=Math.max(10,Math.round((900-Math.round(score()))/10));setCoins(coins()+gain);setTimeout(()=>{$("msg").textContent=`Ganaste ♪ ${gain} notas musicales.`},50)}
 function recordStats(){if(counted)return;counted=true;const st=stats(),sc=Math.round(score());st.games++;st.total+=sc;st.filled+=F.filter(done).length;st.best=st.best===null?sc:Math.min(st.best,sc);if(mode==='day')st.daily[new Date().toDateString()]=sc;try{localStorage.setItem('fxf-stats',JSON.stringify(st))}catch(e){}}
 function streak(){const st=stats();let n=0,d=new Date();if(!st.daily[d.toDateString()])d.setDate(d.getDate()-1);while(st.daily[d.toDateString()]!==undefined){n++;d.setDate(d.getDate()-1)}return n}
 function shareText(){const rows=[0,1,2].map(r=>[0,1,2].map(c=>{const f=F[r*3+c];return done(f)?(f.pct<10?'🟧':f.pct<40?'⬜':'⬛'):'🟥'}).join('')).join('\n');return `Feat x Feat ${label}\n${rows}\nRareza: ${Math.round(score())} · ${F.filter(done).length}/9\nhttps://angelseize.github.io/Feat-X-Feat/`}
@@ -218,7 +235,7 @@ $("sheet").onclick=e=>{if(e.target===$("sheet"))$("sheet").hidden=true};
 addEventListener("keydown",e=>{if(e.key==="Escape"){$("sheet").hidden=true;$("dlg").hidden=true}});
 function start(seed,lab,md){label=lab;mode=md||'rnd';counted=false;B=makeBoard(seed);F=Array(9).fill(null);used=new Set();left=9;sel=0;over=false;rectLeft=2;last=null;
 $("num").textContent=lab;$("msg").textContent="";$("q").value="";$("sug").innerHTML="";$("dlg").hidden=true;$("sheet").hidden=true;render()}
-function render(){if(over){recordStats();onlineSync().then(()=>submitScore())}save();
+function render(){if(over){recordStats();awardCoins();onlineSync().then(()=>submitScore())}save();
 let h="<i></i>"+B.cols.map(c=>`<div class="h hc">${A[c]}</div>`).join("");
 for(let r=0;r<3;r++){h+=`<div class="h hr">${A[B.rows[r]]}</div>`;for(let c=0;c<3;c++){const i=r*3+c,f=F[i],T=over?"button":"div",R=over?` data-r="${i}" type="button"`:"";
 if(done(f))h+=`<${T}${R} class="c f ${!over?"r0":f.pct<10?"r1":f.pct<40?"r2":"r3"}">${over?`<b>${fmt(f.pct)}%</b>`:""}${S[f.si].t}</${T}>`;
@@ -277,7 +294,20 @@ $("acct").onclick=()=>{const n=prompt("Tu nombre para el ranking:",playerName())
 $("rnd").onclick=()=>start(Math.floor(Math.random()*1e9),"Tablero aleatorio","rnd");
 $("day").onclick=()=>start(20260000+dayNo(),`Tablero #${dayNo()}`,"day");
 
-(function(){try{const sv=JSON.parse(localStorage.getItem('fxf-save'));if(sv&&sv.seed){start(sv.seed,sv.label,sv.mode);F=sv.F;used=new Set(sv.used);left=sv.left;sel=sv.sel;over=sv.over;rectLeft=sv.rectLeft;counted=!!sv.counted;render();return}}catch(e){}$("day").click()})();
+
+function showMenu(){$("menu").hidden=false;$("game").hidden=true;setCoins(coins())}
+function showGame(){$("menu").hidden=true;$("game").hidden=false;setCoins(coins())}
+function loadSave(k){try{const sv=JSON.parse(localStorage.getItem(k));if(!sv||!sv.seed)return false;start(sv.seed,sv.label,sv.mode);F=sv.F;used=new Set(sv.used);left=sv.left;sel=sv.sel;over=sv.over;rectLeft=sv.rectLeft;counted=!!sv.counted;sentOnline=over;render();return true}catch(e){return false}}
+$("back").onclick=showMenu;
+$("mday").onclick=()=>{showGame();if(!loadSave('fxf-save-day-'+dayNo()))$("day").click()};
+$("mrnd").onclick=()=>{showGame();if(!loadSave('fxf-save-rnd'))$("rnd").click()};
+$("march").onclick=()=>{const b=$("menubox");b.hidden=false;const n=dayNo();b.innerHTML='<div class="lab">Tableros pasados</div>'+(n<=1?'<p>Hoy es el día 1. Mañana aquí verás el tablero de hoy.</p>':Array.from({length:n-1},(_,i)=>n-1-i).map(d=>{const bb=makeBoard(20260000+d);return `<p><button class="sec" data-arch="${d}" type="button">Tablero #${d}</button> ${bb.rows.map(r=>A[r]).join(' · ')} × ${bb.cols.map(c=>A[c]).join(' · ')}</p>`}).join(''))};
+$("menubox").onclick=e=>{const a=e.target.closest('[data-arch]');if(a){const d=+a.dataset.arch;showGame();if(!loadSave('fxf-save-arch-'+(20260000+d)))start(20260000+d,'Tablero #'+d+' (archivo)','arch');return}
+const buy=e.target.closest('[data-buy]');if(buy){const price=+buy.dataset.price,item=buy.dataset.buy;const inv=JSON.parse(localStorage.getItem('fxf-inv')||'{}');if(inv[item])return;if(coins()<price){buy.textContent='Te faltan notas';return}setCoins(coins()-price);inv[item]=1;localStorage.setItem('fxf-inv',JSON.stringify(inv));buy.textContent='Comprado ✓';if(item==='tema')document.documentElement.style.setProperty('--hot','#2EC4B6');return}
+if(e.target.id==='setname')$("acct").click();if(e.target.id==='setsound')$("snd").click()};
+$("mshop").onclick=()=>{const b=$("menubox"),inv=JSON.parse(localStorage.getItem('fxf-inv')||'{}');b.hidden=false;b.innerHTML=`<div class="lab">Tienda · ♪ ${coins()} notas</div>`+[['tema','Tema turquesa del vinilo',50],['pista','Pista: primera letra de una casilla',30],['extra','Intento extra (próxima partida)',40],['oro','Vinilo dorado en el menú',150]].map(x=>`<div class="shopitem"><span>${x[1]}</span><button class="sec" data-buy="${x[0]}" data-price="${x[2]}" type="button">${inv[x[0]]?'Comprado ✓':'♪ '+x[2]}</button></div>`).join('')+'<p style="color:var(--mut)">Ganas notas al terminar el tablero de hoy: entre menor tu rareza, más notas.</p>'};
+$("mset").onclick=()=>{const b=$("menubox");b.hidden=false;b.innerHTML='<div class="lab">Ajustes</div><p><button class="sec" id="setname" type="button">Cuenta / nombre</button></p><p><button class="sec" id="setsound" type="button">Sonido sí/no</button></p><p style="color:var(--mut)">El tablero de hoy se bloquea al completarlo y da notas según tu rareza.</p>'};
+setCoins(coins());showMenu();
 </script>
 <script>setTimeout(function(){var e=document.getElementById('splash');if(e){e.classList.add('off');setTimeout(function(){e.remove()},500)}},2000);</script>
 </body>
