@@ -1648,8 +1648,8 @@ const validCode=v=>/^FXF-[A-Z0-9]{6}$/.test(v||'');
 function myCode(){let c=(localStorage.getItem('fxf-mycode')||'').toUpperCase();if(!validCode(c)){c='FXF-'+Math.random().toString(36).slice(2,8).toUpperCase();localStorage.setItem('fxf-mycode',c)}return c}
 function inviteLink(){const base=(location.protocol==='http:'||location.protocol==='https:')?(location.origin+location.pathname):'https://angelseize.github.io/Feat-X-Feat/';return base+'?invita='+encodeURIComponent(myCode())}
 const headers=()=>({apikey:SB.key,Authorization:'Bearer '+SB.key});
-async function sbGet(path){const r=await fetch(SB.url+path,{headers:headers()});if(!r.ok)throw new Error('sb '+r.status);const d=await r.json();return Array.isArray(d)?d:[]}
-async function sbPost(path,body,prefer){const r=await fetch(SB.url+path,{method:'POST',headers:{...headers(),'Content-Type':'application/json',Prefer:prefer||'return=minimal'},body:JSON.stringify(body)});if(!r.ok)throw new Error('sb '+r.status);return r}
+async function sbGet(path){const r=await fetch(SB.url+path,{headers:headers()});if(!r.ok){const e=new Error('sb '+r.status);e.status=r.status;throw e}const d=await r.json();return Array.isArray(d)?d:[]}
+async function sbPost(path,body,prefer){const r=await fetch(SB.url+path,{method:'POST',headers:{...headers(),'Content-Type':'application/json',Prefer:prefer||'return=minimal'},body:JSON.stringify(body)});if(!r.ok){const e=new Error('sb '+r.status);e.status=r.status;throw e}return r}
 const pair=(a,b)=>a+'>'+b;
 async function ledgerRows(mode,inviter){return sbGet('/rest/v1/scores?mode=eq.'+mode+'&name=like.'+encodeURIComponent(inviter+'>')+'*&select=name&limit=1000')}
 function distinctInvitees(rows,inviter){const out=new Set();rows.forEach(r=>{const n=String(r&&r.name||'');if(n.startsWith(inviter+'>')){const guest=n.slice(inviter.length+1);if(validCode(guest)&&guest!==inviter)out.add(guest)}});return [...out]}
@@ -1658,8 +1658,7 @@ async function registerMe(){await sbPost('/rest/v1/players',{code:myCode(),name:
 function addFriendLabel(name,code){try{const friends=JSON.parse(localStorage.getItem('fxf-friends')||'[]');const label=(name||'Sin nombre')+' ('+code+')';if(Array.isArray(friends)&&!friends.includes(label)){friends.push(label);localStorage.setItem('fxf-friends',JSON.stringify(friends))}}catch(e){}}
 async function syncPendingInvite(inviter){
   const me=myCode();
-  const found=await sbGet('/rest/v1/players?code=eq.'+encodeURIComponent(inviter)+'&select=code,name');
-  if(!found.length)return false;
+  try{await sbGet('/rest/v1/players?code=eq.'+encodeURIComponent(inviter)+'&select=code,name')}catch(e){}
   await registerMe();
   const existing=await sbGet('/rest/v1/scores?mode=eq.invite&name=eq.'+encodeURIComponent(pair(inviter,me))+'&select=name&limit=1');
   if(!existing.length)await sbPost('/rest/v1/scores',{board_seed:0,mode:'invite',name:pair(inviter,me),score:REWARD,filled:1});
@@ -1673,8 +1672,7 @@ async function redeemInvite(raw){
   if(already===inviter&&localStorage.getItem('fxf-invite-pending')===inviter){try{await syncPendingInvite(inviter);openModal('<div class="lab">Invitación registrada ✓</div><p>Tu amigo ya puede recibir sus ♪'+REWARD+' al abrir el juego.</p>')}catch(e){openModal('<div class="lab">Invitación pendiente</div><p>Tu premio ya quedó en este dispositivo; falta sincronizar el de tu amigo.</p>')}cleanInviteParam();return false}
   if(already){openModal('<div class="lab">Invitación ya registrada</div><p>Solo cuenta la primera invitación que registraste ('+esc(already)+'). No se duplicó el premio.</p>');cleanInviteParam();return false}
   try{
-    const found=await sbGet('/rest/v1/players?code=eq.'+encodeURIComponent(inviter)+'&select=code,name');
-    if(!found.length){localStorage.setItem('fxf-invite-pending',inviter);openModal('<div class="lab">Invitación pendiente</div><p>Todavía no encontramos a quien te invitó. Cuando abra el juego, vuelve a abrir tu link para registrarla.</p>');return false}
+    let found=[];try{found=await sbGet('/rest/v1/players?code=eq.'+encodeURIComponent(inviter)+'&select=code,name')}catch(e){found=[]}
     let ledgerOk=false,alreadyCounted=false;
     try{
       await registerMe();
@@ -1684,10 +1682,10 @@ async function redeemInvite(raw){
     }catch(e){}
     localStorage.setItem('fxf-invited-by',inviter);
     if(ledgerOk||alreadyCounted)localStorage.removeItem('fxf-invite-pending');else localStorage.setItem('fxf-invite-pending',inviter);
-    cleanInviteParam();addFriendLabel(found[0].name,inviter);setCoins(coins()+REWARD);
+    cleanInviteParam();addFriendLabel(found[0]&&found[0].name,inviter);setCoins(coins()+REWARD);
     openModal('<div class="lab">🎁 ¡Invitación registrada!</div><p><b>+♪'+REWARD+'</b> para ti. '+(ledgerOk||alreadyCounted?'Tu amigo recibe sus ♪'+REWARD+' al abrir el juego.':'El premio de tu amigo quedó pendiente de sincronizar y lo recibirá al abrir el juego después de que se registre.')+'</p><p>Saldo: ♪'+coins()+'</p>');
     return true;
-  }catch(e){localStorage.setItem('fxf-invite-pending',inviter);openModal('<div class="lab">Sin conexión</div><p>Tu invitación quedó pendiente y se intentará registrar cuando vuelvas a abrir el juego.</p>');return false}
+  }catch(e){localStorage.setItem('fxf-invite-pending',inviter);openModal('<div class="lab">Invitación pendiente</div><p>Tu invitación quedó guardada en este dispositivo y se intentará registrar en línea cuando vuelvas a abrir el juego.</p>');return false}
 }
 async function claimInvites(announce){
   const me=myCode();
@@ -1703,12 +1701,12 @@ async function claimInvites(announce){
     localStorage.setItem('fxf-invite-claimed',JSON.stringify([...claimed]));
     if(paid){setCoins(coins()+paid*REWARD);if(announce)openModal('<div class="lab">🎁 ¡Amigo registrado!</div><p><b>+♪'+(paid*REWARD)+'</b> por '+(paid===1?'tu amigo invitado':paid+' amigos invitados')+'.</p><p>Saldo: ♪'+coins()+'</p>')}
     return {registered:registered.length,claimed:claimed.size,pending:Math.max(0,registered.length-claimed.size),paid};
-  }catch(e){return null}
+  }catch(e){return {error:e&&e.status?e.status:'red',registered:0,claimed:0,pending:0,paid:0}}
 }
 async function refreshInviteStatus(){
   const el=document.getElementById('invitestatus');if(!el)return;
   const st=await claimInvites(false);const el2=document.getElementById('invitestatus');if(!el2)return;
-  el2.textContent=st?('Amigos registrados con tu link: '+st.registered+' · Premios cobrados: '+st.claimed+(st.pending?' · Pendientes: '+st.pending:'')):'No se pudo revisar en línea ahorita. Tu link sigue listo para compartir.';
+  el2.textContent=(st&&!st.error)?('Amigos registrados con tu link: '+st.registered+' · Premios cobrados: '+st.claimed+(st.pending?' · Pendientes: '+st.pending:'')):'El registro en línea todavía no responde; tu link sigue listo para compartir y los premios se revisan al abrir el juego.';
 }
 function showInvite(){
   const link=inviteLink(),invitedBy=localStorage.getItem('fxf-invited-by');
@@ -1729,11 +1727,11 @@ document.addEventListener('click',async e=>{
   if(id==='invitebtn'){e.stopImmediatePropagation();showInvite();return}
   if(id==='inviteshare'){e.stopImmediatePropagation();const txt='🎁 Te invito a Feat x Feat. Abre mi link, regístrate y nos dan ♪'+REWARD+' notas a cada uno: '+inviteLink();try{if(navigator.share)await navigator.share({title:'Feat x Feat',text:txt,url:inviteLink()});else{await navigator.clipboard.writeText(txt);const el=document.getElementById('invitestatus');if(el)el.textContent='Invitación copiada. Pégala donde quieras.'}}catch(err){}return}
   if(id==='invitecopy'){e.stopImmediatePropagation();const input=document.getElementById('invitelink');try{await navigator.clipboard.writeText(inviteLink())}catch(err){if(input){input.select();document.execCommand&&document.execCommand('copy')}}const el=document.getElementById('invitestatus');if(el)el.textContent='Link copiado: '+inviteLink();return}
-  if(id==='inviteclaim'){e.stopImmediatePropagation();const st=await claimInvites(true);if(st&&!st.paid)showInvite();else if(!st)openModal('<div class="lab">Sin conexión</div><p>No se pudieron revisar tus premios ahorita.</p>');return}
+  if(id==='inviteclaim'){e.stopImmediatePropagation();const st=await claimInvites(true);if(st&&!st.error&&!st.paid)showInvite();else if(st&&st.error)openModal('<div class="lab">Premios pendientes</div><p>El registro en línea todavía no responde. Vuelve a abrir el juego para revisar tus premios.</p>');return}
   if(id==='inviteredeem'){e.stopImmediatePropagation();const input=document.getElementById('invitein');await redeemInvite(input?input.value:'');return}
 },true);
 (async()=>{
-  myCode();
+  myCode();try{await registerMe()}catch(e){}
   let incoming='';try{const q=new URLSearchParams(location.search);incoming=q.get('invita')||q.get('invite')||q.get('ref')||''}catch(e){}
   if(incoming)await redeemInvite(incoming);
   else if(localStorage.getItem('fxf-invite-pending')){
