@@ -843,6 +843,16 @@ function showMiniEntry(game){
     +'<div class="minichips">'+g.chips.map(c=>'<span>'+c+'</span>').join('')+'</div></section>'
     +'<div class="minilevels">'+levels+'</div>');
 }
+/* Adivina quién ya público en Mini Juegos: por ahora local contra el rival
+   simulado; el online con amigos se conecta después sobre este mismo tablero. */
+function showWhoEntry(){
+  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'
+    +'<h1>🕵️<br>Adivina quién</h1>'+miniStreakHTML()
+    +'<section class="minihow"><div class="lab">Cómo se juega</div>'
+    +'<p>Hay un artista secreto entre 30. Pregunta sí o no por su apariencia o su música, elimina candidatos en el tablero y adivina cuando estés seguro.</p>'
+    +'<div class="minichips"><span>30 artistas</span><span>Chat sí/no</span><span>Local · ♪50</span><span>Online después</span></div></section>'
+    +'<div class="minilevels"><div class="minilevelwrap"><button class="minilevel" id="whoplay" type="button"><b>Jugar local</b><small>♪50 · contra el rival simulado</small></button></div></div>');
+}
 function miniSheet(html){
   let w=document.getElementById('miniwin');
   if(!w){w=document.createElement('div');w.id='miniwin';w.className='miniwin';document.body.appendChild(w)}
@@ -865,8 +875,8 @@ function showMiniGames(){
   +'<button class="minicard" id="mini2" type="button"><span class="ico">✍️</span><span>Completa la letra</span><small>3 vinilos</small></button>'
   +'<button class="minicard" id="mini3" type="button"><span class="ico">💿</span><span>Álbum o sencillo</span><small>1 vinilo</small></button>'
   +'<button class="minicard" id="mini4" type="button"><span class="ico">🎼</span><span>Ahorcado musical</span><small>6 vinilos</small></button>'
-  +locked+'</div>'
-  +'<div class="minimulti" aria-disabled="true"><span class="ico">👥</span><span>Primer juego Multijugador Próximamente</span></div>');
+  +'<button class="minicard" id="mini5" type="button"><span class="ico">🕵️</span><span>Adivina quién</span><small>30 artistas · local</small></button>'
+  +locked+'</div>');
 }
 /* Con ?racha=N abre directo Mini Juegos para ver el color del fuego. */
 if(MINI_STREAK_PREVIEW!==null)showMiniGames();
@@ -931,6 +941,7 @@ function miniWinScreen(m,answer){
 }
 function miniWinStep2(){
   const p=miniWinPending;if(!p){showMiniGames();return}
+  if(p.game==='quien'){miniSheet('<h2>¿Cómo sigues?</h2><div class="acts"><button class="mainbtn" data-next-diff="dificil" data-next-game="quien" type="button">Otra partida local<small>Adivina quién ♪50</small></button></div>');return}
   const label=(MINI_DIFFS.find(d=>d[0]===p.diff)||[])[1]||p.diff;
   miniSheet('<h2>¿Cómo sigues?</h2>'
     +'<div class="acts">'
@@ -1509,8 +1520,8 @@ function renderWho(m){
     +whoCreditsHTML()+'<p><button class="sec" id="whorestart" type="button">↻ Nueva partida local</button></p>');
   const cb=document.getElementById('whochat');if(cb)cb.scrollTop=cb.scrollHeight;
 }
-/* Local listo pero NO publicado en Mini Juegos hasta multijugador:
-   se abre solo con ?local=quien (vista previa) o window.FXFWhoLocal.start(). */
+/* Publicado en Mini Juegos como local jugable; ?local=quien sigue abriendo
+   directo y window.FXFWhoLocal.start() queda para pruebas. Online después. */
 window.FXFWhoLocal={start:startWho,render:renderWho,photos:WHO_PHOTOS,traits:WHO_TRAITS,artists:WHO_ARTISTS};
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='whoin'){e.preventDefault();const b=document.getElementById('whosend');if(b)b.click()}});
 try{const _wq=new URLSearchParams(location.search);if(_wq.get('local')==='quien'||_wq.get('quien')==='local')setTimeout(()=>startWho(),0)}catch(e){}
@@ -1567,6 +1578,8 @@ if(nd){miniWinPending=null;const diff=nd.dataset.nextDiff,game=nd.dataset.nextGa
  if(game==='ahorcado'&&m.artistIdx!=null){startAhorcado(diff,Number(m.artistIdx));return}
  if(game==='album'){startAlbum(diff,m.artistIdx==null?null:Number(m.artistIdx));return}
  miniArtistPicker(game,diff);return}
+if(e.target.closest('#mini5')){showWhoEntry();return}
+if(e.target.closest('#whoplay')){startWho();return}
 if(e.target.closest('#mini2')){showMiniEntry('completa');return}
 if(e.target.closest('#mini4')){showMiniEntry('ahorcado');return}
 if(e.target.closest('#mini3')){showMiniEntry('album');return}
