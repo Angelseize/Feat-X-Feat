@@ -357,17 +357,20 @@ button.who-person:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
 .fxf-profile .idlab b{color:var(--ink);font-size:16px}
 .fxf-iconbtn{flex:0 0 46px;width:46px;height:46px;border-radius:13px;border:1px solid var(--line);background:var(--sur2);color:var(--ink);font-size:20px;display:inline-flex;align-items:center;justify-content:center}
 .fxf-iconbtn.danger{color:#ff6b5e;border-color:rgba(255,107,94,.65)}
-.fxf-name{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:6px 11px;border:2px solid var(--line);border-radius:13px;background:var(--sur2);font-weight:800;overflow-wrap:anywhere;line-height:1.2}
+.fxf-name{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:6px 11px;border:2px solid var(--line);border-radius:13px;background:var(--sur2);font-weight:800;overflow-wrap:break-word;word-break:normal;line-height:1.2}
+.fxf-person-name{overflow-wrap:normal;word-break:normal;hyphens:none}
+.fxf-profile .fxf-name{gap:6px;font-size:clamp(12px,4vw,16px)}
 .fxf-name .fxf-uid{color:var(--mut);font-size:12px;font-weight:700;white-space:nowrap}
 .fxf-name.fxf-marco-bronce{border-color:#cd7f32;box-shadow:0 0 0 1px rgba(205,127,50,.35),0 3px 10px rgba(205,127,50,.22)}
 .fxf-name.fxf-marco-plata{border-color:#d7dde8;box-shadow:0 0 0 1px rgba(215,221,232,.3),0 3px 12px rgba(215,221,232,.2)}
 .fxf-name.fxf-marco-oro{border-color:#ffd23f;box-shadow:0 0 0 1px rgba(255,210,63,.4),0 3px 14px rgba(255,210,63,.3)}
 .fxf-name.fxf-marco-diamante{border-color:#7dd7ff;background:linear-gradient(135deg,rgba(125,215,255,.18),rgba(190,120,255,.18));box-shadow:0 0 0 1px rgba(125,215,255,.45),0 3px 16px rgba(125,215,255,.35)}
 .fxf-name.fxf-marco-neon{border-color:#ff4fd8;box-shadow:0 0 10px rgba(255,79,216,.75),inset 0 0 8px rgba(57,255,216,.35)}
-.fxf-friendrow{display:grid;grid-template-columns:minmax(0,1fr) 46px 46px 46px;gap:8px;align-items:center;margin:10px 0}
+.fxf-friendrow{display:grid;grid-template-columns:minmax(0,1fr) 46px 46px;gap:8px;align-items:center;margin:10px 0}
 .fxf-friendmain{min-width:0;background:var(--sur2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
-.fxf-friendmain .fxf-name{background:transparent;border-color:transparent;padding:0}
-.fxf-friendmain .fxf-name[class*="fxf-marco-"]{padding:5px 9px;background:var(--sur)}
+.fxf-friendmain .fxf-name{background:transparent;border-color:transparent;padding:0;gap:6px;font-size:clamp(12px,3.8vw,16px)}
+.fxf-friendmain .fxf-name[class*="fxf-marco-"]{padding:5px 8px;background:var(--sur)}
+@media(max-width:380px){.fxf-friendrow{grid-template-columns:minmax(0,1fr) 40px 40px;gap:6px}.fxf-friendrow .fxf-iconbtn{flex-basis:40px;width:40px;height:40px}.fxf-friendmain{padding:9px 10px}}
 .fxf-presence{margin-top:5px}
 .fxf-online{color:#2ee66b;font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:700;font-size:19px;letter-spacing:.02em}
 .fxf-offline{color:var(--mut);font-size:13px}
@@ -2663,7 +2666,7 @@ function framedNameHTML(name,marco,uid){
   const m=validMarco(marco)?marco:'';
   return '<span class="fxf-name'+(m?' fxf-'+m:'')+'">'
     +(m?'<span aria-hidden="true">'+MARCO_ICON[m]+'</span>':'')
-    +'<span>'+esc(name||'Sin nombre')+'</span>'
+    +'<span class="fxf-person-name">'+esc(name||'Sin nombre')+'</span>'
     +(fmtUid(uid)?'<span class="fxf-uid">#'+fmtUid(uid)+'</span>':'')
     +'</span>';
 }
@@ -3016,7 +3019,6 @@ async function renderFriendsHome(){
     +(ordered.length?ordered.map(f=>'<div class="fxf-friendrow">'
         +'<div class="fxf-friendmain">'+framedNameHTML(f.name,f.marco,f.uid)
         +'<div class="fxf-presence">'+presenceHTML(f.online)+'</div></div>'
-        +'<button class="fxf-iconbtn" data-whoon-challenge="'+esc(f.code)+'" data-whoon-fname="'+esc(f.name)+'" type="button" aria-label="Retar a '+esc(f.name)+'" title="Retar">⚔️</button>'
         +'<button class="fxf-iconbtn" data-whoon-dm="'+esc(f.code)+'" data-whoon-fname="'+esc(f.name)+'" type="button" aria-label="Chat con '+esc(f.name)+'" title="Chat">💬</button>'
         +'<button class="fxf-iconbtn danger" data-friend-delete="'+esc(f.code)+'" data-friend-name="'+esc(f.name)+'" type="button" aria-label="Eliminar a '+esc(f.name)+'" title="Eliminar">🗑</button>'
         +'</div>').join('')
