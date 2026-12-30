@@ -159,6 +159,8 @@ html,body{overflow-x:hidden;max-width:100%}
 .minicard .ico{font-size:42px;line-height:1}
 .minicard small{font:500 13px/1.3 "DM Sans",sans-serif;color:var(--mut)}
 .minicard.locked{opacity:.42;box-shadow:none;cursor:not-allowed}
+.minimulti{margin-top:16px;border:2px solid var(--hot);border-radius:16px;background:linear-gradient(135deg,var(--hot),#ffb03a);color:#141210;box-shadow:6px 6px 0 rgba(255,90,54,.35);padding:26px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;font:900 clamp(28px,8vw,40px)/1.08 "DM Sans",sans-serif;letter-spacing:-.02em}
+.minimulti .ico{font-size:52px;line-height:1}
 .minipowers{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 8px}
 .minipowers button{flex:1 1 30%;min-width:96px}
 .minipowers button:disabled{opacity:.45;cursor:not-allowed}
@@ -603,15 +605,15 @@ function renderMini(html){
   sc.hidden=false;sc.innerHTML=html;window.scrollTo(0,0);
 }
 function showMiniGames(){
-  const locked=Array.from({length:4},()=>'<button class="minicard locked" type="button" disabled aria-disabled="true"><span class="ico">🔒</span><span>Próximamente</span><small>Cada juego nuevo suma otro candadito</small></button>').join('');
+  const locked=Array.from({length:4},()=>'<button class="minicard locked" type="button" disabled aria-disabled="true"><span class="ico">🔒</span><span>Próximamente</span></button>').join('');
   const resume=miniActiveState();const resumeHtml=resume?'<p><button class="pri" id="miniresume" type="button">▶ Continuar partida guardada: '+miniEsc(miniTitle(resume.title)||'minijuego')+'</button></p><p style="color:var(--hot);font-weight:700">Tu partida se guardó sola. Puedes salir y volver sin perder la canción.</p>':'';
   renderMini('<p><button class="txt" id="miniback" type="button">← Menú</button></p><h1>🎮<br>Mini Juegos</h1>'+resumeHtml+'<p class="tag">Gana notas en cada ronda: <b>Fácil ♪10 · Medio ♪25 · Difícil ♪50</b>. Puedes cambiar la dificultad en cada partida para mantener tu racha. En Adivina y Completa: Fácil/Difícil eliges artista; Medio es aleatorio. Fácil usa canciones más conocidas, Difícil las menos conocidas y Medio las intercala.</p>'+miniStreakHTML()+'<div class="minigames">'
   +'<button class="minicard" id="mini1" type="button"><span class="ico">🎤</span><span>Adivina la canción</span><small>Estrofa, título y artista</small></button>'
   +'<button class="minicard" id="mini2" type="button"><span class="ico">✍️</span><span>Completa la letra</span><small>La palabra que falta</small></button>'
   +'<button class="minicard" id="mini3" type="button"><span class="ico">💿</span><span>Álbum o sencillo</span><small>¿Dónde salió la canción?</small></button>'
   +'<button class="minicard" id="mini4" type="button"><span class="ico">🎼</span><span>Ahorcado musical</span><small>Letra por letra, 6 errores</small></button>'
-  +'<button class="minicard locked" type="button" disabled aria-disabled="true"><span class="ico">🔒</span><span>Adivina quién</span><small>Próximamente · multijugador</small></button>'
-  +locked+'</div>');
+  +locked+'</div>'
+  +'<div class="minimulti" aria-disabled="true"><span class="ico">👥</span><span>Primer juego Multijugador Próximamente</span></div>');
 }
 /* Con ?racha=N abre directo Mini Juegos para ver el color del fuego. */
 if(MINI_STREAK_PREVIEW!==null)showMiniGames();
@@ -720,7 +722,7 @@ function startAlbum(diff,artistIdx,avoidTitle){
   const hint=diff==='facil'?'<p>Pista: salió en '+(song.yr||'año no registrado')+'.</p>':diff==='medio'?'<p>Artistas: '+miniEsc(state.artists.join(', '))+'</p>':'<p>Sin pistas. Tú decides.</p>';
   renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniStreakHTML()+'<div class="lab">ÁLBUM O SENCILLO · '+diff.toUpperCase()+' · ♪'+MINI_REWARD[diff]+'</div><p>¿<b>'+miniEsc(miniTitle(song.t))+'</b> de '+miniEsc(state.artists.join(', '))+' salió en álbum o fue sencillo?</p>'+hint+'<p><button class="pri" data-album-answer="album" type="button">💿 Álbum</button></p><p><button class="pri" data-album-answer="sencillo" type="button">🎵 Sencillo</button></p>'+miniSkipShopHTML());
 }
-/* Adivina quién queda reservado hasta que exista multijugador: sin entrada activa en Mini Juegos. */
+/* El juego multijugador queda reservado hasta que exista multijugador: sin entrada activa en Mini Juegos. */
 function whoInitials(name){return name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()}
 function startWho(){
   const secret=Math.floor(Math.random()*A.length);
