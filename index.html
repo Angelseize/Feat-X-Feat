@@ -147,8 +147,11 @@ button.txt{background:none;border:0;color:var(--mut);font-size:13px;text-decorat
 /* menu squares + mini full screen */
 html,body{overflow-x:hidden;max-width:100%}
 #menu{width:100%;min-width:0}
-.mrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:100%}
-.mrow>button{min-width:0;width:100%;aspect-ratio:1;padding:6px 2px;font-size:clamp(10px,2.9vw,13px);line-height:1.12;text-align:center;white-space:normal;overflow-wrap:anywhere;display:flex;align-items:center;justify-content:center;border-radius:10px}
+.toprow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;width:100%}
+.saldo{min-width:0;border:2px solid var(--hot);border-radius:14px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:24px;font-weight:800;line-height:1;text-align:center}
+.saldo #pluscode2{background:var(--hot);color:#111;border:0;border-radius:10px;width:40px;height:40px;font-size:26px;font-weight:800;line-height:1}
+.mrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;width:100%}
+.toprow>button,.mrow>button{min-width:0;width:100%;aspect-ratio:1;padding:10px 4px;font-size:16px;line-height:1.15;text-align:center;white-space:normal;display:flex;align-items:center;justify-content:center;border-radius:10px}
 #miniscreen{max-width:460px;margin:0 auto;padding:28px 16px 44px;min-height:100dvh;width:100%}
 #miniscreen h1{font-size:clamp(48px,15vw,72px)}
 .minigames{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
@@ -164,7 +167,7 @@ html,body{overflow-x:hidden;max-width:100%}
 </head>
 <body>
 <div id="splash"><img src="apple-touch-icon.png" alt=""></div>
-<div id="menu"><div class="mhead"><img src="apple-touch-icon.png" alt=""><h1>Feat<br><em>x</em><br>Feat</h1></div><p class="coins" id="greet"></p><div style="display:flex;align-items:center;gap:10px;border:2px solid var(--hot);border-radius:14px;padding:14px 16px;font-size:30px;font-weight:800"><span>♪</span><span id="menubal">0</span><button id="pluscode2" type="button" style="margin-left:auto;background:var(--hot);color:#111;border:0;border-radius:10px;width:44px;height:44px;font-size:30px;font-weight:800">+</button></div><button class="mbtn" id="mday" type="button">Tablero diario<span class="cd" id="countdown"></span></button><button class="mbtn" id="mrnd" type="button">Tablero Aleatorio</button><button class="mbtn" id="march" type="button">Tableros pasados</button><button class="mbtn" id="mhist" type="button">Mis tableros</button><div class="mrow"><button class="mbtn small" id="mshop" type="button">🛒 Tienda</button><button class="mbtn small" id="mset" type="button">⚙ Ajustes</button><button class="mbtn small" id="mrank" type="button">🏆 Ranking</button><button class="mbtn small" id="mmini" type="button">🎮 Mini Juegos</button><button class="mbtn small" id="mfriends" type="button">👥 Amigos</button></div><div id="menubox" hidden></div></div>
+<div id="menu"><div class="mhead"><img src="apple-touch-icon.png" alt=""><h1>Feat<br><em>x</em><br>Feat</h1></div><p class="coins" id="greet"></p><div class="toprow"><div class="saldo"><span>♪ <span id="menubal">0</span></span><button id="pluscode2" type="button">+</button></div><button class="mbtn small" id="mshop" type="button">🛒 Tienda</button><button class="mbtn small" id="mset" type="button">⚙ Ajustes</button></div><button class="mbtn" id="mday" type="button">Tablero diario<span class="cd" id="countdown"></span></button><button class="mbtn" id="mrnd" type="button">Tablero Aleatorio</button><button class="mbtn" id="march" type="button">Tableros pasados</button><button class="mbtn" id="mhist" type="button">Mis tableros</button><div class="mrow"><button class="mbtn small" id="mrank" type="button">🏆 Ranking</button><button class="mbtn small" id="mmini" type="button">🎮 Mini Juegos</button><button class="mbtn small" id="mfriends" type="button">👥 Amigos</button></div><div id="menubox" hidden></div></div>
 <main id="game" hidden>
 <p class="sub"><button class="txt" id="back" type="button">← Menú</button> · <span id="num"></span> · ♪ <b id="coinbal2">0</b></p>
 <h1>Feat<br><em>x</em><br>Feat</h1>
@@ -526,8 +529,8 @@ function startMini(diff,artistIdx){
   renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><div class="lab">'+heading+'</div><p>'+instruction+'</p><p>🎵 Estrofa: “'+miniEsc(song.ly)+'”</p>'+clue+miniPowerButtons(state)+'<p><input id="miniin" placeholder="'+placeholder+'" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>');
 }
 document.addEventListener('click',e=>{
-if(e.target.id==='minibtn'||e.target.id==='minihome'){showMiniGames();return}
-if(e.target.id==='mini1'){renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><h1>🎤<br>Adivina la canción</h1><p><b>Fácil:</b> eliges artista y adivinas el título.</p><p><b>Medio:</b> el artista es aleatorio, no lo eliges; te damos título y estrofa y adivinas de quién es.</p><p><b>Difícil:</b> eliges artista y adivinas el título sin guiones de ayuda.</p><p>En la partida puedes usar pista año, pista álbum o letra inicial si los tienes en tu inventario.</p><p><button class="sec" data-diff="facil" type="button">Fácil: elige artista</button></p><p><button class="sec" data-diff="medio" type="button">Medio: artista aleatorio</button></p><p><button class="sec" data-diff="dificil" type="button">Difícil: elige artista</button></p>');return}
+if(e.target.closest('#minibtn,#minihome')){showMiniGames();return}
+if(e.target.closest('#mini1')){renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><h1>🎤<br>Adivina la canción</h1><p><b>Fácil:</b> eliges artista y adivinas el título.</p><p><b>Medio:</b> el artista es aleatorio, no lo eliges; te damos título y estrofa y adivinas de quién es.</p><p><b>Difícil:</b> eliges artista y adivinas el título sin guiones de ayuda.</p><p>En la partida puedes usar pista año, pista álbum o letra inicial si los tienes en tu inventario.</p><p><button class="sec" data-diff="facil" type="button">Fácil: elige artista</button></p><p><button class="sec" data-diff="medio" type="button">Medio: artista aleatorio</button></p><p><button class="sec" data-diff="dificil" type="button">Difícil: elige artista</button></p>');return}
 const d=e.target.closest('[data-diff]');
 if(d){
   if(d.dataset.diff==='medio'){startMini('medio',null);return}
@@ -571,7 +574,7 @@ if(pw){
   if(typeof invBar==='function')invBar();
   return;
 }
-if(e.target.id==='minicheck'){
+if(e.target.closest('#minicheck')){
   const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');
   const v=miniNorm(document.getElementById('miniin').value);
   const artists=m.artists||[];
@@ -589,8 +592,8 @@ if(e.target.id==='mfriends'){openModal('<div class="lab">👥 Amigos</div><p><bu
 </script><script>
 /* mini screen */
 document.addEventListener('click',e=>{
-if(e.target.id==='mmini'){e.stopImmediatePropagation();showMiniGames();return}
-if(e.target.id==='miniback'){const sc=document.getElementById('miniscreen');if(sc)sc.hidden=true;document.getElementById('menu').hidden=false;return}
+if(e.target.closest('#mmini')){e.stopImmediatePropagation();showMiniGames();return}
+if(e.target.closest('#miniback')){const sc=document.getElementById('miniscreen');if(sc)sc.hidden=true;document.getElementById('menu').hidden=false;return}
 },true);
 </script></body>
 </html>
