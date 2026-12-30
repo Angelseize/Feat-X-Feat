@@ -669,6 +669,45 @@ function miniAnswerOk(input,expected,isArtist){
   return false;
 }
 
+/* Estrofa sin decir el título: si el coro registrado nombra la canción,
+   se usa otra parte de la estrofa que no la nombre; si ninguna parte sirve,
+   la canción se descarta del minijuego. */
+function miniLyricStem(w){return w.length>4?w.replace(/(es|s)$/,''):w}
+function miniLyricTitleWords(title){return miniWords(miniTitle(title),true).map(miniLyricStem)}
+function miniLyricWordEq(a,b){
+  if(a===b)return true;
+  const min=Math.min(a.length,b.length);
+  return min>=5&&Math.abs(a.length-b.length)<=2&&(a.startsWith(b)||b.startsWith(a));
+}
+function miniLyricSaysTitle(title,lyric){
+  const tw=miniLyricTitleWords(title);
+  if(!tw.length||!String(lyric||'').trim())return false;
+  const lw=miniWords(lyric,false).map(miniLyricStem);
+  for(let i=0;i+tw.length<=lw.length;i++){
+    if(tw.every((w,j)=>miniLyricWordEq(lw[i+j],w)))return true;
+  }
+  /* Título partido en palabras/sílabas ("Wata blam blam"), sin contar
+     cuando solo aparece dentro de otra palabra ("envidiosa" ≠ "Diosa"). */
+  const joined=lw.join(''),needle=tw.join('');
+  const bounds=new Set([0]);let pos=0;
+  lw.forEach(w=>{pos+=w.length;bounds.add(pos)});
+  for(let i=joined.indexOf(needle);i>=0;i=joined.indexOf(needle,i+1)){
+    if(bounds.has(i)&&bounds.has(i+needle.length))return true;
+  }
+  /* Todas las palabras del título en la misma parte, aunque no vayan juntas. */
+  return tw.length>1&&tw.every(w=>lw.some(x=>miniLyricWordEq(x,w)));
+}
+function miniSafeLyric(song){
+  if(!song||!song.ly)return '';
+  const parts=String(song.ly).split(/\s*\/\s*|\n+/).map(x=>x.trim()).filter(Boolean);
+  const safe=parts.filter(part=>miniWords(part,false).length>=3&&!miniLyricSaysTitle(song.t,part));
+  if(!safe.length)return '';
+  const joined=safe.join(' / ');
+  /* Si al juntar partes seguras el título se arma entre una y otra,
+     se deja solo la parte segura más larga. */
+  return miniLyricSaysTitle(song.t,joined)?safe.sort((a,b)=>b.length-a.length)[0]:joined;
+}
+
 const MINI_CHECKPOINTS=[5,10,20,30,40,50];
 /* ?racha=N: vista previa del fueguito (ej. ?racha=10, 20, 30, 40, 50).
    Solo vive en memoria: no toca la racha real guardada en localStorage. */
@@ -966,7 +1005,7 @@ function miniLivesHTML(m,total){total=total||3;const lives=Math.max(0,Math.min(t
 function miniHangNormChar(c){return c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
 function hangDrawHTML(wrong){wrong=Math.max(0,Math.min(6,wrong||0));const parts=['<circle cx="140" cy="70" r="22"/>','<line x1="140" y1="92" x2="140" y2="145"/>','<line x1="140" y1="105" x2="112" y2="128"/>','<line x1="140" y1="105" x2="168" y2="128"/>','<line x1="140" y1="145" x2="116" y2="182"/>','<line x1="140" y1="145" x2="164" y2="182"/>'];const face=wrong>=6?'<path d="M128 64l8 8M136 64l-8 8M144 64l8 8M152 64l-8 8"/>':'';return '<div class="hangdraw" role="img" aria-label="Ahorcado: '+wrong+' de 6 partes dibujadas"><svg viewBox="0 0 200 220" aria-hidden="true">'+'<line class="gallows" x1="20" y1="205" x2="110" y2="205"/><line class="gallows" x1="45" y1="205" x2="45" y2="20"/><line class="gallows" x1="45" y1="20" x2="140" y2="20"/><line class="gallows" x1="140" y1="20" x2="140" y2="48"/>'+parts.slice(0,wrong).join('')+face+'</svg><small>Ahorcado: '+wrong+'/6 partes</small></div>'}
 function renderAhorcado(m){const guessed=m.guessed||[],wrong=m.wrong||0;const word=[...miniTitle(m.title)].map(c=>!/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/.test(c)?(c===' '?'&nbsp;&nbsp;':miniEsc(c)):(guessed.includes(miniHangNormChar(c))?miniEsc(c.toUpperCase()):'_')).join(' ');const keys=[...'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ0123456789'].map(c=>'<button class="sec" data-hang-letter="'+c+'" type="button" '+(guessed.includes(miniHangNormChar(c))?'disabled':'')+'>'+c+'</button>').join('');const artistLine=m.diff==='medio'?'<p>Artista aleatorio: <b>'+miniEsc((m.artists||[]).join(', '))+'</b></p>':'<p>Artista elegido: <b>'+miniEsc(m.chosenArtist||'')+'</b></p>';const hardClue=(()=>{if(m.diff!=='dificil')return '';const yr=m.yr?'Salió en <b>'+miniEsc(String(m.yr))+'</b>':(/^sencillo/i.test(m.alb||'')?'Salió como <b>sencillo</b>':m.alb?'Salió en <b>un álbum</b>':'Año no registrado');const singers=(m.artists||[]).length?' · Cantan: <b>'+miniEsc((m.artists||[]).join(', '))+'</b>':'';return '<p>🧩 Pista difícil: '+yr+singers+'. Sin estrofa.</p>'})();const clue=m.diff==='facil'&&m.ly?'<p>🎵 Estrofa: “'+miniEsc(m.ly)+'”</p>':hardClue;renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+miniPowerButtons(m)+'<div class="lab">AHORCADO MUSICAL · '+String(m.diff||'medio').toUpperCase()+' · Premio ahora <span id="miniprize">♪'+miniPrize(m)+'</span> de ♪'+(MINI_REWARD[m.diff]||10)+' · baja si fallas</div>'+miniLivesHTML({lives:6-wrong},6)+'<section class="miniquestion hangquestion">'+hangDrawHTML(wrong)+'<div>'+artistLine+clue+'<div class="hangword">'+word+'</div></div></section>'+'<div class="hangkeys">'+keys+'</div>'+miniSkipShopHTML()+miniTipsHTML());miniRestorePowerMsg(m)}
-function startAhorcado(diff,artistIdx,avoidTitle){const pool=S.filter(x=>x.ly&&(artistIdx==null||x.a.includes(artistIdx)));if(!pool.length)return;const song=miniPick(pool,diff,avoidTitle);const state={game:'ahorcado',title:miniTitle(song.t),artists:song.a.map(i=>A[i]),artistIndices:song.a,chosenArtist:artistIdx==null?'':A[artistIdx],artistIdx:artistIdx==null?null:artistIdx,diff,ly:song.ly||'',alb:song.alb||'',yr:song.yr||'',guessed:[],wrong:0,lives:6,maxLives:6,draft:'',usedPowers:[],active:true};miniSaveState(state);renderAhorcado(state)}
+function startAhorcado(diff,artistIdx,avoidTitle){const pool=S.filter(x=>miniSafeLyric(x)&&(artistIdx==null||x.a.includes(artistIdx)));if(!pool.length)return;const song=miniPick(pool,diff,avoidTitle);const state={game:'ahorcado',title:miniTitle(song.t),artists:song.a.map(i=>A[i]),artistIndices:song.a,chosenArtist:artistIdx==null?'':A[artistIdx],artistIdx:artistIdx==null?null:artistIdx,diff,ly:miniSafeLyric(song),alb:song.alb||'',yr:song.yr||'',guessed:[],wrong:0,lives:6,maxLives:6,draft:'',usedPowers:[],active:true};miniSaveState(state);renderAhorcado(state)}
 /* Completa la letra: distractores que concuerdan con la frase.
    No salen palabras al azar de cualquier letra: se puntúan por categoría
    (sustantivo/verbo/adjetivo/adverbio/conjunción), género y número o forma
@@ -1328,12 +1367,14 @@ function completaOptions(song,answerWord,words,pickIdx){
   return picked.slice(0,3).map(p=>cap?p.e.word.charAt(0).toUpperCase()+p.e.word.slice(1):p.e.word);
 }
 function startCompleta(diff,artistIdx,avoidTitle){
-  const pool=S.filter(x=>x.ly&&(artistIdx==null||x.a.includes(artistIdx)));
+  const pool=S.filter(x=>miniSafeLyric(x)&&(artistIdx==null||x.a.includes(artistIdx)));
+  if(!pool.length)return;
   const song=miniPick(pool,diff,avoidTitle);
-  const words=song.ly.split(/(\s+)/);const cand=words.map((w,i)=>[w.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g,''),i]).filter(x=>x[0].length>=4);
+  const safeLy=miniSafeLyric(song);
+  const words=safeLy.split(/(\s+)/);const cand=words.map((w,i)=>[w.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g,''),i]).filter(x=>x[0].length>=4);
   const pick=cand[Math.floor(Math.random()*cand.length)]||['amor',0];const answerWord=pick[0];
   const shown=words.map((w,i)=>i===pick[1]?'_____':w).join('');
-  const state={game:'completa',title:song.t,artists:song.a.map(i=>A[i]),artistIdx:artistIdx==null?null:artistIdx,diff,ly:song.ly,shown,alb:song.alb||'',yr:song.yr||'',answerWord,popTier:miniPopTier(song,pool),options:[],draft:'',usedPowers:[],lives:3,maxLives:3,wrongAnswers:[],active:true};
+  const state={game:'completa',title:song.t,artists:song.a.map(i=>A[i]),artistIdx:artistIdx==null?null:artistIdx,diff,ly:safeLy,shown,alb:song.alb||'',yr:song.yr||'',answerWord,popTier:miniPopTier(song,pool),options:[],draft:'',usedPowers:[],lives:3,maxLives:3,wrongAnswers:[],active:true};
   localStorage.setItem('fxf-mini',JSON.stringify(state));
   let options='';
   if(diff!=='dificil'){
@@ -1475,12 +1516,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.i
 try{const _wq=new URLSearchParams(location.search);if(_wq.get('local')==='quien'||_wq.get('quien')==='local')setTimeout(()=>startWho(),0)}catch(e){}
 
 function startMini(diff,artistIdx,avoidTitle){
-  const pool=S.filter(x=>x.ly&&(artistIdx==null||x.a.includes(artistIdx)));
+  const pool=S.filter(x=>miniSafeLyric(x)&&(artistIdx==null||x.a.includes(artistIdx)));
   if(!pool.length){renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><div class="lab">Sin canciones con letra</div><p>Este artista todavía no tiene una estrofa registrada. Elige otro.</p><p><button class="pri" id="mini1" type="button">Volver</button></p>');return}
   const song=miniPick(pool,diff,avoidTitle);
+  const safeLy=miniSafeLyric(song);
   const artists=song.a.map(i=>A[i]);
   const chosen=artistIdx==null?'':A[artistIdx];
-  const state={game:'adivina',title:song.t,artists,artistIndices:song.a,chosenArtist:chosen,artistIdx:artistIdx==null?null:artistIdx,diff,ly:song.ly||'',alb:song.alb||'',yr:song.yr||'',popTier:miniPopTier(song,pool),options:[],draft:'',usedPowers:[],lives:3,maxLives:3,wrongAnswers:[],active:true};
+  const state={game:'adivina',title:song.t,artists,artistIndices:song.a,chosenArtist:chosen,artistIdx:artistIdx==null?null:artistIdx,diff,ly:safeLy,alb:song.alb||'',yr:song.yr||'',popTier:miniPopTier(song,pool),options:[],draft:'',usedPowers:[],lives:3,maxLives:3,wrongAnswers:[],active:true};
   localStorage.setItem('fxf-mini',JSON.stringify(state));
   const heading=diff==='facil'?'FÁCIL · '+miniEsc(chosen):diff==='dificil'?'DIFÍCIL · '+miniEsc(chosen):'MEDIO · Artista aleatorio';
   const instruction=diff==='medio'?'Te damos el título y la estrofa. Adivina de qué artista es (vale cualquiera de los que cantan en la canción).':diff==='facil'?'Elegiste a '+miniEsc(chosen)+'. Adivina el título de su canción.':'Elegiste a '+miniEsc(chosen)+'. Adivina el título sin la ayuda de los guiones.';
@@ -1494,7 +1536,7 @@ function startMini(diff,artistIdx,avoidTitle){
     const correct=artists[0];const others=miniShuffle(A.filter(name=>!artists.includes(name))).slice(0,3);
     state.options=miniShuffle([correct,...others]);miniSaveState(state);options=miniOptionsHTML(state.options,'Opciones de artista');
   }
-  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+miniPowerButtons(state)+'<div class="lab">'+heading+' · Premio <span id="miniprize">♪'+miniPrize(state)+'</span></div>'+miniLivesHTML(state)+'<section class="miniquestion"><p>'+instruction+'</p><p>🎵 Estrofa: “'+miniEsc(song.ly)+'”</p>'+clue+'</section>'+options+'<p><input id="miniin" placeholder="'+placeholder+'" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>'+miniSkipShopHTML()+miniTipsHTML());
+  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+miniPowerButtons(state)+'<div class="lab">'+heading+' · Premio <span id="miniprize">♪'+miniPrize(state)+'</span></div>'+miniLivesHTML(state)+'<section class="miniquestion"><p>'+instruction+'</p><p>🎵 Estrofa: “'+miniEsc(safeLy)+'”</p>'+clue+'</section>'+options+'<p><input id="miniin" placeholder="'+placeholder+'" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>'+miniSkipShopHTML()+miniTipsHTML());
 }
 document.addEventListener('click',e=>{
 if(e.target.closest('#mininoticex')){const n=document.getElementById('mininotice');if(n)n.hidden=true;clearTimeout(miniNoticeTimer);return}
@@ -1726,7 +1768,7 @@ document.addEventListener('click',e=>{
     const inv=invGet();
     if(!inv['saltar-cancion']){miniNotice('No tienes Saltar canción.');return}
     const artistIdx=m.artistIdx==null?null:Number(m.artistIdx);
-    const pool=S.filter(x=>(m.game==='album'?x.alb:x.ly)&&(artistIdx==null||x.a.includes(artistIdx))&&x.t!==m.title);
+    const pool=S.filter(x=>(m.game==='album'?x.alb:miniSafeLyric(x))&&(artistIdx==null||x.a.includes(artistIdx))&&x.t!==m.title);
     if(!pool.length){miniNotice('No hay otra canción. No se gastó.');return}
     inv['saltar-cancion']--;localStorage.setItem('fxf-inv',JSON.stringify(inv));
     if(m.game==='ahorcado')startAhorcado(m.diff||'medio',artistIdx,m.title);
