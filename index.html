@@ -215,6 +215,39 @@ html,body{overflow-x:hidden;max-width:100%}
 .minilives{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}.minilives.many{gap:7px}.minilives.many .minilife{width:34px;height:34px}.minilife{width:42px;height:42px;display:inline-block}.minilife svg{width:100%;height:100%}.minilife.lost{opacity:.18;filter:grayscale(1)}
 .hangdraw{text-align:center;margin:4px auto 0}.hangdraw svg{width:min(200px,60vw);height:auto}.hangdraw line,.hangdraw circle,.hangdraw path{stroke:var(--ink);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;fill:none}.hangdraw .gallows{stroke:var(--mut)}.hangdraw small{display:block;color:var(--mut);font-weight:700;margin-top:2px}
 .hangword{font:700 clamp(24px,7vw,38px)/1.35 "DM Sans",sans-serif;letter-spacing:.08em;text-align:center;margin:18px 0;overflow-wrap:anywhere}.hangkeys{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin:14px 0}.hangkeys button{padding:11px 0;font-weight:800}.hangkeys button:disabled{opacity:.28}.hangstage{font-size:54px;text-align:center}.hangerrors{text-align:center;color:var(--hot);font-weight:800}
+
+/* mini entrada simplificada + ventanita al ganar */
+.minihow{border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,#1e1b17,#141210);padding:16px;margin:14px 0}
+.minihow .lab{color:var(--hot);margin-bottom:8px}
+.minihow p{margin:0;font-size:16px;line-height:1.4}
+.minichips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.minichips span{border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-weight:700;font-size:13px;color:var(--mut)}
+.minilevels{display:grid;gap:14px;margin:18px 0}
+.minilevelwrap{position:relative}
+.minilevel{width:100%;min-height:96px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,#1e1b17,#141210);color:var(--ink);box-shadow:5px 5px 0 var(--hot);padding:16px 66px 16px 20px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:3px;cursor:pointer}
+.minilevel:active{transform:translate(2px,2px);box-shadow:3px 3px 0 var(--hot)}
+.minilevel b{font:400 42px/1 "Instrument Serif",Georgia,serif;letter-spacing:-.01em}
+.minilevel small{color:var(--hot);font-weight:800;font-size:15px}
+.minilevelinfo{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:1px solid var(--mut);background:rgba(0,0,0,.3);color:var(--ink);font:italic 700 19px Georgia,serif;cursor:pointer;z-index:2}
+.miniwin{position:fixed;inset:0;z-index:130;background:rgba(6,5,4,.87);display:flex;align-items:center;justify-content:center;padding:18px}
+.miniwin .box{max-width:420px;width:100%;background:var(--sur);border:1px solid var(--line);border-radius:18px;padding:24px 20px;box-shadow:7px 7px 0 var(--hot);text-align:center;animation:miniwinpop .18s ease-out;max-height:92dvh;overflow:auto}
+@keyframes miniwinpop{from{transform:scale(.94);opacity:.4}to{transform:scale(1);opacity:1}}
+.miniwin h2{font:400 48px/1 "Instrument Serif",Georgia,serif;margin:2px 0 8px}
+.miniwin .bigreward{color:var(--hot);font:900 40px/1.1 "DM Sans",sans-serif}
+.miniwin p{color:var(--mut);margin:10px 0;line-height:1.4}
+.miniwin .ans{color:var(--ink);font-weight:700}
+.miniwin .acts{display:grid;gap:12px;margin-top:18px}
+.miniwin .acts button{min-height:66px;font-size:19px;font-weight:800;border-radius:14px;cursor:pointer;width:100%}
+.miniwin .mainbtn{background:var(--ink);color:#0C0B0A;border:0;box-shadow:4px 4px 0 var(--hot)}
+.miniwin .mainbtn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--hot)}
+.miniwin .altbtn{background:transparent;color:var(--ink);border:1px solid #6a6355}
+.miniwin .acts small{display:block;font-size:13px;font-weight:700;color:var(--mut);margin-top:3px}
+.miniwin .mainbtn small{color:#5b5546}
+.miniwin .backlink{background:none;border:0;color:var(--mut);font-size:14px;text-decoration:underline;text-underline-offset:3px;padding:8px;cursor:pointer}
+.minilosebox{border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,#1e1b17,#141210);padding:18px 16px;margin:14px 0;text-align:center}
+.minilosebox h2{font:400 42px/1 "Instrument Serif",Georgia,serif;margin:2px 0 8px}
+.minilosebox p{color:var(--mut);margin:8px 0}
+.minilosebox .ans{color:var(--ink);font-weight:700}
 </style>
 </head>
 <body>
@@ -701,6 +734,7 @@ document.addEventListener('visibilitychange',()=>{
 window.addEventListener('pagehide',miniLoseActiveRound);
 window.addEventListener('pageshow',e=>{try{if(e.persisted&&localStorage.getItem('fxf-mini-lost')==='1')showMiniGames()}catch(err){}});
 function renderMini(html){
+  const win=document.getElementById('miniwin');if(win)win.remove();
   const modal=document.getElementById('modal');if(modal)modal.hidden=true;
   const menu=document.getElementById('menu');if(menu)menu.hidden=true;
   const game=document.getElementById('game');if(game)game.hidden=true;
@@ -708,14 +742,61 @@ function renderMini(html){
   if(!sc){sc=document.createElement('main');sc.id='miniscreen';document.body.appendChild(sc)}
   sc.hidden=false;sc.innerHTML=html;window.scrollTo(0,0);
 }
+
+/* Entrada de minijuego: recuadro Cómo se juega + niveles grandes con ⓘ.
+   El detalle de cada nivel vive en su ⓘ; nada se repite en la pantalla. */
+const MINI_DIFFS=[['facil','Fácil'],['medio','Medio'],['dificil','Difícil']];
+const MINI_ENTRY={
+  adivina:{icon:'🎤',title:'Adivina la canción',how:'Te damos una estrofa. Adivina la canción.',chips:['3 vinilos','Premio baja si fallas'],levels:{
+    facil:['Elige artista','Eliges artista. Estrofa, guiones y opciones de título. Canciones más conocidas.'],
+    medio:['Artista aleatorio','No eliges artista. Te damos título y estrofa; adivinas de quién es.'],
+    dificil:['Elige artista · sin guiones','Eliges artista y escribes el título sin guiones ni opciones. Canciones menos conocidas.']}},
+  completa:{icon:'✍️',title:'Completa la letra',how:'Falta una palabra de la estrofa. Complétala.',chips:['3 vinilos','Premio baja si fallas'],levels:{
+    facil:['Elige artista · con título','Eliges artista, ves el título y opciones que concuerdan con la frase.'],
+    medio:['Aleatorio · con título','Artista aleatorio, ves el título y eliges o escribes la palabra.'],
+    dificil:['Elige artista · sin título','Eliges artista y escribes la palabra sin título de ayuda.']}},
+  album:{icon:'💿',title:'Álbum o sencillo',how:'¿La canción salió en álbum o fue sencillo?',chips:['1 vinilo','Si fallas, premio ♪0'],levels:{
+    facil:['Con año','Te damos el año como pista.'],
+    medio:['Con artistas','Te decimos quiénes cantan.'],
+    dificil:['Sin pistas','Solo el título. A ver qué tanto sabes.']}},
+  ahorcado:{icon:'🎼',title:'Ahorcado musical',how:'Adivina el título letra por letra.',chips:['6 vinilos','Cada fallo dibuja una parte'],levels:{
+    facil:['Elige artista · con estrofa','Eliges artista y te damos la estrofa.'],
+    medio:['Artista aleatorio','Te decimos quién canta, sin estrofa.'],
+    dificil:['Elige artista · sin estrofa','Eliges artista, sin estrofa de ayuda.']}}
+};
+function showMiniEntry(game){
+  const g=MINI_ENTRY[game];if(!g)return;
+  const levels=MINI_DIFFS.map(([diff,label])=>'<div class="minilevelwrap">'
+    +'<button class="minilevel" data-game-diff="'+diff+'" data-game="'+game+'" type="button"><b>'+label+'</b><small>♪'+(MINI_REWARD[diff]||10)+' · '+g.levels[diff][0]+'</small></button>'
+    +'<button class="minilevelinfo" data-mini-info="'+game+':'+diff+'" type="button" aria-label="Cómo es '+label+'">i</button></div>').join('');
+  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'
+    +'<h1>'+g.icon+'<br>'+g.title+'</h1>'+miniStreakHTML()
+    +'<section class="minihow"><div class="lab">Cómo se juega</div><p>'+g.how+'</p>'
+    +'<div class="minichips">'+g.chips.map(c=>'<span>'+c+'</span>').join('')+'</div></section>'
+    +'<div class="minilevels">'+levels+'</div>');
+}
+function miniSheet(html){
+  let w=document.getElementById('miniwin');
+  if(!w){w=document.createElement('div');w.id='miniwin';w.className='miniwin';document.body.appendChild(w)}
+  w.innerHTML='<div class="box" role="dialog" aria-modal="true">'+html+'</div>';
+  w.hidden=false;
+}
+function miniLevelInfo(game,diff){
+  const g=MINI_ENTRY[game];if(!g||!g.levels[diff])return;
+  const label=(MINI_DIFFS.find(d=>d[0]===diff)||[])[1]||diff;
+  miniSheet('<div class="lab">'+g.title+'</div><h2>'+label+' ♪'+(MINI_REWARD[diff]||10)+'</h2>'
+    +'<p>'+g.levels[diff][1]+'</p>'
+    +'<div class="acts"><button class="mainbtn" id="miniwin-close" type="button">Entendido</button></div>');
+}
+
 function showMiniGames(){
   const locked=Array.from({length:4},()=>'<button class="minicard locked" type="button" disabled aria-disabled="true"><span class="ico">🔒</span><span>Próximamente</span></button>').join('');
   const resume=miniActiveState();const resumeHtml=miniLostNoticeHTML()+(resume?'<p><button class="pri" id="miniresume" type="button">▶ Continuar tu partida</button></p>':'');
-  renderMini('<p><button class="txt" id="miniback" type="button">← Menú</button></p><h1>🎮<br>Mini Juegos</h1>'+resumeHtml+'<p class="tag">Gana notas en cada ronda: <b>Fácil ♪10 · Medio ♪25 · Difícil ♪50</b>. Puedes cambiar la dificultad en cada partida para mantener tu racha. En todos los minijuegos, perder vinilos baja el premio en proporción a las vidas que te queden. En Adivina y Completa: Fácil/Difícil eliges artista; Medio es aleatorio. Fácil usa canciones más conocidas, Difícil las menos conocidas y Medio las intercala.</p>'+miniStreakHTML()+'<div class="minigames">'
-  +'<button class="minicard" id="mini1" type="button"><span class="ico">🎤</span><span>Adivina la canción</span><small>3 vinilos · el premio baja si fallas</small></button>'
-  +'<button class="minicard" id="mini2" type="button"><span class="ico">✍️</span><span>Completa la letra</span><small>3 vinilos · el premio baja si fallas</small></button>'
-  +'<button class="minicard" id="mini3" type="button"><span class="ico">💿</span><span>Álbum o sencillo</span><small>1 vinilo · el premio baja si fallas</small></button>'
-  +'<button class="minicard" id="mini4" type="button"><span class="ico">🎼</span><span>Ahorcado musical</span><small>6 vinilos · el premio baja si fallas</small></button>'
+  renderMini('<p><button class="txt" id="miniback" type="button">← Menú</button></p><h1>🎮<br>Mini Juegos</h1>'+resumeHtml+'<p class="tag">Gana notas y cuida tu racha.</p>'+miniStreakHTML()+'<div class="minigames">'
+  +'<button class="minicard" id="mini1" type="button"><span class="ico">🎤</span><span>Adivina la canción</span><small>3 vinilos</small></button>'
+  +'<button class="minicard" id="mini2" type="button"><span class="ico">✍️</span><span>Completa la letra</span><small>3 vinilos</small></button>'
+  +'<button class="minicard" id="mini3" type="button"><span class="ico">💿</span><span>Álbum o sencillo</span><small>1 vinilo</small></button>'
+  +'<button class="minicard" id="mini4" type="button"><span class="ico">🎼</span><span>Ahorcado musical</span><small>6 vinilos</small></button>'
   +locked+'</div>'
   +'<div class="minimulti" aria-disabled="true"><span class="ico">👥</span><span>Primer juego Multijugador Próximamente</span></div>');
 }
@@ -752,21 +833,59 @@ function miniTotalLives(m){const totals={adivina:3,completa:3,album:1,ahorcado:6
 function miniLivesLeft(m){const total=miniTotalLives(m);if(!total)return 0;const raw=m.game==='ahorcado'?6-(m.wrong||0):(m.lives==null?total:m.lives);return Math.max(0,Math.min(total,raw))}
 function miniPrize(m){const base=MINI_REWARD[m&&m.diff]||10;const total=miniTotalLives(m);if(!m||!total)return base;const lives=miniLivesLeft(m);return lives?Math.max(1,Math.ceil(base*lives/total)):0}
 function miniReward(diff,m){const n=m?miniPrize(m):(MINI_REWARD[diff]||10);setCoins(coins()+n);return n}
-function miniDiffButtons(game){return '<div class="lab">Siguiente partida: cambia dificultad si quieres</div><p><button class="sec" data-next-diff="facil" data-next-game="'+game+'" type="button">Fácil ♪10</button> <button class="sec" data-next-diff="medio" data-next-game="'+game+'" type="button">Medio ♪25</button> <button class="sec" data-next-diff="dificil" data-next-game="'+game+'" type="button">Difícil ♪50</button></p>'}
+function miniDiffButtons(game){
+  return '<div class="lab">Jugar otra vez</div><div class="minilevels">'
+    +MINI_DIFFS.map(([diff,label])=>'<div class="minilevelwrap"><button class="minilevel" data-next-diff="'+diff+'" data-next-game="'+game+'" type="button"><b>'+label+'</b><small>♪'+(MINI_REWARD[diff]||10)+'</small></button></div>').join('')
+    +'</div>';
+}
+/* Al ganar: ventanita sin X. Paso 1 Ganaste ♪X ¿seguir?; paso 2 mismo nivel o
+   cambiar; paso 3 los otros dos niveles. No salir por la X: se decide. */
+let miniWinPending=null;
 function miniWinScreen(m,answer){
   let st=miniStreakGet();st.current+=1;const isCheckpoint=MINI_CHECKPOINTS.includes(st.current);if(isCheckpoint)st.saved=st.current;st=miniStreakSet(st);
-  const reward=miniReward(m.diff,m);const baseReward=MINI_REWARD[m.diff]||10;const totalLives=miniTotalLives(m),livesLeft=miniLivesLeft(m);const prizeNote=totalLives?(reward<baseReward?' (premio ♪'+baseReward+', te quedaron '+livesLeft+'/'+totalLives+' vinilos)':' ('+totalLives+'/'+totalLives+' vinilos)') :'';const next=miniNextCheckpoint(st.current);
-  const title=st.current===1?'🔥 ¡Desbloqueaste una racha!':'🔥 ¡Racha de '+st.current+'!';
-  const msg=isCheckpoint?'✅ Checkpoint alcanzado: tu racha de '+st.current+' quedó guardada.':'¿Quieres jugar para mantenerla'+(next?' y llegar al checkpoint '+next:'')+', o perderla y salir?';
-  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniStreakHTML()+'<div class="lab">'+title+'</div><p>¡Correcto! ✓ '+answer+'</p><p class="reward">+♪'+reward+' notas'+prizeNote+'</p><p>'+msg+'</p>'+miniDiffButtons(m.game||'adivina')+'<p><button class="sec" id="'+(isCheckpoint?'minihome':'streak-lose')+'" type="button">'+(isCheckpoint?'Guardar y salir':'Perder mi racha y salir')+'</button></p>');
+  const reward=miniReward(m.diff,m);const baseReward=MINI_REWARD[m.diff]||10;const totalLives=miniTotalLives(m),livesLeft=miniLivesLeft(m);
+  const prizeNote=totalLives&&reward<baseReward?'Premio ♪'+baseReward+', te quedaron '+livesLeft+'/'+totalLives+' vinilos.':'';
+  const next=miniNextCheckpoint(st.current);
+  miniWinPending={game:m.game||'adivina',diff:m.diff||'medio',isCheckpoint};
+  const streakLine=st.current===1?'🔥 ¡Desbloqueaste una racha!':'🔥 Racha de '+st.current;
+  const streakMsg=isCheckpoint?'✅ Checkpoint: tu racha quedó guardada.':(next?'Llega a '+next+' para guardar tu racha.':'');
+  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniStreakHTML());
+  miniSheet('<div class="lab">'+streakLine+'</div><h2>¡Ganaste!</h2>'
+    +'<div class="bigreward">♪'+reward+'</div>'
+    +'<p class="ans">✓ '+answer+'</p>'
+    +(prizeNote?'<p>'+prizeNote+'</p>':'')
+    +(streakMsg?'<p>'+streakMsg+'</p>':'')
+    +'<p><b>¿Seguir jugando?</b></p>'
+    +'<div class="acts">'
+    +'<button class="mainbtn" id="miniwin-yes" type="button">Sí, seguir jugando</button>'
+    +'<button class="altbtn" id="miniwin-no" type="button">'+(isCheckpoint?'No, guardar y salir':'No, perder mi racha y salir')+'</button>'
+    +'</div>');
+}
+function miniWinStep2(){
+  const p=miniWinPending;if(!p){showMiniGames();return}
+  const label=(MINI_DIFFS.find(d=>d[0]===p.diff)||[])[1]||p.diff;
+  miniSheet('<h2>¿Cómo sigues?</h2>'
+    +'<div class="acts">'
+    +'<button class="mainbtn" data-next-diff="'+p.diff+'" data-next-game="'+p.game+'" type="button">Seguir con este nivel<small>'+label+' ♪'+(MINI_REWARD[p.diff]||10)+'</small></button>'
+    +'<button class="altbtn" id="miniwin-change" type="button">Cambiar nivel</button>'
+    +'</div>');
+}
+function miniWinStep3(){
+  const p=miniWinPending;if(!p){showMiniGames();return}
+  const others=MINI_DIFFS.filter(([diff])=>diff!==p.diff);
+  miniSheet('<h2>Cambiar nivel</h2>'
+    +'<div class="acts">'
+    +others.map(([diff,label])=>'<button class="mainbtn" data-next-diff="'+diff+'" data-next-game="'+p.game+'" type="button">'+label+'<small>♪'+(MINI_REWARD[diff]||10)+'</small></button>').join('')
+    +'</div><button class="backlink" id="miniwin-back" type="button">← Volver</button>');
 }
 function miniLoseScreen(m,answer){
   let st=miniStreakGet();const lost=st.current;st=miniStreakSet({current:st.saved,saved:st.saved});
-  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniStreakHTML()+'<div class="lab">No es esa</div><p>Era: '+answer+'</p><p>'+(lost>st.saved?'💨 Perdiste tu racha de '+lost+'. Vuelves a tu checkpoint guardado de '+st.saved+'.':'Tu racha guardada sigue en '+st.saved+'.')+'</p>'+miniDiffButtons(m.game||'adivina'));
+  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniStreakHTML()+'<section class="minilosebox"><h2>No es esa</h2><p class="ans">Era: '+answer+'</p><p>'+(lost>st.saved?'💨 Perdiste tu racha de '+lost+'. Vuelves a tu checkpoint de '+st.saved+'.':'Tu racha guardada sigue en '+st.saved+'.')+'</p></section>'+miniDiffButtons(m.game||'adivina'));
 }
 function miniArtistPicker(game,diff){
   const buttons=A.map((name,i)=>'<button class="sec" data-pick-artist="'+i+'" data-pick-game="'+game+'" data-pick-diff="'+diff+'" type="button">'+miniEsc(name)+'</button>').join('');
-  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><div class="lab">'+(diff==='facil'?'Fácil':'Difícil')+': elige artista</div><p>Solo saldrán canciones de ese artista.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+buttons+'</div>');
+  const backId={adivina:'mini1',completa:'mini2',album:'mini3',ahorcado:'mini4'}[game]||'minihome';
+  renderMini('<p><button class="txt" id="'+backId+'" type="button">← Cambiar nivel</button></p><div class="lab">'+(diff==='facil'?'Fácil':'Difícil')+': elige artista</div><p>Solo saldrán canciones de ese artista.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+buttons+'</div>');
 }
 
 /* Popularidad aproximada: sin cifras inventadas. Señales disponibles: hits conocidos de la base,
@@ -1253,8 +1372,15 @@ if(e.target.closest('#minihome')){
   showMiniGames();return;
 }
 
+const minfo=e.target.closest('[data-mini-info]');
+if(minfo){const [g,d]=minfo.dataset.miniInfo.split(':');miniLevelInfo(g,d);return}
+if(e.target.closest('#miniwin-close')){const w=document.getElementById('miniwin');if(w)w.remove();return}
+if(e.target.closest('#miniwin-yes')){miniWinStep2();return}
+if(e.target.closest('#miniwin-change')){miniWinStep3();return}
+if(e.target.closest('#miniwin-back')){miniWinStep2();return}
+if(e.target.closest('#miniwin-no')){const p=miniWinPending;miniWinPending=null;if(p&&!p.isCheckpoint){const st=miniStreakGet();miniStreakSet({current:st.saved,saved:st.saved})}showMiniGames();return}
 const nd=e.target.closest('[data-next-diff]');
-if(nd){const diff=nd.dataset.nextDiff,game=nd.dataset.nextGame;const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');
+if(nd){miniWinPending=null;const diff=nd.dataset.nextDiff,game=nd.dataset.nextGame;const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');
  if(game==='quien'){showMiniGames();return}
  if(diff==='medio'){if(game==='completa')startCompleta('medio',null);else if(game==='album')startAlbum('medio',null);else if(game==='ahorcado')startAhorcado('medio',null);else startMini('medio',null);return}
  if(game==='adivina'&&m.artistIdx!=null){startMini(diff,Number(m.artistIdx));return}
@@ -1262,11 +1388,11 @@ if(nd){const diff=nd.dataset.nextDiff,game=nd.dataset.nextGame;const m=JSON.pars
  if(game==='ahorcado'&&m.artistIdx!=null){startAhorcado(diff,Number(m.artistIdx));return}
  if(game==='album'){startAlbum(diff,m.artistIdx==null?null:Number(m.artistIdx));return}
  miniArtistPicker(game,diff);return}
-if(e.target.closest('#mini2')){renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><h1>✍️<br>Completa la letra</h1>'+miniStreakHTML()+'<p>Tienes <b>3 vinilos de vida</b>: cada palabra que falles rompe uno y el premio baja en proporción a los vinilos que te queden.</p><p><b>Fácil ♪10:</b> eliges artista, te enseñamos el nombre de la canción y opciones. Lit fácil.</p><p><b>Medio ♪25:</b> artista aleatorio, con título, escribes la palabra.</p><p><b>Difícil ♪50:</b> eliges artista y escribes sin ayuda, sin título.</p><p><button class="sec" data-game-diff="facil" data-game="completa" type="button">Fácil: elige artista</button></p><p><button class="sec" data-game-diff="medio" data-game="completa" type="button">Medio: aleatorio con título</button></p><p><button class="sec" data-game-diff="dificil" data-game="completa" type="button">Difícil: elige artista</button></p>');return}
-if(e.target.closest('#mini4')){renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><h1>🎼<br>Ahorcado musical</h1>'+miniStreakHTML()+'<p>Adivina el título letra por letra. Tienes <b>6 vinilos de vida</b>: cada letra que falles rompe uno y dibuja una parte del ahorcado: cabeza, cuerpo, brazos y piernas. El premio baja en proporción a los vinilos que te queden.</p><p><b>Fácil ♪10:</b> eliges artista y te damos la estrofa.</p><p><b>Medio ♪25:</b> artista aleatorio y te decimos quién canta.</p><p><b>Difícil ♪50:</b> eliges artista, sin estrofa.</p><p><button class="sec" data-game-diff="facil" data-game="ahorcado" type="button">Fácil: elige artista</button></p><p><button class="sec" data-game-diff="medio" data-game="ahorcado" type="button">Medio: artista aleatorio</button></p><p><button class="sec" data-game-diff="dificil" data-game="ahorcado" type="button">Difícil: elige artista</button></p>');return}
-if(e.target.closest('#mini3')){renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><h1>💿<br>Álbum o sencillo</h1>'+miniStreakHTML()+'<p>Te damos una canción de un artista y decides: ¿salió en álbum o fue sencillo? Tienes <b>1 vinilo de vida</b>: si fallas, se rompe y el premio baja a ♪0.</p><p><b>Fácil ♪10</b> con año · <b>Medio ♪25</b> con artistas · <b>Difícil ♪50</b> sin pistas.</p><p><button class="sec" data-game-diff="facil" data-game="album" type="button">Fácil ♪10</button></p><p><button class="sec" data-game-diff="medio" data-game="album" type="button">Medio ♪25</button></p><p><button class="sec" data-game-diff="dificil" data-game="album" type="button">Difícil ♪50</button></p>');return}
+if(e.target.closest('#mini2')){showMiniEntry('completa');return}
+if(e.target.closest('#mini4')){showMiniEntry('ahorcado');return}
+if(e.target.closest('#mini3')){showMiniEntry('album');return}
 const gd=e.target.closest('[data-game-diff]');
-if(gd){const diff=gd.dataset.gameDiff,game=gd.dataset.game;if(diff==='medio'){game==='completa'?startCompleta('medio',null):game==='ahorcado'?startAhorcado('medio',null):startAlbum('medio',null);return}if(game==='album'){startAlbum(diff,null);return}miniArtistPicker(game,diff);return}
+if(gd){const diff=gd.dataset.gameDiff,game=gd.dataset.game;if(diff==='medio'){game==='completa'?startCompleta('medio',null):game==='ahorcado'?startAhorcado('medio',null):game==='adivina'?startMini('medio',null):startAlbum('medio',null);return}if(game==='album'){startAlbum(diff,null);return}miniArtistPicker(game,diff);return}
 const pa=e.target.closest('[data-pick-artist]');
 if(pa){const i=Number(pa.dataset.pickArtist),diff=pa.dataset.pickDiff;pa.dataset.pickGame==='completa'?startCompleta(diff,i):pa.dataset.pickGame==='ahorcado'?startAhorcado(diff,i):startMini(diff,i);return}
 const co=e.target.closest('[data-complete-opt]');
@@ -1279,7 +1405,7 @@ if(e.target.closest('#whoaskbtn')){const m=JSON.parse(localStorage.getItem('fxf-
 if(e.target.closest('#whosend')){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');const v=document.getElementById('whoin').value.trim();if(!v)return;m.chat.push({who:'Tú',text:v},{who:'Rival',text:'Va, pregunta sí/no o elimina candidatos.'});localStorage.setItem('fxf-mini',JSON.stringify(m));renderWho(m);return}
 if(e.target.closest('#whoguess')){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');const v=document.getElementById('whoin').value;const ok=miniAnswerOk(v,A[m.secret],true);m.active=false;localStorage.setItem('fxf-mini',JSON.stringify(m));ok?miniWinScreen(m,'Era '+miniEsc(A[m.secret])):miniLoseScreen(m,'Era '+miniEsc(A[m.secret]));return}
 if(e.target.closest('#minibtn')){showMiniGames();return}
-if(e.target.closest('#mini1')){renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><h1>🎤<br>Adivina la canción</h1>'+miniStreakHTML()+'<p><b>Fácil:</b> eliges artista y adivinas el título.</p><p><b>Medio:</b> el artista es aleatorio, no lo eliges; te damos título y estrofa y adivinas de quién es.</p><p><b>Difícil:</b> eliges artista y adivinas el título sin guiones de ayuda.</p><p>Recompensas: Fácil ♪10 · Medio ♪25 · Difícil ♪50. Tienes <b>3 vinilos de vida</b>: si pierdes uno, el premio baja en proporción; con 2 vinilos cobras 2/3 y con 1 cobras 1/3. Al ganar puedes cambiar dificultad para la siguiente partida y mantener tu racha.</p><p>En la partida puedes usar pista año, pista álbum o letra inicial si los tienes en tu inventario.</p><p><button class="sec" data-diff="facil" type="button">Fácil: elige artista</button></p><p><button class="sec" data-diff="medio" type="button">Medio: artista aleatorio</button></p><p><button class="sec" data-diff="dificil" type="button">Difícil: elige artista</button></p>');return}
+if(e.target.closest('#mini1')){showMiniEntry('adivina');return}
 const d=e.target.closest('[data-diff]');
 if(d){
   if(d.dataset.diff==='medio'){startMini('medio',null);return}
