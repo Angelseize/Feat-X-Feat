@@ -205,7 +205,10 @@ html,body{overflow-x:hidden;max-width:100%}
 @media(max-width:380px){.minitop{grid-template-columns:76px minmax(0,1fr)}.minibalance button{font-size:16px}.minibalance>span b{font-size:24px}}
 .who-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
 .who-card{position:relative;min-height:112px;border:1px solid var(--line);border-radius:14px;background:#1e1b17;color:var(--ink);padding:10px 6px;font-weight:700;cursor:pointer}
-.who-card .ini{width:54px;height:54px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;color:#141210;font-size:20px;font-weight:900;border:2px solid rgba(255,255,255,.35)}
+.who-card .ini{position:relative;overflow:hidden;width:72px;height:72px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;color:#141210;font-size:20px;font-weight:900;border:2px solid rgba(255,255,255,.35)}
+.who-card .ini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top}
+.whoquick{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.whoquick button{padding:9px 12px;border-radius:999px}
+.whocredits{color:var(--mut);font-size:12px;line-height:1.5;margin:14px 0}.whocredits a{color:inherit}
 .who-card small{display:block;margin-top:4px;color:var(--mut);font-weight:600}
 .who-card.elim{opacity:.32;filter:grayscale(1)}
 .who-card.elim .ini{position:relative}
@@ -1353,7 +1356,27 @@ function startAlbum(diff,artistIdx,avoidTitle){
 /* El juego multijugador queda reservado hasta que exista multijugador: sin entrada activa en Mini Juegos. */
 function whoInitials(name){return name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()}
 const WHO_COLORS=['#ff5a36','#ffb03a','#ffd23a','#7bd88a','#3ac6ff','#7a7bff','#c65bff','#ff5ba8','#ff7a59','#4ade80','#38bdf8','#a78bfa','#f472b6','#facc15','#34d399','#60a5fa','#fb7185','#e879f9'];
-function whoAvatarHTML(name,i){return '<div class="ini" data-who-avatar="'+i+'" role="img" aria-label="Foto de '+miniEsc(name)+'" style="background:'+WHO_COLORS[i%WHO_COLORS.length]+'">'+whoInitials(name)+'</div>'}
+const WHO_PHOTOS=[
+{src:'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Bad_Bunny_Performs_%28cropped%29.jpg/500px-Bad_Bunny_Performs_%28cropped%29.jpg',credit:'Comecoquito',license:'CC0 1.0',page:'https://commons.wikimedia.org/wiki/File:Bad_Bunny_Performs_(cropped).jpg'},
+{src:'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Feid%2C_Castigo_music_video%3B_Mar_2022.jpg/500px-Feid%2C_Castigo_music_video%3B_Mar_2022.jpg',credit:'Tribal Wiki Writer',license:'CC BY-SA 4.0',page:'https://commons.wikimedia.org/wiki/File:Feid,_Castigo_music_video;_Mar_2022.jpg'},
+{src:'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3f/Myke_Towers.jpg/500px-Myke_Towers.jpg',credit:'Tony Dandrades',license:'CC BY 3.0',page:'https://commons.wikimedia.org/wiki/File:Myke_Towers.jpg'},
+{src:'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Maluma_at_Coca-Cola_Arena.jpg/500px-Maluma_at_Coca-Cola_Arena.jpg',credit:'Ninoksha Maria',license:'CC BY 3.0',page:'https://commons.wikimedia.org/wiki/File:Maluma_at_Coca-Cola_Arena.jpg'},
+{src:'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Karol_G_en_2018.jpg/960px-Karol_G_en_2018.jpg',credit:'Programas Telemedellín',license:'CC BY 3.0',page:'https://commons.wikimedia.org/wiki/File:Karol_G_en_2018.jpg'},
+{src:'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/J_Balvin_2015.jpg/500px-J_Balvin_2015.jpg',credit:'Ralph Arvesen',license:'CC BY 2.0',page:'https://commons.wikimedia.org/wiki/File:J_Balvin_2015.jpg'},
+{src:'https://upload.wikimedia.org/wikipedia/commons/9/9d/Ozuna-2019.jpg',credit:'Sony Music Entertainment Sweden via Mynewsdesk',license:'CC BY-SA 4.0',page:'https://commons.wikimedia.org/wiki/File:Ozuna-2019.jpg'},
+{src:'https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Anuel_AA_in_2022.png/500px-Anuel_AA_in_2022.png',credit:'Tony Dandrades',license:'CC BY 3.0',page:'https://commons.wikimedia.org/wiki/File:Anuel_AA_in_2022.png'},
+{src:'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/2023-11-16_Gala_de_los_Latin_Grammy%2C_13_%28cropped%29.jpg/250px-2023-11-16_Gala_de_los_Latin_Grammy%2C_13_%28cropped%29.jpg',credit:'Junta de Andalucía',license:'CC BY-SA 2.0',page:'https://commons.wikimedia.org/wiki/File:2023-11-16_Gala_de_los_Latin_Grammy,_13_(cropped).jpg'},
+{src:'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ed/Farruko%2C_2021_-_interview_with_Tony_Dandrades.jpeg/500px-Farruko%2C_2021_-_interview_with_Tony_Dandrades.jpeg',credit:'Tony Dandrades',license:'CC BY 3.0',page:'https://commons.wikimedia.org/wiki/File:Farruko,_2021_-_interview_with_Tony_Dandrades.jpeg'},
+{src:'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Nicky_Jam_2024_%28cropped%29.jpg/500px-Nicky_Jam_2024_%28cropped%29.jpg',credit:'Emmanuel1152',license:'CC BY-SA 4.0',page:'https://commons.wikimedia.org/wiki/File:Nicky_Jam_2024_(cropped).jpg'},
+{src:'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Arc%C3%A1ngel_2023_Interview_-_Tony_Dandrades.png/500px-Arc%C3%A1ngel_2023_Interview_-_Tony_Dandrades.png',credit:'Tony Dandrades',license:'CC BY 3.0',page:'https://commons.wikimedia.org/wiki/File:Arc%C3%A1ngel_2023_Interview_-_Tony_Dandrades.png'},
+{src:'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/De_la_Ghetto%2C_interview_with_Tony_Dandrades_%282020%29.png/500px-De_la_Ghetto%2C_interview_with_Tony_Dandrades_%282020%29.png',credit:'Tony Dandrades',license:'CC BY 3.0',page:'https://commons.wikimedia.org/wiki/File:De_la_Ghetto,_interview_with_Tony_Dandrades_(2020).png'},
+{src:'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ef/Wisin_-_Tony_Dandrades_interview_-_2021.png/500px-Wisin_-_Tony_Dandrades_interview_-_2021.png',credit:'Tony Dandrades',license:'CC BY 3.0',page:'https://commons.wikimedia.org/wiki/File:Wisin_-_Tony_Dandrades_interview_-_2021.png'},
+{src:'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/17/Yandel_-_Como_Si_El_Mundo_Se_Fuera_A_Acabar_-_Behind_to_Scenes.png/500px-Yandel_-_Como_Si_El_Mundo_Se_Fuera_A_Acabar_-_Behind_to_Scenes.png',credit:'José Javy Ferrer',license:'CC BY 3.0',page:'https://commons.wikimedia.org/wiki/File:Yandel_-_Como_Si_El_Mundo_Se_Fuera_A_Acabar_-_Behind_to_Scenes.png'},
+{src:'https://upload.wikimedia.org/wikipedia/commons/0/02/Sech_2020_-_2.png',credit:'Tony Dandrades',license:'CC BY 3.0',page:'https://commons.wikimedia.org/wiki/File:Sech_2020_-_2.png'},
+{src:'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Mora_cantante_y_compositor.jpg/500px-Mora_cantante_y_compositor.jpg',credit:'Julian4203',license:'CC0 1.0',page:'https://commons.wikimedia.org/wiki/File:Mora_cantante_y_compositor.jpg'},
+null]; /* Jhay Cortez: sin foto libre verificada en Commons; iniciales de respaldo. */
+function whoCreditsHTML(){return '<details class="whocredits"><summary>Créditos de fotos (Wikimedia Commons, licencias libres)</summary>'+A.map((n,i)=>{const ph=WHO_PHOTOS[i];return ph?'<div>'+miniEsc(n)+': <a href="'+ph.page+'" target="_blank" rel="noopener">'+miniEsc(ph.credit)+'</a> · '+miniEsc(ph.license)+'</div>':'<div>'+miniEsc(n)+': iniciales (sin foto libre verificada)</div>'}).join('')+'</details>'}
+function whoAvatarHTML(name,i){const ph=WHO_PHOTOS[i];return '<div class="ini" data-who-avatar="'+i+'" role="img" aria-label="Foto de '+miniEsc(name)+'" style="background:'+WHO_COLORS[i%WHO_COLORS.length]+'"><span>'+whoInitials(name)+'</span>'+(ph?'<img src="'+ph.src+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')+'</div>'}
 function whoSongCount(i){return S.filter(x=>(x.a||[]).includes(i)).length}
 function whoQuestionOptions(){
   let h='<option value="">Pregunta sí/no…</option>';
@@ -1400,16 +1423,18 @@ function renderWho(m){
     +'<div class="lab">🕵️ ADIVINA QUIÉN · ♪50 · LOCAL</div>'
     +'<p>Tablero de los 18 artistas. Quedan <b>'+remaining+'</b> candidatos · Preguntas: <b>'+(m.questions||0)+'</b>. En multijugador cada quien tendrá su secreto y este mismo tablero; por ahora juegas local contra el rival simulado.</p>'
     +'<div class="who-grid">'+cards+'</div>'
-    +'<div class="lab">Chat sí/no</div><div class="chatbox" id="whochat">'+chat+'</div>'
+    +'<div class="lab">Chat — haz tus preguntas</div><div class="chatbox" id="whochat">'+chat+'</div>'
+    +'<p>Preguntas predeterminadas (sí/no), si quieres usar esas:</p><div class="whoquick"><button class="sec" data-who-quick="album" type="button">¿Tiene álbum?</button><button class="sec" data-who-quick="single" type="button">¿Tiene sencillos?</button><button class="sec" data-who-quick="recent" type="button">¿Canciones desde 2020?</button><button class="sec" data-who-quick="old" type="button">¿Canciones de 2010 o antes?</button><button class="sec" data-who-quick="many" type="button">¿Más de 40 en la base?</button><button class="sec" data-who-quick="lyric" type="button">¿Estrofa registrada?</button></div>'
     +'<div class="whorow"><select id="whoask" aria-label="Pregunta sí o no">'+whoQuestionOptions()+'</select><button class="sec" id="whoaskbtn" type="button">Preguntar</button></div>'
     +'<div class="whorow"><select id="whoguesssel" aria-label="Adivinar artista">'+guessOpts+'</select><button class="pri" id="whoguess" type="button">Adivinar</button></div>'
-    +'<div class="whorow"><input id="whoin" placeholder="Escribe en el chat…" autocomplete="off"><button class="sec" id="whosend" type="button">Enviar</button></div>'
-    +'<p><button class="sec" id="whorestart" type="button">↻ Nueva partida local</button></p>');
+    +'<div class="whorow"><input id="whoin" placeholder="Escribe tu pregunta en el chat…" autocomplete="off"><button class="sec" id="whosend" type="button">Enviar</button></div>'
+    +whoCreditsHTML()+'<p><button class="sec" id="whorestart" type="button">↻ Nueva partida local</button></p>');
   const cb=document.getElementById('whochat');if(cb)cb.scrollTop=cb.scrollHeight;
 }
 /* Local listo pero NO publicado en Mini Juegos hasta multijugador:
    se abre solo con ?local=quien (vista previa) o window.FXFWhoLocal.start(). */
-window.FXFWhoLocal={start:startWho,render:renderWho};
+window.FXFWhoLocal={start:startWho,render:renderWho,photos:WHO_PHOTOS};
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='whoin'){e.preventDefault();const b=document.getElementById('whosend');if(b)b.click()}});
 try{const _wq=new URLSearchParams(location.search);if(_wq.get('local')==='quien'||_wq.get('quien')==='local')setTimeout(()=>startWho(),0)}catch(e){}
 
 function startMini(diff,artistIdx,avoidTitle){
@@ -1477,6 +1502,7 @@ if(aa){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');if(!m.active)r
 const wc=e.target.closest('[data-who-card]');
 if(wc){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');if(m.game!=='quien'||!m.active)return;const i=Number(wc.dataset.whoCard);m.eliminated=m.eliminated||[];m.eliminated=m.eliminated.includes(i)?m.eliminated.filter(x=>x!==i):[...m.eliminated,i];localStorage.setItem('fxf-mini',JSON.stringify(m));renderWho(m);return}
 if(e.target.closest('#whorestart')){startWho();return}
+const wq=e.target.closest('[data-who-quick]');if(wq){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');if(m.game!=='quien'||!m.active)return;const r=whoAsk(m,wq.dataset.whoQuick);if(!r)return;m.questions=(m.questions||0)+1;m.chat=m.chat||[];m.chat.push({who:'Tú',text:r.q},{who:'Rival',text:r.yes?'Sí.':'No.'});localStorage.setItem('fxf-mini',JSON.stringify(m));renderWho(m);return}
 if(e.target.closest('#whoaskbtn')){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');if(m.game!=='quien'||!m.active)return;const sel=document.getElementById('whoask');if(!sel||sel.value==='')return;const r=whoAsk(m,sel.value);if(!r)return;m.questions=(m.questions||0)+1;m.chat=m.chat||[];m.chat.push({who:'Tú',text:r.q},{who:'Rival',text:r.yes?'Sí.':'No.'});localStorage.setItem('fxf-mini',JSON.stringify(m));renderWho(m);return}
 if(e.target.closest('#whosend')){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');if(m.game!=='quien'||!m.active)return;const inp=document.getElementById('whoin');const v=inp?inp.value.trim():'';if(!v)return;m.chat=m.chat||[];m.chat.push({who:'Tú',text:v},{who:'Rival',text:v.includes('?')?'Pregúntame sí/no con el selector y te respondo.':'Va. Pregunta sí/no, elimina candidatos o adivina.'});localStorage.setItem('fxf-mini',JSON.stringify(m));renderWho(m);return}
 if(e.target.closest('#whoguess')){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');if(m.game!=='quien'||!m.active)return;const sel=document.getElementById('whoguesssel');const inp=document.getElementById('whoin');let guessIdx=sel&&sel.value!==''?Number(sel.value):A.findIndex(n=>miniAnswerOk(inp?inp.value:'',n,true));if(guessIdx<0){m.chat=m.chat||[];m.chat.push({who:'Sistema',text:'Elige un artista del selector para adivinar.'});localStorage.setItem('fxf-mini',JSON.stringify(m));renderWho(m);return}if(guessIdx===m.secret){m.active=false;localStorage.setItem('fxf-mini',JSON.stringify(m));miniWinScreen(m,'Era '+miniEsc(A[m.secret])+' · '+(m.questions||0)+' preguntas')}else{m.wrongGuesses=(m.wrongGuesses||0)+1;m.eliminated=[...new Set([...(m.eliminated||[]),guessIdx])];m.chat=m.chat||[];m.chat.push({who:'Tú',text:'¿Es '+A[guessIdx]+'?'},{who:'Rival',text:'No. Ese queda eliminado, sigue preguntando.'});localStorage.setItem('fxf-mini',JSON.stringify(m));renderWho(m)}return}
