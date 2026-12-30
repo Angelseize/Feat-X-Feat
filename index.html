@@ -638,7 +638,7 @@ if(e.target.id==='coderedeem'){const c=document.getElementById('codein').value.t
 /* friends */
 if(!localStorage.getItem('fxf-mycode'))localStorage.setItem('fxf-mycode','FXF-'+Math.random().toString(36).slice(2,8).toUpperCase());
 document.addEventListener('click',e=>{
-if(e.target.id==='friendsbtn'){let friends=[];try{friends=JSON.parse(localStorage.getItem('fxf-friends')||'[]')}catch(err){friends=[]}friends=(Array.isArray(friends)?friends:[]).filter(f=>/\(FXF-[A-Z0-9]{6}\)$/.test(String(f).trim()));localStorage.setItem('fxf-friends',JSON.stringify(friends));const escN=x=>String(x==null?'':x).replace(/[<>&"]/g,'');const dispF=f=>escN(String(f).replace(/\s*\(FXF-[A-Z0-9]{6}\)\s*$/i,'').trim()||'Sin nombre');const meName=(typeof playerName==='function'&&playerName())||'';try{const code=localStorage.getItem('fxf-mycode');if(code&&meName&&typeof SB!=='undefined')fetch(SB.url+'/rest/v1/players',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify({code,name:meName})}).catch(()=>{})}catch(err){}openModal('<div class="lab">Amigos</div><p><button class="pri" id="invitebtn" type="button">🎁 Invita un amigo · ♪250 para ambos</button></p><p>Tú: <b>'+escN(meName||'Sin nombre')+'</b>'+(meName?'':' · pon tu nombre en Ajustes para que te encuentren')+'</p><p><input id="friendin" placeholder="Nombre de tu amigo" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="friendadd" type="button">Agregar amigo</button></p>'+(friends.length?friends.map(f=>'<p>👥 <b>'+dispF(f)+'</b></p>').join(''):'<p>Todavía no tienes amigos agregados.</p>'));return}
+if(e.target.id==='friendsbtn'){let friends=[];try{friends=JSON.parse(localStorage.getItem('fxf-friends')||'[]')}catch(err){friends=[]}friends=(Array.isArray(friends)?friends:[]).filter(f=>/\(FXF-[A-Z0-9]{6}\)$/.test(String(f).trim()));localStorage.setItem('fxf-friends',JSON.stringify(friends));const escN=x=>String(x==null?'':x).replace(/[<>&"]/g,'');const dispF=f=>escN(String(f).replace(/\s*\(FXF-[A-Z0-9]{6}\)\s*$/i,'').trim()||'Sin nombre');const meName=(typeof playerName==='function'&&playerName())||'';try{const code=localStorage.getItem('fxf-mycode');if(code&&meName&&typeof SB!=='undefined')fetch(SB.url+'/rest/v1/players',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify({code,name:meName})}).catch(()=>{})}catch(err){}openModal('<div class="lab">Amigos</div><p><button class="pri" id="invitebtn" type="button">🎁 Invita un amigo · ♪250 para ambos</button></p><p>Tú: <b>'+escN(meName||'Sin nombre')+'</b>'+(meName?'':' · pon tu nombre en Ajustes para que te encuentren')+'</p><p><input id="friendin" placeholder="Nombre de tu amigo" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="friendadd" type="button">Enviar solicitud</button></p><p style="color:var(--mut)">Le llegará a su buzón de solicitudes. Serán amigos cuando la acepte.</p>');return}
 },true);
 const _ms=$("mset").onclick;$("mset").onclick=()=>{_ms();const b=$("modalbody");if(b&&!document.getElementById('friendsbtn'))b.insertAdjacentHTML('beforeend','<p><button class="sec" id="friendsbtn" type="button">👥 Amigos</button></p>')};
 </script><script>
@@ -648,10 +648,10 @@ const _ms=$("mset").onclick;$("mset").onclick=()=>{_ms();const b=$("modalbody");
 /* friend lookup */
 document.addEventListener('click',async e=>{
 const escF=x=>String(x==null?'':x).replace(/[<>&"]/g,'');
-const saveFriend=(name,code)=>{const friends=JSON.parse(localStorage.getItem('fxf-friends')||'[]');const label=(name||'Sin nombre')+' ('+code+')';const clean=(Array.isArray(friends)?friends:[]).filter(f=>!String(f).endsWith('('+code+')'));clean.push(label);localStorage.setItem('fxf-friends',JSON.stringify(clean));openModal('<div class="lab">Amigo agregado ✓</div><p>👥 <b>'+escF(name||'Sin nombre')+'</b></p>')};
+const saveFriend=async(name,code)=>{if(window.FXFRequestFriend)await window.FXFRequestFriend(name,code);else openModal('<div class="lab">Sin conexión</div><p>No se pudo enviar la solicitud. Inténtalo de nuevo con internet.</p>')};
 const pickF=e.target.closest&&e.target.closest('[data-friend-pick]');
-if(pickF){e.stopImmediatePropagation();saveFriend(pickF.dataset.friendName,pickF.dataset.friendPick);return}
-if(e.target.id==='friendadd'){e.stopImmediatePropagation();const raw=document.getElementById('friendin').value.trim();if(!raw){openModal('<div class="lab">Escribe un nombre</div><p>El campo está vacío. Escribe el nombre de tu amigo tal como lo puso en el juego.</p>');return}const myc=localStorage.getItem('fxf-mycode');const asCode=raw.toUpperCase();try{let d=[];if(/^FXF-[A-Z0-9]{6}$/.test(asCode)){const r=await fetch(SB.url+'/rest/v1/players?code=eq.'+encodeURIComponent(asCode)+'&select=code,name',{headers:{apikey:SB.key,Authorization:'Bearer '+SB.key}});d=await r.json()}else{const q=raw.replace(/[%_,()]/g,' ');const r=await fetch(SB.url+'/rest/v1/players?name=ilike.'+encodeURIComponent('*'+q+'*')+'&select=code,name&limit=10',{headers:{apikey:SB.key,Authorization:'Bearer '+SB.key}});d=await r.json()}d=(Array.isArray(d)?d:[]).filter(x=>x&&x.code&&x.code!==myc);if(d.length===1){saveFriend(d[0].name,d[0].code)}else if(d.length>1){openModal('<div class="lab">¿Cuál es tu amigo?</div><p>Hay varios con un nombre parecido. Elige el suyo:</p>'+d.map(x=>'<p><button class="sec" data-friend-pick="'+escF(x.code)+'" data-friend-name="'+escF(x.name||'Sin nombre')+'" type="button">👥 '+escF(x.name||'Sin nombre')+'</button></p>').join(''))}else openModal('<div class="lab">No encontré ese nombre</div><p>Revisa que esté bien escrito y que tu amigo ya haya abierto el juego y puesto su nombre.</p>')}catch(err){openModal('<div class="lab">Sin conexión</div><p>No se pudo buscar a tu amigo. Inténtalo de nuevo con internet.</p>')}return}
+if(pickF){e.stopImmediatePropagation();await saveFriend(pickF.dataset.friendName,pickF.dataset.friendPick);return}
+if(e.target.id==='friendadd'){e.stopImmediatePropagation();const raw=document.getElementById('friendin').value.trim();if(!raw){openModal('<div class="lab">Escribe un nombre</div><p>El campo está vacío. Escribe el nombre de tu amigo tal como lo puso en el juego.</p>');return}const myc=localStorage.getItem('fxf-mycode');const asCode=raw.toUpperCase();try{let d=[];if(/^FXF-[A-Z0-9]{6}$/.test(asCode)){const r=await fetch(SB.url+'/rest/v1/players?code=eq.'+encodeURIComponent(asCode)+'&select=code,name',{headers:{apikey:SB.key,Authorization:'Bearer '+SB.key}});d=await r.json()}else{const q=raw.replace(/[%_,()]/g,' ');const r=await fetch(SB.url+'/rest/v1/players?name=ilike.'+encodeURIComponent('*'+q+'*')+'&select=code,name&limit=10',{headers:{apikey:SB.key,Authorization:'Bearer '+SB.key}});d=await r.json()}d=(Array.isArray(d)?d:[]).filter(x=>x&&x.code&&x.code!==myc);if(d.length===1){await saveFriend(d[0].name,d[0].code)}else if(d.length>1){openModal('<div class="lab">¿A quién le envías la solicitud?</div><p>Hay varios con un nombre parecido. Elige el suyo:</p>'+d.map(x=>'<p><button class="sec" data-friend-pick="'+escF(x.code)+'" data-friend-name="'+escF(x.name||'Sin nombre')+'" type="button">👥 '+escF(x.name||'Sin nombre')+'</button></p>').join(''))}else openModal('<div class="lab">No encontré ese nombre</div><p>Revisa que esté bien escrito y que tu amigo ya haya abierto el juego y puesto su nombre.</p>')}catch(err){openModal('<div class="lab">Sin conexión</div><p>No se pudo buscar a tu amigo. Inténtalo de nuevo con internet.</p>')}return}
 },true);
 </script><script>
 /* anti cheat */
@@ -1806,7 +1806,7 @@ window.addEventListener('beforeunload',e=>{const st=miniStreakGet();const m=JSON
 const _ms3=$("mset").onclick;$("mset").onclick=()=>{_ms3();const b=$("modalbody");if(b&&!document.getElementById('minibtn'))b.insertAdjacentHTML('beforeend','<p><button class="sec" id="minibtn" type="button">🎮 Mini Juegos</button></p>')};
 </script><script>
 document.addEventListener('click',e=>{
-if(e.target.id==='mfriends'){const meName=(typeof playerName==='function'&&playerName())||'';openModal('<div class="lab">👥 Amigos</div>'+(meName?'<p>Tú: <b>'+meName.replace(/[<>&"]/g,'')+'</b></p>':'<p>Pon tu nombre en Ajustes para que tus amigos te encuentren por nombre.</p>')+'<p><button class="pri" id="invitebtn" type="button">🎁 Invita un amigo · ♪250 para ambos</button></p><p><button class="sec" id="friendsbtn" type="button">Agregar amigo</button></p><p><button class="sec" id="vsbtn" type="button">⚔️ Jugar partida 1 vs 1</button></p>');return}
+if(e.target.id==='mfriends'){const meName=(typeof playerName==='function'&&playerName())||'';openModal('<div class="lab">👥 Amigos</div>'+(meName?'<p>Tú: <b>'+meName.replace(/[<>&"]/g,'')+'</b></p>':'<p>Pon tu nombre en Ajustes para que tus amigos te encuentren por nombre.</p>')+'<p><button class="pri" id="invitebtn" type="button">🎁 Invita un amigo · ♪250 para ambos</button></p><p><button class="sec" id="friendsbtn" type="button">➕ Enviar solicitud</button></p><p><button class="sec" id="vsbtn" type="button">⚔️ Jugar partida 1 vs 1</button></p>');return}
 },true);
 </script><script>
 /* mini screen */
@@ -2616,6 +2616,226 @@ async function fetchPresence(friends){
   }catch(e){}
   return presence;
 }
+
+/* --- Amigos: solicitudes con buzón y eliminar (matches FREQ-) ---
+   Una fila por dirección: FREQ-<destinatario>-<remitente>, estado en host JSON
+   (pending/accepted/rejected/removed). Aceptar agrega en ambos dispositivos al
+   sincronizar; eliminar marca removed y el otro lado lo refleja al sincronizar.
+   Sin cuentas reales: la identidad sigue siendo el código interno + nombre. */
+const validFriendCode=c=>/^FXF-[A-Z0-9]{6}$/.test(String(c||''));
+const friendReqId=(from,to)=>'FREQ-'+to+'-'+from;
+function parseFriendReq(row){
+  try{
+    const r=JSON.parse(row.host);
+    if(!r||!validFriendCode(r.from)||!validFriendCode(r.to))return null;
+    if(!['pending','accepted','rejected','removed'].includes(r.status))return null;
+    return {...r,id:row.id,ts:Number(r.ts)||0,updated:Number(r.updated)||Number(r.ts)||0};
+  }catch(e){return null}
+}
+function saveFriendsList(list){
+  const seen=new Set(),clean=[];
+  (list||[]).forEach(f=>{
+    if(!f||!validFriendCode(f.code)||f.code===myCode()||seen.has(f.code))return;
+    seen.add(f.code);clean.push((f.name||'Sin nombre')+' ('+f.code+')');
+  });
+  localStorage.setItem('fxf-friends',JSON.stringify(clean));
+}
+function addLocalFriend(name,code){
+  const list=friendsList().filter(f=>f.code!==code);
+  list.push({name:name||'Sin nombre',code});
+  saveFriendsList(list);
+}
+function removeLocalFriend(code){saveFriendsList(friendsList().filter(f=>f.code!==code))}
+function removedFriends(){
+  try{const o=JSON.parse(localStorage.getItem('fxf-friends-removed')||'{}');return o&&typeof o==='object'?o:{}}catch(e){return {}}
+}
+function setRemovedFriend(code,ts){
+  const o=removedFriends();o[code]=ts||nowS();
+  localStorage.setItem('fxf-friends-removed',JSON.stringify(o));
+}
+function clearRemovedFriend(code){
+  const o=removedFriends();if(!(code in o))return;delete o[code];
+  localStorage.setItem('fxf-friends-removed',JSON.stringify(o));
+}
+let friendReqCache={incoming:[],outgoing:[],loaded:false,error:false};
+async function fetchFriendRequests(){
+  const me=myCode();
+  const [inc,out]=await Promise.all([
+    sbGet('/rest/v1/matches?id=like.FREQ-'+me+'-*&select=id,host,guest,seed'),
+    sbGet('/rest/v1/matches?id=like.FREQ-*-'+me+'&select=id,host,guest,seed')
+  ]);
+  const byId=new Map();
+  [...inc,...out].map(parseFriendReq).filter(Boolean).forEach(r=>byId.set(r.id,r));
+  const all=[...byId.values()];
+  return {
+    incoming:all.filter(r=>r.to===me).sort((a,b)=>b.updated-a.updated),
+    outgoing:all.filter(r=>r.from===me).sort((a,b)=>b.updated-a.updated)
+  };
+}
+async function patchFriendReq(req,changes){
+  const next={...req,...changes,updated:nowS()};
+  delete next.id;
+  await sbSend('PATCH','/rest/v1/matches?id=eq.'+encodeURIComponent(req.id),
+    {host:JSON.stringify(next),seed:next.updated,guest:req.to});
+  return {...next,id:req.id};
+}
+async function syncFriendRequests(){
+  try{
+    const reqs=await fetchFriendRequests();
+    const me=myCode();
+    /* Si hay filas en ambas direcciones, manda la más reciente por persona. */
+    const latest=new Map();
+    [...reqs.incoming,...reqs.outgoing].forEach(r=>{
+      const other=r.from===me?r.to:r.from;
+      const prev=latest.get(other);
+      if(!prev||r.updated>=prev.updated)latest.set(other,r);
+    });
+    for(const [other,req] of latest){
+      const otherName=req.from===me?(req.toName||'Sin nombre'):(req.name||'Sin nombre');
+      if(req.status==='accepted'){
+        const removedAt=Number(removedFriends()[other]||0);
+        if(removedAt&&Number(req.acceptedTs||req.updated)<=removedAt){
+          removeLocalFriend(other);
+          try{await patchFriendReq(req,{status:'removed',removedBy:me})}catch(e){}
+        }else{
+          clearRemovedFriend(other);
+          addLocalFriend(otherName,other);
+        }
+      }else if(req.status==='removed'||req.status==='rejected'){
+        removeLocalFriend(other);
+      }
+    }
+    friendReqCache={...reqs,loaded:true,error:false};
+  }catch(e){
+    friendReqCache={...friendReqCache,error:true};
+  }
+  return friendReqCache;
+}
+function friendReqSeen(){
+  try{const a=JSON.parse(localStorage.getItem('fxf-friend-req-seen')||'[]');return new Set(Array.isArray(a)?a:[])}catch(e){return new Set()}
+}
+function markFriendReqSeen(reqs){
+  const seen=friendReqSeen();
+  (reqs.incoming||[]).filter(r=>r.status==='pending').forEach(r=>seen.add(r.id+':pending:'+r.updated));
+  (reqs.outgoing||[]).filter(r=>r.status==='accepted').forEach(r=>seen.add(r.id+':accepted:'+r.updated));
+  localStorage.setItem('fxf-friend-req-seen',JSON.stringify([...seen].slice(-100)));
+}
+async function checkFriendRequests(){
+  if(document.hidden)return;
+  const before=new Map(friendsList().map(f=>[f.code,f.name]));
+  const reqs=await syncFriendRequests();
+  if(reqs.error)return;
+  const seen=friendReqSeen();
+  const freshIn=(reqs.incoming||[]).filter(r=>r.status==='pending'&&!seen.has(r.id+':pending:'+r.updated));
+  const freshAccepted=(reqs.outgoing||[]).filter(r=>r.status==='accepted'&&!seen.has(r.id+':accepted:'+r.updated));
+  const nowCodes=new Set(friendsList().map(f=>f.code));
+  const removedByOther=[...before].filter(([code])=>!nowCodes.has(code)
+    &&[...reqs.incoming,...reqs.outgoing].some(r=>r.status==='removed'&&r.removedBy===code));
+  markFriendReqSeen(reqs);
+  if(freshIn.length)notice('📥 '+(freshIn[0].name||'Alguien')+' te envió una solicitud de amistad. Revísala en Amigos.');
+  else if(freshAccepted.length)notice('👥 '+(freshAccepted[0].toName||'Tu amigo')+' aceptó tu solicitud.');
+  else if(removedByOther.length)notice('👥 '+(removedByOther[0][1]||'Un amigo')+' ya no está en tus amigos.');
+}
+async function requestFriend(name,code){
+  code=String(code||'').toUpperCase();
+  name=name||'Sin nombre';
+  if(!validFriendCode(code)||code===myCode()){
+    openModal('<div class="lab">No se pudo enviar</div><p>Elige a otra persona para enviarle la solicitud.</p>');return;
+  }
+  if(!myName()){
+    openModal('<div class="lab">Primero tu nombre</div><p>Pon tu nombre en Ajustes para que tu amigo sepa quién le envió la solicitud.</p>');return;
+  }
+  if(friendsList().some(f=>f.code===code)){
+    openModal('<div class="lab">Ya son amigos ✓</div><p>👥 <b>'+esc(name)+'</b> ya está en tus amigos.</p><p><button class="pri" id="friend-home" type="button">Ver Amigos</button></p>');return;
+  }
+  const reqs=await syncFriendRequests();
+  if(reqs.error){
+    openModal('<div class="lab">Sin conexión</div><p>No se pudo enviar la solicitud. Inténtalo de nuevo con internet.</p>');return;
+  }
+  if(friendsList().some(f=>f.code===code)){
+    openModal('<div class="lab">Ya son amigos ✓</div><p>👥 <b>'+esc(name)+'</b> ya está en tus amigos.</p><p><button class="pri" id="friend-home" type="button">Ver Amigos</button></p>');return;
+  }
+  const incoming=reqs.incoming.find(r=>r.from===code&&r.status==='pending');
+  if(incoming){
+    openModal('<div class="lab">Ya te envió una solicitud</div><p>👥 <b>'+esc(incoming.name||name)+'</b> ya te envió una solicitud. Acéptala o recházala en tu buzón.</p><p><button class="pri" id="friend-home" type="button">Abrir buzón</button></p>');return;
+  }
+  const outgoing=reqs.outgoing.find(r=>r.to===code&&r.status==='pending');
+  if(outgoing){
+    openModal('<div class="lab">Solicitud pendiente</div><p>Ya le enviaste una solicitud a <b>'+esc(name)+'</b>. Falta que la acepte en su buzón.</p><p><button class="pri" id="friend-home" type="button">Ver Amigos</button></p>');return;
+  }
+  try{
+    const ts=nowS();
+    await sbSend('POST','/rest/v1/matches',
+      {id:friendReqId(myCode(),code),seed:ts,guest:code,host_score:0,guest_score:0,
+       host:JSON.stringify({from:myCode(),name:myName(),to:code,toName:name,status:'pending',ts,updated:ts})},
+      'resolution=merge-duplicates');
+    clearRemovedFriend(code);
+    await syncFriendRequests();
+    openModal('<div class="lab">Solicitud enviada ✓</div><p>📥 Le llegará a <b>'+esc(name)+'</b> en su buzón de solicitudes. Serán amigos cuando la acepte.</p><p><button class="pri" id="friend-home" type="button">Ver Amigos</button></p>');
+  }catch(e){
+    openModal('<div class="lab">Sin conexión</div><p>No se pudo enviar la solicitud. Inténtalo de nuevo con internet.</p>');
+  }
+}
+window.FXFRequestFriend=requestFriend;
+async function answerFriendRequest(from,name,accept,btn){
+  if(btn){btn.disabled=true;btn.textContent=accept?'Aceptando…':'Rechazando…'}
+  try{
+    const reqs=await fetchFriendRequests();
+    const req=reqs.incoming.find(r=>r.from===from&&r.status==='pending');
+    if(!req){await syncFriendRequests();await enhanceFriends(true);notice('Esa solicitud ya no está pendiente.');return}
+    await patchFriendReq(req,accept
+      ?{status:'accepted',toName:myName()||'Sin nombre',acceptedTs:nowS()}
+      :{status:'rejected',toName:myName()||'Sin nombre'});
+    if(accept){clearRemovedFriend(from);addLocalFriend(req.name||name,from)}
+    else removeLocalFriend(from);
+    await syncFriendRequests();
+    await enhanceFriends(true);
+    notice(accept?'👥 Ahora eres amigo de '+(req.name||name)+'.':'Solicitud rechazada.');
+  }catch(e){
+    if(btn&&btn.isConnected){btn.disabled=false;btn.textContent=accept?'✅ Aceptar':'❌ Rechazar'}
+    notice('Sin conexión. No se guardó tu respuesta.');
+  }
+}
+function openDeleteFriendConfirm(code,name){
+  openModal('<div class="lab">Eliminar amigo</div><p>¿Seguro que quieres eliminar a <b>'+esc(name)+'</b> de tus amigos?</p>'
+    +'<p style="color:var(--mut)">También dejará de verte en su lista cuando se sincronice.</p>'
+    +'<p><button class="pri" data-friend-delete-confirm="'+esc(code)+'" data-friend-name="'+esc(name)+'" type="button">Sí, eliminar</button></p>'
+    +'<p><button class="sec" id="friend-home" type="button">Cancelar</button></p>');
+}
+async function confirmDeleteFriend(code,name,btn){
+  if(btn){btn.disabled=true;btn.textContent='Eliminando…'}
+  removeLocalFriend(code);
+  setRemovedFriend(code,nowS());
+  try{
+    const reqs=await fetchFriendRequests();
+    const rows=[...reqs.incoming,...reqs.outgoing]
+      .filter(r=>r.from===code||r.to===code);
+    if(rows.length){
+      for(const req of rows)await patchFriendReq(req,{status:'removed',removedBy:myCode()});
+    }else{
+      const ts=nowS();
+      await sbSend('POST','/rest/v1/matches',
+        {id:friendReqId(myCode(),code),seed:ts,guest:code,host_score:0,guest_score:0,
+         host:JSON.stringify({from:myCode(),name:myName()||'Sin nombre',to:code,toName:name,status:'removed',removedBy:myCode(),ts,updated:ts})},
+        'resolution=merge-duplicates');
+    }
+    await syncFriendRequests();
+    openFriendsHome();
+    notice('Eliminaste a '+name+' de tus amigos.');
+  }catch(e){
+    openFriendsHome();
+    notice('Eliminado en este dispositivo. Falta sincronizar con internet.');
+  }
+}
+function openFriendsHome(){
+  const name=myName();
+  openModal('<div class="lab">👥 Amigos</div>'
+    +(name?'<p>Tú: <b>'+esc(name)+'</b></p>':'<p>Pon tu nombre en Ajustes para que tus amigos te encuentren por nombre.</p>')
+    +'<p><button class="pri" id="invitebtn" type="button">🎁 Invita un amigo · ♪250 para ambos</button></p>'
+    +'<p><button class="sec" id="friendsbtn" type="button">➕ Enviar solicitud</button></p>'
+    +'<p><button class="sec" id="vsbtn" type="button">⚔️ Jugar partida 1 vs 1</button></p>');
+  setTimeout(()=>enhanceFriends(true),30);
+}
 const roomChallengeSent={};
 let roomChallengeBusy=false;
 async function openRoomFriends(){
@@ -2665,22 +2885,38 @@ async function challengeToRoom(code,name,btn){
     notice('Sin conexión. El reto no salió; inténtalo de nuevo.');
   }finally{roomChallengeBusy=false}
 }
-async function enhanceFriends(){
-  const body=document.getElementById('modalbody');if(!body||document.getElementById('whoon-friends'))return;
+async function enhanceFriends(force){
+  const body=document.getElementById('modalbody');if(!body)return;
+  let box=document.getElementById('whoon-friends');
+  if(box&&!force)return;
+  if(!box){box=document.createElement('div');box.id='whoon-friends';body.appendChild(box)}
+  box.innerHTML='<div class="lab" style="margin-top:16px">📥 Buzón de solicitudes</div><p style="color:var(--mut)">Revisando solicitudes y quién está en línea…</p>';
+  const reqs=await syncFriendRequests();
   const friends=friendsList();
-  const box=document.createElement('div');box.id='whoon-friends';
-  box.innerHTML='<div class="lab" style="margin-top:16px">Tus amigos</div><p style="color:var(--mut)">Revisando quién está en línea…</p>';
-  body.appendChild(box);
   const presence=await fetchPresence(friends);
-  const el=document.getElementById('whoon-friends');if(!el)return;
-  el.innerHTML='<div class="lab" style="margin-top:16px">Tus amigos</div>'
+  const el=document.getElementById('whoon-friends');if(!el||!el.isConnected)return;
+  const inbox=(reqs.incoming||[]).filter(r=>r.status==='pending');
+  const sent=(reqs.outgoing||[]).filter(r=>r.status==='pending'||r.status==='rejected');
+  el.innerHTML='<div class="lab" style="margin-top:16px">📥 Buzón de solicitudes'+(inbox.length?' ('+inbox.length+')':'')+'</div>'
+    +(reqs.error?'<p style="color:var(--mut)">No se pudo revisar el buzón. Revisa tu conexión y vuelve a abrir Amigos.</p>'
+      :inbox.length?inbox.map(r=>'<p>👥 <b>'+esc(r.name||'Sin nombre')+'</b> te envió una solicitud.'
+          +'<br><button class="pri" data-friend-accept="'+esc(r.from)+'" data-friend-name="'+esc(r.name||'Sin nombre')+'" type="button">✅ Aceptar</button> '
+          +'<button class="sec" data-friend-reject="'+esc(r.from)+'" data-friend-name="'+esc(r.name||'Sin nombre')+'" type="button">❌ Rechazar</button></p>').join('')
+      :'<p style="color:var(--mut)">No tienes solicitudes pendientes.</p>')
+    +(sent.length?'<div class="lab" style="margin-top:16px">Solicitudes enviadas</div>'+sent.map(r=>'<p>👥 <b>'+esc(r.toName||'Sin nombre')+'</b> · '
+        +(r.status==='pending'?'<span style="color:var(--mut)">Pendiente de respuesta</span>'
+          :'<span style="color:#ff6b5e">Rechazada</span><br><button class="sec" data-friend-resend="'+esc(r.to)+'" data-friend-name="'+esc(r.toName||'Sin nombre')+'" type="button">Enviar otra vez</button>')
+        +'</p>').join(''):'')
+    +'<div class="lab" style="margin-top:16px">Tus amigos</div>'
     +(friends.length?friends.map(f=>{
         const online=(nowS()-(presence['PRES-'+f.code]||0))<150;
         return '<p>👥 <b>'+esc(f.name)+'</b> '+(online?'<span style="color:#35d461;font-weight:800">● En línea</span>':'<span style="color:var(--mut)">○ No está jugando</span>')
           +'<br><button class="pri" data-whoon-challenge="'+esc(f.code)+'" data-whoon-fname="'+esc(f.name)+'" type="button">⚔️ Retar a Adivina quién</button> '
-          +'<button class="sec" data-whoon-dm="'+esc(f.code)+'" data-whoon-fname="'+esc(f.name)+'" type="button">💬 Chat</button></p>';
+          +'<button class="sec" data-whoon-dm="'+esc(f.code)+'" data-whoon-fname="'+esc(f.name)+'" type="button">💬 Chat</button> '
+          +'<button class="sec" data-friend-delete="'+esc(f.code)+'" data-friend-name="'+esc(f.name)+'" type="button" style="color:#ff6b5e;border-color:#ff6b5e">🗑 Eliminar</button></p>';
       }).join('')
-      :'<p>Todavía no tienes amigos agregados. Agrégalos por nombre o invítalos con tu link.</p>');
+      :'<p>Todavía no tienes amigos. Envía una solicitud por nombre o invítalos con tu link.</p>');
+  if(!reqs.error)markFriendReqSeen(reqs);
 }
 async function challengeFriend(code,name){
   if(!myName()){notice('Primero pon tu nombre en Ajustes.');return}
@@ -2770,7 +3006,18 @@ document.addEventListener('click',async e=>{
   if(t.id==='whoon-abandon-cancel'){abandonConfirmOpen=false;const modal=document.getElementById('modal');if(modal)modal.hidden=true;return}
   if(t.id==='whoon-abandon-confirm'){await confirmAbandon();return}
   if(t.id==='whoon-home'||t.id==='whoon-exit'){abandonConfirmOpen=false;stopPoll();cur=null;showMiniGames();return}
-  if(t.id==='mfriends'||t.id==='friendsbtn'){setTimeout(enhanceFriends,60);return}
+  if(t.id==='friend-home'){openFriendsHome();return}
+  const fAccept=t.closest&&t.closest('[data-friend-accept]');
+  if(fAccept){await answerFriendRequest(fAccept.dataset.friendAccept,fAccept.dataset.friendName,true,fAccept);return}
+  const fReject=t.closest&&t.closest('[data-friend-reject]');
+  if(fReject){await answerFriendRequest(fReject.dataset.friendReject,fReject.dataset.friendName,false,fReject);return}
+  const fResend=t.closest&&t.closest('[data-friend-resend]');
+  if(fResend){await requestFriend(fResend.dataset.friendName,fResend.dataset.friendResend);return}
+  const fDelete=t.closest&&t.closest('[data-friend-delete]');
+  if(fDelete){openDeleteFriendConfirm(fDelete.dataset.friendDelete,fDelete.dataset.friendName);return}
+  const fDeleteOk=t.closest&&t.closest('[data-friend-delete-confirm]');
+  if(fDeleteOk){await confirmDeleteFriend(fDeleteOk.dataset.friendDeleteConfirm,fDeleteOk.dataset.friendName,fDeleteOk);return}
+  if(t.id==='mfriends'||t.id==='friendsbtn'){setTimeout(()=>enhanceFriends(),60);return}
   if(t.id==='whoon-retar-amigos'){await openRoomFriends();return}
   if(t.id==='whoon-roomfriends-close'){const modal=document.getElementById('modal');if(modal)modal.hidden=true;return}
   const roomChal=t.closest&&t.closest('[data-whoon-room-challenge]');
@@ -2842,8 +3089,9 @@ document.addEventListener('keydown',e=>{
 /* Entrada actualizada: online primero, local sigue. */
 window.showWhoEntry=showWhoEntryOnline;
 window.FXFWhoOnline={create:createRoom,join:joinRoom,entry:showWhoEntryOnline,challenge:challengeFriend,dm:openDM,
-  _test:{newState,actJoin,actChoose,actAskPreset,actAskFree,actAnswer,actElim,actTimeout,actGuess,actSurrender,actRematch,onlineStreakGet,onlineStreakSet,TURN_SECONDS,ANSWER_SECONDS,DECIDE_SECONDS}};
+  _test:{newState,actJoin,actChoose,actAskPreset,actAskFree,actAnswer,actElim,actTimeout,actGuess,actSurrender,actRematch,onlineStreakGet,onlineStreakSet,TURN_SECONDS,ANSWER_SECONDS,DECIDE_SECONDS,friendReqId,parseFriendReq,syncFriendRequests,requestFriend}};
 heartbeat();setInterval(heartbeat,45000);
+setTimeout(checkFriendRequests,2500);setInterval(checkFriendRequests,60000);
 setTimeout(checkChallenge,3500);setInterval(checkChallenge,25000);
 try{
   const q=new URLSearchParams(location.search);
