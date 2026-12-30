@@ -1375,12 +1375,26 @@ const WHO_PHOTOS=[
 {src:'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Sech_2020_-_2.png/330px-Sech_2020_-_2.png',credit:'Tony Dandrades',license:'CC BY 3.0',page:'https://commons.wikimedia.org/wiki/File:Sech_2020_-_2.png'},
 {src:'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Mora_cantante_y_compositor.jpg/330px-Mora_cantante_y_compositor.jpg',credit:'Julian4203',license:'CC0 1.0',page:'https://commons.wikimedia.org/wiki/File:Mora_cantante_y_compositor.jpg'},
 null]; /* Jhay Cortez: sin foto libre verificada en Commons; iniciales de respaldo. */
+/* Apariencia: rasgos AMPLIOS y compartidos por varios artistas (ninguno identifica solo).
+   Se responde por la imagen habitual del artista, no por un detalle único de una foto:
+   así cada sí/no descarta un grupo, como en el tablero clásico, y no se gana por una seña. */
+const WHO_TRAITS=[
+{key:'pelo-largo',q:'¿Tiene el pelo largo o medio-largo?',artists:[0,1,4,8,16,17]},
+{key:'pelo-rizado',q:'¿Tiene el pelo rizado u ondulado?',artists:[0,2,4,6,8,16,17]},
+{key:'pelo-corto',q:'¿Suele llevar el pelo corto o con degradado?',artists:[2,3,5,6,7,9,10,11,12,13,14,15]},
+{key:'gorra',q:'¿Suele usar gorra o gorro?',artists:[0,1,2,7,9,10,11,13,14,16,17]},
+{key:'lentes',q:'¿Suele usar lentes?',artists:[0,5,7,8,9,11,13,14,15,17]},
+{key:'barba',q:'¿Tiene barba marcada?',artists:[0,1,3,7,9,10,11,13,15]},
+{key:'tatuajes',q:'¿Tiene tatuajes visibles?',artists:[0,2,3,4,5,6,7,8,10,11,12,17]},
+{key:'tenido',q:'¿Se ha teñido el pelo de un color llamativo?',artists:[0,4,5,6,8,9,10]}
+];
 function whoCreditsHTML(){return '<details class="whocredits"><summary>Créditos de fotos (Wikimedia Commons, licencias libres)</summary>'+A.map((n,i)=>{const ph=WHO_PHOTOS[i];return ph?'<div>'+miniEsc(n)+': <a href="'+ph.page+'" target="_blank" rel="noopener">'+miniEsc(ph.credit)+'</a> · '+miniEsc(ph.license)+'</div>':'<div>'+miniEsc(n)+': iniciales (sin foto libre verificada)</div>'}).join('')+'</details>'}
 function whoAvatarHTML(name,i){const ph=WHO_PHOTOS[i];return '<div class="ini" data-who-avatar="'+i+'" role="img" aria-label="Foto de '+miniEsc(name)+'" style="background:'+WHO_COLORS[i%WHO_COLORS.length]+'"><span>'+whoInitials(name)+'</span>'+(ph?'<img src="'+ph.src+'" alt="" loading="eager" decoding="async" fetchpriority="high" referrerpolicy="strict-origin-when-cross-origin" onload="this.dataset.ok=1" onerror="this.remove()">':'')+'</div>'}
 function whoSongCount(i){return S.filter(x=>(x.a||[]).includes(i)).length}
 function whoQuestionOptions(){
   let h='<option value="">Pregunta sí/no…</option>';
   h+='<optgroup label="¿Ha colaborado con…?">'+A.map((n,i)=>'<option value="collab:'+i+'">¿Ha colaborado con '+miniEsc(n)+'?</option>').join('')+'</optgroup>';
+  h+='<optgroup label="Su apariencia (rasgos compartidos)">'+WHO_TRAITS.map(t=>'<option value="trait:'+t.key+'">'+miniEsc(t.q)+'</option>').join('')+'</optgroup>';
   const letters=[...new Set(A.map(n=>n[0].toUpperCase()))].sort();
   h+='<optgroup label="Su nombre…">'+letters.map(l=>'<option value="initial:'+l+'">¿Su nombre empieza con '+l+'?</option>').join('')+'</optgroup>';
   h+='<optgroup label="Su música en la base">'
@@ -1396,6 +1410,7 @@ function whoAsk(m,value){
   const secret=m.secret,songs=S.filter(x=>(x.a||[]).includes(secret));
   if(value.startsWith('collab:')){const other=Number(value.slice(7));return {q:'¿Ha colaborado con '+A[other]+'?',yes:other!==secret&&songs.some(x=>x.a.includes(other))}}
   if(value.startsWith('initial:')){const l=value.slice(8);return {q:'¿Su nombre empieza con '+l+'?',yes:A[secret][0].toUpperCase()===l}}
+  if(value.startsWith('trait:')){const t=WHO_TRAITS.find(x=>x.key===value.slice(6));return t?{q:t.q,yes:t.artists.includes(secret)}:null}
   const map={
     album:['¿Tiene canciones en un álbum?',songs.some(x=>x.alb&&!/^sencillo/i.test(x.alb))],
     single:['¿Tiene sencillos?',songs.some(x=>/^sencillo/i.test(x.alb||''))],
@@ -1409,7 +1424,7 @@ function whoAsk(m,value){
 function startWho(){
   const secret=Math.floor(Math.random()*A.length);
   const state={game:'quien',diff:'dificil',secret,eliminated:[],questions:0,wrongGuesses:0,
-    chat:[{who:'Sistema',text:'Elegí un artista secreto. Pregunta sí/no en el chat, toca tarjetas para eliminar candidatos y adivina cuando estés seguro.'}],
+    chat:[{who:'Sistema',text:'Elegí un artista secreto. Pregunta sí/no por su apariencia o su música, toca tarjetas para eliminar candidatos y adivina cuando estés seguro.'}],
     active:true};
   localStorage.setItem('fxf-mini',JSON.stringify(state));renderWho(state);
 }
@@ -1421,10 +1436,10 @@ function renderWho(m){
   const guessOpts='<option value="">Elige al artista secreto…</option>'+A.map((name,i)=>m.eliminated.includes(i)?'':'<option value="'+i+'">'+miniEsc(name)+'</option>').join('');
   renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniStreakHTML()
     +'<div class="lab">🕵️ ADIVINA QUIÉN · ♪50 · LOCAL</div>'
-    +'<p>Tablero de los 18 artistas. Quedan <b>'+remaining+'</b> candidatos · Preguntas: <b>'+(m.questions||0)+'</b>. En multijugador cada quien tendrá su secreto y este mismo tablero; por ahora juegas local contra el rival simulado.</p>'
+    +'<p>Tablero de los 18 artistas. Quedan <b>'+remaining+'</b> candidatos · Preguntas: <b>'+(m.questions||0)+'</b>. Pregunta por su música o por su apariencia: los rasgos son compartidos por varios, así que cada respuesta descarta un grupo, no a una sola persona. En multijugador cada quien tendrá su secreto y este mismo tablero; por ahora juegas local contra el rival simulado.</p>'
     +'<div class="who-grid">'+cards+'</div>'
     +'<div class="lab">Chat — haz tus preguntas</div><div class="chatbox" id="whochat">'+chat+'</div>'
-    +'<p>Preguntas predeterminadas (sí/no), si quieres usar esas:</p><div class="whoquick"><button class="sec" data-who-quick="album" type="button">¿Tiene álbum?</button><button class="sec" data-who-quick="single" type="button">¿Tiene sencillos?</button><button class="sec" data-who-quick="recent" type="button">¿Canciones desde 2020?</button><button class="sec" data-who-quick="old" type="button">¿Canciones de 2010 o antes?</button><button class="sec" data-who-quick="many" type="button">¿Más de 40 en la base?</button><button class="sec" data-who-quick="lyric" type="button">¿Estrofa registrada?</button></div>'
+    +'<p>Preguntas predeterminadas (sí/no), si quieres usar esas:</p><div class="whoquick">'+WHO_TRAITS.map(t=>'<button class="sec" data-who-quick="trait:'+t.key+'" type="button">'+miniEsc(t.q)+'</button>').join('')+'<button class="sec" data-who-quick="album" type="button">¿Tiene álbum?</button><button class="sec" data-who-quick="single" type="button">¿Tiene sencillos?</button><button class="sec" data-who-quick="recent" type="button">¿Canciones desde 2020?</button><button class="sec" data-who-quick="old" type="button">¿Canciones de 2010 o antes?</button><button class="sec" data-who-quick="many" type="button">¿Más de 40 en la base?</button><button class="sec" data-who-quick="lyric" type="button">¿Estrofa registrada?</button></div>'
     +'<div class="whorow"><select id="whoask" aria-label="Pregunta sí o no">'+whoQuestionOptions()+'</select><button class="sec" id="whoaskbtn" type="button">Preguntar</button></div>'
     +'<div class="whorow"><select id="whoguesssel" aria-label="Adivinar artista">'+guessOpts+'</select><button class="pri" id="whoguess" type="button">Adivinar</button></div>'
     +'<div class="whorow"><input id="whoin" placeholder="Escribe tu pregunta en el chat…" autocomplete="off"><button class="sec" id="whosend" type="button">Enviar</button></div>'
@@ -1433,7 +1448,7 @@ function renderWho(m){
 }
 /* Local listo pero NO publicado en Mini Juegos hasta multijugador:
    se abre solo con ?local=quien (vista previa) o window.FXFWhoLocal.start(). */
-window.FXFWhoLocal={start:startWho,render:renderWho,photos:WHO_PHOTOS};
+window.FXFWhoLocal={start:startWho,render:renderWho,photos:WHO_PHOTOS,traits:WHO_TRAITS};
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='whoin'){e.preventDefault();const b=document.getElementById('whosend');if(b)b.click()}});
 try{const _wq=new URLSearchParams(location.search);if(_wq.get('local')==='quien'||_wq.get('quien')==='local')setTimeout(()=>startWho(),0)}catch(e){}
 
