@@ -58,10 +58,10 @@ button.c:hover{border-color:#6a6355}
 .sh{animation:sh .35s}
 @keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .st{display:flex;justify-content:space-between;align-items:center;margin:24px 0 18px}
-.pips{display:flex;gap:4px}
+.pips{display:flex;flex-wrap:wrap;gap:4px}
 .pips i{display:block;width:22px;height:22px;border-radius:50%}
 .pips i svg{display:block;width:100%;height:100%}
-.pips i.x{border:1px dashed #4a453c}
+.pips i.x{opacity:.18;filter:grayscale(1)}
 #who{font:500 18px/1.2 "DM Sans",sans-serif;margin:8px 0 12px}
 form{display:flex;gap:8px}
 #q{flex:1;min-width:0;font:inherit;font-size:16px;padding:13px 14px;border-radius:8px;border:1px solid var(--line);background:var(--sur);color:var(--ink)}
@@ -202,6 +202,7 @@ html,body{overflow-x:hidden;max-width:100%}
 .streakwarn .box{max-width:420px;width:100%;background:var(--sur);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:6px 6px 0 var(--hot)}
 
 .minilives{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}.minilives.many{gap:7px}.minilives.many .minilife{width:34px;height:34px}.minilife{width:42px;height:42px;display:inline-block}.minilife svg{width:100%;height:100%}.minilife.lost{opacity:.18;filter:grayscale(1)}
+.hangdraw{text-align:center;margin:4px auto 0}.hangdraw svg{width:min(200px,60vw);height:auto}.hangdraw line,.hangdraw circle,.hangdraw path{stroke:var(--ink);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;fill:none}.hangdraw .gallows{stroke:var(--mut)}.hangdraw small{display:block;color:var(--mut);font-weight:700;margin-top:2px}
 .hangword{font:700 clamp(24px,7vw,38px)/1.35 "DM Sans",sans-serif;letter-spacing:.08em;text-align:center;margin:18px 0;overflow-wrap:anywhere}.hangkeys{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin:14px 0}.hangkeys button{padding:11px 0;font-weight:800}.hangkeys button:disabled{opacity:.28}.hangstage{font-size:54px;text-align:center}.hangerrors{text-align:center;color:var(--hot);font-weight:800}
 </style>
 </head>
@@ -216,7 +217,7 @@ html,body{overflow-x:hidden;max-width:100%}
 <p>Toca una casilla y escribe una canción donde canten juntos el artista de la fila y el de la columna. Pueden salir más invitados.</p>
 <p>Tienes 9 intentos; cada intento, acierte o falle, gasta uno. Cada casilla llena suma su rareza (el % de gente que puso esa misma canción) y cada casilla vacía suma 100. Menos es mejor: de 0 a 900. La rareza y tu puntaje se revelan hasta el final. Una canción solo se usa una vez. Si te rindes en una casilla no gastas intento, pero cuenta como vacía.</p></details><div id="balbox" style="display:flex;align-items:center;gap:8px;border:2px solid var(--hot);border-radius:10px;padding:6px 10px;margin:8px 0;font-size:15px;font-weight:800"><span>♪</span><span id="balnum">0</span><button id="pluscode" type="button" style="margin-left:auto;background:var(--hot);color:#111;border:0;border-radius:8px;width:36px;height:36px;font-size:24px;font-weight:800">+</button></div><p class="sub" id="invbar"></p>
 <div class="g" id="grid"></div>
-<div class="st"><span class="lab">Intentos</span><div class="pips" id="pips" aria-label="Intentos restantes"></div></div>
+<div class="st"><span class="lab">Intentos · vinilos</span><div class="pips" id="pips" aria-label="Intentos restantes"></div></div>
 <div id="ask">
 <div class="lab">Casilla elegida</div>
 <div id="who"></div>
@@ -316,7 +317,7 @@ if(done(f))h+=`<${T}${R} class="c f ${!over?"r0":f.pct<10?"r1":f.pct<40?"r2":"r3
 else if(f)h+=`<${T}${R} class="c gv">Rendida${over?"<br>Ej: "+S[B.cells[i][0]].t:""}</${T}>`;
 else h+=`<button class="c${i===sel&&!over?" on":""}${i===shake?" sh":""}${i===bad?" bad":""}" ${over?`data-r="${i}"`:`data-i="${i}"`}>${over?"Ej: "+S[B.cells[i][0]].t:""}</button>`}}
 $("grid").innerHTML=h;
-$("pips").innerHTML=Array.from({length:9},(_,i)=>i<left?`<i>${VINYL}</i>`:`<i class="x"></i>`).join("");
+$("pips").innerHTML=Array.from({length:Math.max(9,left)},(_,i)=>i<left?`<i>${VINYL}</i>`:`<i class="x">${VINYL}</i>`).join("");
 $("ask").hidden=over;$("fin").hidden=over;
 $("rect").hidden=!(last&&rectLeft>0);
 $("who").textContent=sel>=0?nm(sel):"";
@@ -621,7 +622,10 @@ const MINI_TIPS=[
   'Difícil: canciones menos conocidas.',
   'En Adivina tienes 3 vinilos de vida.',
   'En Ahorcado tienes 6 vinilos de vida.',
+  'En Adivina, perder vinilos baja el premio.',
+  'Completa: 3 vinilos. Álbum: 1 vinilo.',
   'Las opciones no dicen “Remix”.',
+  'En Completa, las opciones concuerdan con la frase.',
   'Revelar aleatoria nunca pasa del 50%.',
   'Si sales de la página, pierdes la ronda.'
 ];
@@ -691,10 +695,10 @@ function showMiniGames(){
   const locked=Array.from({length:4},()=>'<button class="minicard locked" type="button" disabled aria-disabled="true"><span class="ico">🔒</span><span>Próximamente</span></button>').join('');
   const resume=miniActiveState();const resumeHtml=miniLostNoticeHTML()+(resume?'<p><button class="pri" id="miniresume" type="button">▶ Continuar tu partida</button></p>':'');
   renderMini('<p><button class="txt" id="miniback" type="button">← Menú</button></p><h1>🎮<br>Mini Juegos</h1>'+resumeHtml+'<p class="tag">Gana notas en cada ronda: <b>Fácil ♪10 · Medio ♪25 · Difícil ♪50</b>. Puedes cambiar la dificultad en cada partida para mantener tu racha. En Adivina y Completa: Fácil/Difícil eliges artista; Medio es aleatorio. Fácil usa canciones más conocidas, Difícil las menos conocidas y Medio las intercala.</p>'+miniStreakHTML()+'<div class="minigames">'
-  +'<button class="minicard" id="mini1" type="button"><span class="ico">🎤</span><span>Adivina la canción</span><small>Estrofa, título y artista</small></button>'
-  +'<button class="minicard" id="mini2" type="button"><span class="ico">✍️</span><span>Completa la letra</span><small>La palabra que falta</small></button>'
-  +'<button class="minicard" id="mini3" type="button"><span class="ico">💿</span><span>Álbum o sencillo</span><small>¿Dónde salió la canción?</small></button>'
-  +'<button class="minicard" id="mini4" type="button"><span class="ico">🎼</span><span>Ahorcado musical</span><small>Letra por letra, 6 vinilos</small></button>'
+  +'<button class="minicard" id="mini1" type="button"><span class="ico">🎤</span><span>Adivina la canción</span><small>3 vinilos · el premio baja si fallas</small></button>'
+  +'<button class="minicard" id="mini2" type="button"><span class="ico">✍️</span><span>Completa la letra</span><small>La palabra que falta · 3 vinilos</small></button>'
+  +'<button class="minicard" id="mini3" type="button"><span class="ico">💿</span><span>Álbum o sencillo</span><small>¿Dónde salió? · 1 vinilo</small></button>'
+  +'<button class="minicard" id="mini4" type="button"><span class="ico">🎼</span><span>Ahorcado musical</span><small>Ahorcado y 6 vinilos</small></button>'
   +locked+'</div>'
   +'<div class="minimulti" aria-disabled="true"><span class="ico">👥</span><span>Primer juego Multijugador Próximamente</span></div>');
 }
@@ -712,14 +716,15 @@ function miniPowerButtons(m){
 }
 
 const MINI_REWARD={facil:10,medio:25,dificil:50};
-function miniReward(diff){const n=MINI_REWARD[diff]||10;setCoins(coins()+n);return n}
+function miniPrize(m){const base=MINI_REWARD[m&&m.diff]||10;if(!m||m.game!=='adivina')return base;const lives=Math.max(0,Math.min(3,m.lives==null?3:m.lives));return Math.max(1,Math.ceil(base*lives/3))}
+function miniReward(diff,m){const n=m?miniPrize(m):(MINI_REWARD[diff]||10);setCoins(coins()+n);return n}
 function miniDiffButtons(game){return '<div class="lab">Siguiente partida: cambia dificultad si quieres</div><p><button class="sec" data-next-diff="facil" data-next-game="'+game+'" type="button">Fácil ♪10</button> <button class="sec" data-next-diff="medio" data-next-game="'+game+'" type="button">Medio ♪25</button> <button class="sec" data-next-diff="dificil" data-next-game="'+game+'" type="button">Difícil ♪50</button></p>'}
 function miniWinScreen(m,answer){
   let st=miniStreakGet();st.current+=1;const isCheckpoint=MINI_CHECKPOINTS.includes(st.current);if(isCheckpoint)st.saved=st.current;st=miniStreakSet(st);
-  const reward=miniReward(m.diff);const next=miniNextCheckpoint(st.current);
+  const reward=miniReward(m.diff,m);const baseReward=MINI_REWARD[m.diff]||10;const prizeNote=m.game==='adivina'?(reward<baseReward?' (premio ♪'+baseReward+', te quedaron '+(m.lives==null?3:m.lives)+'/3 vinilos)':' (3/3 vinilos)'):'';const next=miniNextCheckpoint(st.current);
   const title=st.current===1?'🔥 ¡Desbloqueaste una racha!':'🔥 ¡Racha de '+st.current+'!';
   const msg=isCheckpoint?'✅ Checkpoint alcanzado: tu racha de '+st.current+' quedó guardada.':'¿Quieres jugar para mantenerla'+(next?' y llegar al checkpoint '+next:'')+', o perderla y salir?';
-  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniStreakHTML()+'<div class="lab">'+title+'</div><p>¡Correcto! ✓ '+answer+'</p><p class="reward">+♪'+reward+' notas</p><p>'+msg+'</p>'+miniDiffButtons(m.game||'adivina')+'<p><button class="sec" id="'+(isCheckpoint?'minihome':'streak-lose')+'" type="button">'+(isCheckpoint?'Guardar y salir':'Perder mi racha y salir')+'</button></p>');
+  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniStreakHTML()+'<div class="lab">'+title+'</div><p>¡Correcto! ✓ '+answer+'</p><p class="reward">+♪'+reward+' notas'+prizeNote+'</p><p>'+msg+'</p>'+miniDiffButtons(m.game||'adivina')+'<p><button class="sec" id="'+(isCheckpoint?'minihome':'streak-lose')+'" type="button">'+(isCheckpoint?'Guardar y salir':'Perder mi racha y salir')+'</button></p>');
 }
 function miniLoseScreen(m,answer){
   let st=miniStreakGet();const lost=st.current;st=miniStreakSet({current:st.saved,saved:st.saved});
@@ -777,33 +782,394 @@ function miniActiveState(){try{const m=JSON.parse(localStorage.getItem('fxf-mini
 
 function miniLivesHTML(m,total){total=total||3;const lives=Math.max(0,Math.min(total,m.lives==null?total:m.lives));return '<div class="minilives'+(total>3?' many':'')+'"><span class="lab">Vidas</span>'+Array.from({length:total},(_,i)=>'<span class="minilife'+(i<lives?'':' lost')+'" data-minilife="'+i+'">'+VINYL+'</span>').join('')+'<b>'+lives+'/'+total+'</b></div><p id="minilivemsg" style="color:var(--hot);font-weight:800"></p>'}
 function miniHangNormChar(c){return c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
-function renderAhorcado(m){const guessed=m.guessed||[],wrong=m.wrong||0;const word=[...miniTitle(m.title)].map(c=>!/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/.test(c)?(c===' '?'&nbsp;&nbsp;':miniEsc(c)):(guessed.includes(miniHangNormChar(c))?miniEsc(c.toUpperCase()):'_')).join(' ');const keys=[...'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ0123456789'].map(c=>'<button class="sec" data-hang-letter="'+c+'" type="button" '+(guessed.includes(miniHangNormChar(c))?'disabled':'')+'>'+c+'</button>').join('');const artistLine=m.diff==='medio'?'<p>Artista aleatorio: <b>'+miniEsc((m.artists||[]).join(', '))+'</b></p>':'<p>Artista elegido: <b>'+miniEsc(m.chosenArtist||'')+'</b></p>';const clue=m.diff==='facil'&&m.ly?'<p>🎵 Estrofa: “'+miniEsc(m.ly)+'”</p>':'';renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">AHORCADO MUSICAL · '+String(m.diff||'medio').toUpperCase()+' · ♪'+(MINI_REWARD[m.diff]||25)+'</div>'+miniLivesHTML({lives:6-wrong},6)+'<section class="miniquestion">'+artistLine+clue+'<div class="hangword">'+word+'</div></section>'+miniPowerButtons(m)+'<div class="hangkeys">'+keys+'</div>'+miniSkipShopHTML()+miniTipsHTML());miniRestorePowerMsg(m)}
+function hangDrawHTML(wrong){wrong=Math.max(0,Math.min(6,wrong||0));const parts=['<circle cx="140" cy="70" r="22"/>','<line x1="140" y1="92" x2="140" y2="145"/>','<line x1="140" y1="105" x2="112" y2="128"/>','<line x1="140" y1="105" x2="168" y2="128"/>','<line x1="140" y1="145" x2="116" y2="182"/>','<line x1="140" y1="145" x2="164" y2="182"/>'];const face=wrong>=6?'<path d="M128 64l8 8M136 64l-8 8M144 64l8 8M152 64l-8 8"/>':'';return '<div class="hangdraw" role="img" aria-label="Ahorcado: '+wrong+' de 6 partes dibujadas"><svg viewBox="0 0 200 220" aria-hidden="true">'+'<line class="gallows" x1="20" y1="205" x2="110" y2="205"/><line class="gallows" x1="45" y1="205" x2="45" y2="20"/><line class="gallows" x1="45" y1="20" x2="140" y2="20"/><line class="gallows" x1="140" y1="20" x2="140" y2="48"/>'+parts.slice(0,wrong).join('')+face+'</svg><small>Ahorcado: '+wrong+'/6 partes</small></div>'}
+function renderAhorcado(m){const guessed=m.guessed||[],wrong=m.wrong||0;const word=[...miniTitle(m.title)].map(c=>!/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/.test(c)?(c===' '?'&nbsp;&nbsp;':miniEsc(c)):(guessed.includes(miniHangNormChar(c))?miniEsc(c.toUpperCase()):'_')).join(' ');const keys=[...'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ0123456789'].map(c=>'<button class="sec" data-hang-letter="'+c+'" type="button" '+(guessed.includes(miniHangNormChar(c))?'disabled':'')+'>'+c+'</button>').join('');const artistLine=m.diff==='medio'?'<p>Artista aleatorio: <b>'+miniEsc((m.artists||[]).join(', '))+'</b></p>':'<p>Artista elegido: <b>'+miniEsc(m.chosenArtist||'')+'</b></p>';const clue=m.diff==='facil'&&m.ly?'<p>🎵 Estrofa: “'+miniEsc(m.ly)+'”</p>':'';renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">AHORCADO MUSICAL · '+String(m.diff||'medio').toUpperCase()+' · ♪'+(MINI_REWARD[m.diff]||25)+'</div>'+miniLivesHTML({lives:6-wrong},6)+hangDrawHTML(wrong)+'<section class="miniquestion">'+artistLine+clue+'<div class="hangword">'+word+'</div></section>'+miniPowerButtons(m)+'<div class="hangkeys">'+keys+'</div>'+miniSkipShopHTML()+miniTipsHTML());miniRestorePowerMsg(m)}
 function startAhorcado(diff,artistIdx,avoidTitle){const pool=S.filter(x=>x.ly&&(artistIdx==null||x.a.includes(artistIdx)));if(!pool.length)return;const song=miniPick(pool,diff,avoidTitle);const state={game:'ahorcado',title:miniTitle(song.t),artists:song.a.map(i=>A[i]),artistIndices:song.a,chosenArtist:artistIdx==null?'':A[artistIdx],artistIdx:artistIdx==null?null:artistIdx,diff,ly:song.ly||'',alb:song.alb||'',yr:song.yr||'',guessed:[],wrong:0,lives:6,draft:'',usedPowers:[],active:true};miniSaveState(state);renderAhorcado(state)}
+/* Completa la letra: distractores que concuerdan con la frase.
+   No salen palabras al azar de cualquier letra: se puntúan por categoría
+   (sustantivo/verbo/adjetivo/adverbio/conjunción), género y número o forma
+   verbal según el contexto, campo semántico, colocaciones vistas en las
+   letras ("mi ___", "la ___", "yo ___"), longitud parecida, terminación
+   parecida (rima si el hueco cierra verso) y frecuencia en el género.
+   Así "hey mi ____" da amor/bebé/corazón/cielo, nunca "tatuajes". */
+const COMPLETA_FIELDS={
+  apelativo:['amor','bebé','baby','mami','papi','reina','cielo','vida','nena','gata','diabla','santa','bandida','morena','princesa','cariño','corazón','alma','loca','loco','bella','muñeca','tesoro','estrella'],
+  cuerpo:['cuerpo','boca','piel','pelo','cintura','cadera','cuello','espalda','mirada','sonrisa','tatuaje','labios','ojos','manos','piernas','curvas','perfume','sabor','calor','beso','abrazo','nalga','nalgas'],
+  lugar:['calle','disco','cama','cuarto','casa','playa','barrio','esquina','fiesta','party','club','pista','hotel','carro','apartamento','ciudad','arena'],
+  tiempo:['noche','mañana','madrugada','momento','tiempo','verano','invierno','amanecer','atardecer','tarde','semana','viernes','sábado','domingo'],
+  sentimiento:['amor','corazón','deseo','pasión','locura','celos','dolor','miedo','ganas','mente','alma','vida','destino','recuerdo','olvido','herida','tentación','soledad','pena','energía','culpa','tristeza','alegría','vergüenza'],
+  objeto:['billetes','dinero','cadena','reloj','botella','trago','copa','nota','teléfono','mensaje','foto','ropa','vestido','falda','camisa','pantalón','panty','blusa','chaqueta','gorra','tenis','zapatos','perfume','llave','puerta','ventana','espejo','alcohol','vino','ron','tequila','cerveza'],
+  musica:['perreo','reggaetón','canción','ritmo','baile','pista','coro','letra','dembow','flow','show','fiesta','party','disco','club'],
+  persona:['novio','novia','amiga','amigo','mujer','hombre','gente','corillo','bandido','bandida','diablo','diabla','santa','santo','vecina','vecino','modelo','cantante','puta','cabrón','cabrona'],
+  droga:['onza','krippy','kush','hierba','humo','blunt','lean','tusi','moña'],
+  naturaleza:['luna','sol','mar','cielo','estrella','flor','rosa','fuego','agua','viento','lluvia','playa','arena','nieve']
+};
+const COMPLETA_FIELD_PLURALS={
+  apelativo:['amores','bebés','reinas','vidas','nenas','gatas','diablas','santas','bandidas','morenas','princesas','muñecas','estrellas','corazones','almas'],
+  cuerpo:['labios','ojos','manos','piernas','curvas','tatuajes','besos','abrazos','miradas','sonrisas','cinturas','caderas'],
+  lugar:['calles','discos','camas','cuartos','casas','playas','barrios','esquinas','fiestas','clubes','pistas','hoteles','carros','ciudades'],
+  tiempo:['noches','mañanas','madrugadas','momentos','veranos','inviernos','tardes','semanas'],
+  sentimiento:['deseos','pasiones','locuras','celos','dolores','miedos','ganas','mentes','almas','vidas','destinos','recuerdos','olvidos','heridas','tentaciones','tristezas','alegrías'],
+  objeto:['billetes','papeles','dólares','pesos','euros','cadenas','relojes','botellas','tragos','copas','notas','mensajes','fotos','llaves','puertas','ventanas','espejos','carros','hoteles'],
+  musica:['canciones','ritmos','bailes','pistas','coros','letras','fiestas','discos'],
+  persona:['novios','novias','amigas','amigos','mujeres','hombres','corillos','bandidos','bandidas','diablos','diablas','santas','santos','vecinas','vecinos','modelos','cantantes'],
+  naturaleza:['lunas','soles','mares','cielos','estrellas','flores','rosas','fuegos','aguas','vientos','lluvias','playas','arenas'],
+  'lugar-propio':['Puerto','Santo','Costa','Punta','Isla','Ciudad','Monte','Valle','Río','Lago','Playa','Arena','Palma','Brisa']
+};
+const COMPLETA_CLUSTERS=[
+ ['ganas','deseo','deseos','pasión','pasiones','tentación','tentaciones','locura','locuras'],
+ ['dolor','dolores','pena','herida','heridas','tristeza','tristezas','soledad','olvido','olvidos','recuerdo','recuerdos'],
+ ['amor','amores','corazón','corazones','alma','almas','vida','vidas','destino','destinos','cariño'],
+ ['billetes','dólares','pesos','euros','papeles','dinero'],
+ ['noche','noches','madrugada','madrugadas','tarde','tardes','mañana','mañanas'],
+ ['playa','playas','arena','arenas','mar','mares','costa'],
+ ['disco','discos','club','clubes','fiesta','fiestas','party','pista','pistas','perreo','dembow'],
+ ['calle','calles','barrio','barrios','esquina','esquinas','ciudad','ciudades'],
+ ['cama','camas','cuarto','cuartos','casa','casas','hotel','hoteles','apartamento'],
+ ['beso','besos','abrazo','abrazos','labios','boca','cuello','piel','cuerpo'],
+ ['tatuaje','tatuajes','mirada','miradas','sonrisa','sonrisas','perfume','pelo','cintura','cadera'],
+ ['conmigo','contigo','consigo'],
+ ['nadie','alguien','ninguno','ninguna','alguno','alguna'],
+ ['todo','toda','todos','todas','nada','algo'],
+ ['otra','otro','otras','otros','misma','mismo','cada'],
+ ['ella','ellos','ellas','nosotros','ustedes'],
+ ['verde','azul','rojo','roja','negro','negra','blanco','blanca','amarillo','amarilla','morado','morada','rosado','rosada','dorado','dorada','gris','marrón','naranja'],
+ ['falda','vestido','camisa','blusa','chaqueta','gorra','ropa','panty'],
+ ['alcohol','trago','tragos','copa','copas','botella','botellas','vino','ron','tequila','cerveza']
+];
+const COMPLETA_VERBS={
+  inf:['ver','dar','ser','ir','bailar','perrear','cantar','mirar','tocar','besar','amar','olvidar','volver','salir','venir','llegar','quedar','estar','tener','hacer','decir','sentir','vivir','morir','soñar','pensar','buscar','encontrar','perder','ganar','tomar','prender','apagar','bajar','subir','mover','gozar','janguear','frontear','roncar','calentar','llamar','esperar','recordar','conocer','parecer','querer','poder','saber','dejar','seguir','empezar','terminar','acabar','entrar','caer','levantar','sentar','acercar','alejar','imaginar','preparar','soltar','pegar','devorar','probar','coronar','trabajar','dormir','despertar','llorar','reír','gritar','temblar','sudar'],
+  ger:['bailando','perreando','cantando','mirando','pensando','buscando','esperando','llegando','bajando','subiendo','gozando','tomando','fumando','bebiendo','viviendo','muriendo','soñando','llorando','gritando','temblando','sudando','llamando','recordando','olvidando','sintiendo','volviendo','saliendo','viniendo','queriendo','pudiendo','haciendo','diciendo','viendo','poniendo','dejando','siguiendo','empezando','acabando','entrando','cayendo','probando','coronando','trabajando','durmiendo'],
+  part:['enamorado','enamorada','perdido','perdida','cansado','cansada','mojado','mojada','pegado','pegada','elevado','elevada','encendido','encendida','apagado','apagada','roto','rota','muerto','muerta','vuelto','vuelta','puesto','puesta','hecho','hecha','dicho','dicha','sentado','sentada','acostado','acostada','preparado','preparada','olvidado','olvidada','recordado','recordada'],
+  'pres-yo':['quiero','tengo','estoy','siento','pienso','vuelvo','sigo','bailo','miro','busco','llego','salgo','vengo','puedo','conozco','parezco','muero','vivo','canto','tomo','prendo','dejo','llamo','espero','recuerdo','olvido','sé','voy','soy','hago','digo','veo','pongo','entro','caigo','duermo','despierto','lloro','grito','tiemblo','sudo','perreo','gozo','jangueo','fronteo','ronco','caliento','pierdo','muevo','encuentro','empiezo','cierro','despierto','sueno','brillo','quedo','paso','cambio','termino','acabo','falto','mato','duelo'],
+  'pres-tu':['quieres','tienes','estás','sientes','piensas','vuelves','sigues','bailas','miras','buscas','llegas','sales','vienes','puedes','sabes','conoces','pareces','mueres','vives','cantas','tomas','prendes','dejas','llamas','esperas','recuerdas','olvidas','vas','eres','haces','dices','ves','pones','entras','caes','duermes','despiertas','lloras','gritas','tiemblas','sudas','perreas','gozas','jangueas','fronteas','roncas','calientas','pierdes','mueves','encuentras','empiezas','cierras','despiertas','suenas','brillas','quedas','pasas','cambias','terminas','acabas','faltas','matas','dueles'],
+  'pres-el':['quiere','tiene','está','siente','piensa','vuelve','sigue','baila','mira','busca','llega','sale','viene','puede','sabe','conoce','parece','muere','vive','canta','toma','prende','deja','llama','espera','recuerda','olvida','va','es','hace','dice','ve','pone','entra','cae','duerme','despierta','llora','grita','tiembla','suda','perrea','goza','janguea','frontea','ronca','calienta','gusta','encanta','falta','mata','duele','suena','brilla','queda','pasa','cambia','empieza','termina','acaba','pierde','mueve','encuentra','cierra','despierta','suena','brilla','queda','pasa','cambia'],
+  'pres-nos':['queremos','tenemos','estamos','sentimos','pensamos','volvemos','seguimos','bailamos','miramos','buscamos','llegamos','salimos','venimos','podemos','sabemos','conocemos','parecemos','morimos','vivimos','cantamos','tomamos','prendemos','dejamos','llamamos','esperamos','recordamos','olvidamos','vamos','somos','hacemos','decimos','vemos','ponemos','entramos','caemos','dormimos','lloramos','gritamos','perreamos','gozamos','jangueamos','fronteamos','roncamos'],
+  'pres-ellos':['quieren','tienen','están','sienten','piensan','vuelven','siguen','bailan','miran','buscan','llegan','salen','vienen','pueden','saben','conocen','parecen','mueren','viven','cantan','toman','prenden','dejan','llaman','esperan','recuerdan','olvidan','van','son','hacen','dicen','ven','ponen','entran','caen','duermen','despiertan','lloran','gritan','tiemblan','sudan','perrean','gozan','janguean','frontean','roncan','calientan','gustan','encantan','faltan','pierden','mueven','encuentran','empiezan','cierran','despiertan','suenan','brillan','quedan','pasan','cambian','terminan','acaban','matan','duelen'],
+  'pret-yo':['quise','tuve','estuve','sentí','pensé','volví','seguí','bailé','miré','busqué','llegué','salí','vine','pude','supe','conocí','morí','viví','canté','tomé','dejé','llamé','esperé','recordé','olvidé','enamoré','coroné','probé','fui','hice','dije','vi','puse','entré','caí','dormí','lloré','grité','perreé','gocé','jangueé','fronteé','ronqué','calenté','quedé','pasé','cambié','empecé','terminé','acabé','soñé','desperté'],
+  'pret-tu':['quisiste','tuviste','estuviste','sentiste','pensaste','volviste','seguiste','bailaste','miraste','buscaste','llegaste','saliste','viniste','pudiste','supiste','conociste','moriste','viviste','cantaste','tomaste','dejaste','llamaste','esperaste','recordaste','olvidaste','fuiste','hiciste','dijiste','viste','pusiste','entraste','caíste','dormiste','lloraste','gritaste','perreaste','gozaste','jangueaste','fronteaste','roncaste','calentaste','quedaste','pasaste','cambiaste','empezaste','terminaste','acabaste','soñaste','despertaste'],
+  'pret-el':['quiso','tuvo','estuvo','sintió','pensó','volvió','siguió','bailó','miró','buscó','llegó','salió','vino','pudo','supo','conoció','murió','vivió','cantó','tomó','dejó','llamó','esperó','recordó','olvidó','enamoró','coronó','probó','fue','hizo','dijo','vio','puso','entró','cayó','durmió','lloró','gritó','perreó','gozó','jangueó','fronteó','roncó','calentó','quedó','pasó','cambió','empezó','terminó','acabó','soñó','despertó','faltó','cansó','dañó','gustó','encantó'],
+  'pret-ellos':['quisieron','tuvieron','estuvieron','sintieron','pensaron','volvieron','siguieron','bailaron','miraron','buscaron','llegaron','salieron','vinieron','pudieron','supieron','conocieron','murieron','vivieron','cantaron','tomaron','dejaron','llamaron','esperaron','recordaron','olvidaron','fueron','hicieron','dijeron','vieron','pusieron','entraron','cayeron','durmieron','lloraron','gritaron','perrearon','gozaron','janguearon','frontearon','roncaron','quedaron','pasaron','cambiaron','empezaron','terminaron','acabaron'],
+  fut:['volveré','estaré','tendré','querré','podré','sabré','vendré','saldré','haré','diré','amaré','bailaré','cantaré','miraré','buscaré','llegaré','esperaré','olvidaré','sentiré','pensaré','seguiré','viviré','moriré','soñaré','tomaré','dejaré','llamaré','recordaré','conoceré','pareceré','entraré','caeré','dormiré','lloraré','perrearé','gozaré','quedaré','pasaré','cambiaré','empezaré','terminaré'],
+  cond:['volvería','estaría','tendría','querría','podría','sabría','vendría','saldría','haría','diría','amaría','bailaría','cantaría','miraría','buscaría','llegaría','esperaría','olvidaría','sentiría','pensaría','seguiría','viviría','moriría','soñaría','tomaría','dejaría','llamaría','recordaría','conocería','parecería','entraría','caería','dormiría','lloraría','perrearía','gozaría','quedaría','pasaría','cambiaría'],
+  impf:['quería','tenía','estaba','sentía','pensaba','volvía','seguía','bailaba','miraba','buscaba','llegaba','salía','venía','podía','sabía','conocía','parecía','moría','vivía','cantaba','tomaba','dejaba','llamaba','esperaba','recordaba','olvidaba','era','hacía','decía','veía','ponía','entraba','caía','dormía','lloraba','gritaba','perreaba','gozaba','jangueaba','fronteaba','roncaba','quedaba','pasaba','cambiaba','empezaba','terminaba','acababa','soñaba'],
+  'subj-impf':['fuera','estuviera','tuviera','quisiera','pudiera','supiera','viniera','hiciera','dijera','viera','pusiera','saliera','volviera','sintiera','pensara','bailara','mirara','buscara','llegara','dejara','llamara','esperara','recordara','olvidara','amara','cantara','tomara','viviera','muriera','durmiera','quedara','pasara','cambiara','empezara','terminara','acabara','soñara','perreara','gozara','jangueara','fronteara','roncara'],
+  'subj-impf-nos':['fuéramos','estuviéramos','tuviéramos','quisiéramos','pudiéramos','supiéramos','viniéramos','hiciéramos','dijéramos','viéramos','pusiéramos','saliéramos','volviéramos','sintiéramos','pensáramos','bailáramos','miráramos','buscáramos','llegáramos','dejáramos','llamáramos','esperáramos','recordáramos','olvidáramos','amáramos','cantáramos','tomáramos','viviéramos','muriéramos','durmiéramos','quedáramos','pasáramos','cambiáramos','empezáramos','termináramos','acabáramos','soñáramos','perreáramos','gozáramos'],
+  'pres-nos-slang':['hacemo','volvemo','estamo','vamo','jangueamo','fronteamo','roncamo','perreamo','gozamo','prendemo','tenemo','queremo','podemo','sabemo','vivimo','salimo','venimo','seguimo','sentimo','pensamo','miramo','buscamo','llegamo','dejamo','llamamo','esperamo','recordamo','olvidamo','bailamo','cantamo','tomamo'],
+  'subj-pres-tu':['estés','quieras','tengas','puedas','sepas','vengas','salgas','hagas','digas','veas','pongas','vuelvas','sigas','sientas','pienses','bailes','mires','busques','llegues','dejes','llames','esperes','recuerdes','olvides','ames','cantes','tomes','vivas','mueras','duermas','llores','perrees','gozes','janguees','fronteés','ronques','calientes','fumes','quedes','pases','cambies','empieces','termines','acabes','sueñes'],
+  imp:['súbete','bájate','súbelo','bájalo','dime','dale','ven','mira','oye','escucha','espera','sigue','baila','perrea','baja','sube','mueve','toca','besa','llama','vuelve','quédate','acércate','suéltate','prepárate','imagínate','olvídate','levántate','siéntate','muévete','pégate','vete','vente','dame','déjame','mírame','tócame','bésame','llámame','espérame','sígueme','búscame','encuéntrame','recuérdame']
+};
+const COMPLETA_ADJ_PAIRS=[['loco','loca'],['solo','sola'],['bello','bella'],['bueno','buena'],['malo','mala'],['rico','rica'],['duro','dura'],['suelto','suelta'],['borracho','borracha'],['enamorado','enamorada'],['perdido','perdida'],['cansado','cansada'],['mojado','mojada'],['pegado','pegada'],['elevado','elevada'],['encendido','encendida'],['apagado','apagada'],['roto','rota'],['muerto','muerta'],['quieto','quieta'],['listo','lista'],['pronto','pronta'],['seguro','segura'],['claro','clara'],['oscuro','oscura'],['alto','alta'],['bajo','baja'],['nuevo','nueva'],['viejo','vieja'],['joven','joven'],['feliz','feliz'],['triste','triste'],['libre','libre'],['fuerte','fuerte'],['caliente','caliente'],['diferente','diferente'],['consciente','consciente'],['inocente','inocente'],['ausente','ausente'],['presente','presente'],['sexy','sexy'],['crazy','crazy'],['ready','ready'],['suave','suave'],['dulce','dulce'],['grande','grande'],['pequeño','pequeña'],['bonito','bonita'],['hermoso','hermosa'],['precioso','preciosa'],['peligroso','peligrosa'],['famoso','famosa'],['celoso','celosa'],['nervioso','nerviosa'],['ansioso','ansiosa'],['confuso','confusa'],['pendiente','pendiente'],['ausente','ausente'],['inocente','inocente'],['consciente','consciente'],['diferente','diferente'],['caliente','caliente'],['fuerte','fuerte'],['triste','triste'],['feliz','feliz'],['libre','libre'],['joven','joven'],['favorito','favorita'],['primero','primera'],['último','última'],['mismo','misma'],['otro','otra'],['todo','toda'],['ninguno','ninguna'],['alguno','alguna'],['cierto','cierta'],['propio','propia'],['único','única'],['medio','media'],['original','original'],['humilde','humilde'],['bellaco','bellaca'],['tímido','tímida'],['especial','especial'],['normal','normal'],['natural','natural'],['principal','principal'],['final','final'],['total','total'],['real','real'],['igual','igual'],['capaz','capaz'],['verde','verde'],['azul','azul'],['rojo','roja'],['negro','negra'],['blanco','blanca'],['amarillo','amarilla'],['morado','morada'],['rosado','rosada'],['dorado','dorada'],['gris','gris'],['marrón','marrón'],['naranja','naranja'],['infiel','infiel'],['fiel','fiel'],['leal','leal'],['desleal','desleal'],['cruel','cruel'],['completo','completa'],['entero','entera'],['junto','junta'],['separado','separada'],['casado','casada'],['soltero','soltera'],['fantástico','fantástica'],['increíble','increíble'],['espectacular','espectacular'],['legendario','legendaria'],['callaíto','callaíta']];
+const COMPLETA_LEX={
+  conj:['pero','porque','aunque','cuando','mientras','donde','como','hasta','desde','para','sobre','entre','hacia','según','pues','entonces','luego','además','también','tampoco','sino','cuanto','cuanta'],
+  adv:['atrás','adelante','adentro','afuera','ante','tanto','más','menos','muy','tan','casi','ya','no','sí','siempre','nunca','ahora','luego','después','antes','aquí','ahí','allí','bien','mal','mejor','peor','mucho','poco','también','tampoco','todavía','apenas','lejos','cerca','arriba','abajo','dentro','fuera','pronto','tarde','temprano','despacio','suave','claro','seguro','jamás','quizás','quizá','acaso','encima','debajo','delante','detrás','enfrente','alrededor'],
+  num:['uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','cien','mil','primero','segundo','tercero'],
+  interj:['eheh','ehh','ahh','ohh','yeah','wow','eyy','ajá','epa','wey','bro','adiós','hola','gracias','perdón','salud'],
+  pron:['muchas','muchos','pocas','pocos','varias','varios','ambas','ambos','cada','tanto','tanta','tantos','tantas','cuanto','cuanta','cuantos','cuantas','ella','ellos','ellas','nosotros','ustedes','conmigo','contigo','nadie','alguien','todo','toda','todos','todas','nada','algo','mismo','misma','otra','otro','otras','otros','cualquiera','ninguno','ninguna','alguno','alguna','esto','eso','esta','este','esa','ese','estas','estos','esas','esos']
+};
+const COMPLETA_ADV_GROUPS=[['siempre','nunca','jamás','todavía','ahora','luego','después','antes','pronto','tarde','temprano','apenas'],['aquí','ahí','allí','arriba','abajo','dentro','fuera','lejos','cerca','delante','detrás','enfrente','encima','debajo','alrededor'],['bien','mal','mejor','peor','despacio','suave','claro','seguro','mucho','poco']];
+const COMPLETA_GENDER={amor:'m',corazón:'m',dolor:'m',calor:'m',sabor:'m',color:'m',lugar:'m',mar:'m',sol:'m',bebé:'x',baby:'x',mami:'f',papi:'m',noche:'f',calle:'f',mente:'f',gente:'f',muerte:'f',suerte:'f',parte:'f',tarde:'f',madre:'f',padre:'m',nombre:'m',hombre:'m',viaje:'m',tatuaje:'m',mensaje:'m',coraje:'m',paisaje:'m',día:'m',problema:'m',tema:'m',sistema:'m',mano:'f',foto:'f',moto:'f',disco:'f',party:'f',cama:'f',casa:'f',boca:'f',piel:'f',alma:'f',vida:'f',luna:'f',playa:'f',fiesta:'f',pista:'f',nota:'f',cosa:'f',forma:'f',hora:'f',vez:'f',voz:'f',luz:'f',cruz:'f',flor:'f',mujer:'f',canción:'f',pasión:'f',locura:'f',cintura:'f',cadera:'f',cielo:'m',cariño:'m',tesoro:'m',reina:'f',nena:'f',gata:'f',diabla:'f',santa:'f',bandida:'f',morena:'f',princesa:'f',muñeca:'f',estrella:'f',cuerpo:'m',pelo:'m',cuello:'m',espalda:'f',mirada:'f',sonrisa:'f',perfume:'m',cuarto:'m',barrio:'m',esquina:'f',club:'m',hotel:'m',carro:'m',apartamento:'m',ciudad:'f',momento:'m',tiempo:'m',verano:'m',invierno:'m',amanecer:'m',atardecer:'m',semana:'f',deseo:'m',celos:'m',miedo:'m',ganas:'f',destino:'m',recuerdo:'m',olvido:'m',herida:'f',tentación:'f',soledad:'f',tristeza:'f',alegría:'f',billetes:'m',dinero:'m',cadena:'f',reloj:'m',botella:'f',trago:'m',copa:'f',teléfono:'m',ropa:'f',vestido:'m',llave:'f',puerta:'f',ventana:'f',espejo:'m',perreo:'m',flow:'m',show:'m',reggaetón:'m',ritmo:'m',baile:'m',coro:'m',letra:'f',dembow:'m',novio:'m',novia:'f',amiga:'f',amigo:'m',corillo:'m',bandido:'m',diablo:'m',santo:'m',vecina:'f',vecino:'m',modelo:'x',cantante:'x',fuego:'m',agua:'f',viento:'m',lluvia:'f',arena:'f',nieve:'f',labios:'m',ojos:'m',manos:'f',piernas:'f',curvas:'f'};
+const COMPLETA_SPECIAL=new Set(['krippy','kush','totito','culo','pirobo','janguear','frontear','roncar','perreo','dembow','corillo','yal','bichote','pistola','glock','droga','hierba','humo','blunt','lean','percocet','tusi','coca','cocaína']);
+let completaPoolCache=null,completaVerbFormMap=null;
+function compNorm(w){return String(w||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zñ]/g,'')}
+function compClean(w){return String(w||'').replace(/^[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ']+|[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ']+$/g,'')}
+function compNumber(w){const n=compNorm(w);if(['despues','antes','pues','mas','menos','tras','mes','tres','dios','interes','pais','crisis','lunes','martes','miercoles','jueves','viernes'].includes(n))return 'sg';return /s$/.test(n)?'pl':'sg'}
+function compGender(w,entry){
+  const low=String(w||'').toLowerCase();if(COMPLETA_GENDER[low])return COMPLETA_GENDER[low];
+  if(entry&&(entry.gm||entry.gf))return entry.gm===entry.gf?'x':(entry.gm>entry.gf?'m':'f');
+  const n=compNorm(low);
+  if(/(cion|sion|dad|tad|tud|ez|anza|encia|ancia|ura|eza)$/.test(n))return 'f';
+  if(/(aje|or|an|on|o)$/.test(n))return 'm';
+  if(/a$/.test(n))return 'f';
+  return 'x';
+}
+function compVerbForms(w){
+  const low=String(w||'').toLowerCase(),n=compNorm(low),forms=new Set();
+  if(!completaVerbFormMap){completaVerbFormMap=new Map();Object.keys(COMPLETA_VERBS).forEach(k=>COMPLETA_VERBS[k].forEach(v=>{if(!completaVerbFormMap.has(v))completaVerbFormMap.set(v,new Set());completaVerbFormMap.get(v).add(k)}))}
+  (completaVerbFormMap.get(low)||[]).forEach(k=>forms.add(k));
+  if(!forms.size&&Object.values(COMPLETA_LEX).some(list=>list.includes(low)))return forms;
+  const clitic=low.match(/^(.+(?:ar|er|ir))(me|te|se|nos|lo|la|los|las|le|les)$/);
+  if(clitic&&clitic[1].length>=3)forms.add('inf-'+clitic[2]);
+  const gerClitic=low.match(/^(.+(?:ando|iendo))(me|te|se|nos|la|lo|las|los|le|les)$/);if(gerClitic)forms.add('ger-'+gerClitic[2]);
+  if(/(ando|iendo|yendo)$/.test(n)&&!['cuando','mando','blando'].includes(n))forms.add('ger');
+  if(/(ado|ada|ados|adas|ido|ida|idos|idas)$/.test(n))forms.add('part');
+  if(/(aria|eria|iria|arias|erias|irias|arian|erian|irian)$/.test(n))forms.add('cond');
+  else if(/(are|ere|ire|aras|eras|iras|ara|era|ira|aremos|eremos|iremos|aran|eran|iran)$/.test(n)&&/[áéí]/.test(low))forms.add('fut');
+  if(/(aba|abas|abamos|aban)$/.test(n)||/(ía|ías|íamos|ían)$/.test(low))forms.add('impf');
+  if(/(aste|iste)$/.test(n))forms.add('pret-tu');
+  if(/(aron|ieron)$/.test(n))forms.add('pret-ellos');
+  if(/(ó|ió)$/.test(low))forms.add('pret-el');
+  if(/(é|í)$/.test(low)&&low.length>=4&&!forms.has('fut'))forms.add('pret-yo');
+  const isSubj=[...forms].some(f=>f.startsWith('subj-')||f.startsWith('inf-')||f.startsWith('ger-')||f==='impf'||f==='cond');
+  if(/(amos|emos|imos)$/.test(n)&&!isSubj&&!/(áramos|éramos|iéramos)$/.test(low))forms.add('pres-nos');
+  if(/(an|en)$/.test(n)&&low.length>=5&&!isSubj)forms.add('pres-ellos');
+  if(/(as|es)$/.test(n)&&low.length>=5&&!isSubj)forms.add('pres-tu');
+  if(/(ar|er|ir)$/.test(n)&&!['lugar','mujer','ayer','placer','taller','mar','amor','dolor','calor','sabor','color','corazon'].includes(n))forms.add('inf');
+  return forms;
+}
+function completaPool(){
+  if(completaPoolCache)return completaPoolCache;
+  const pool=new Map(),artistWords=new Set(A.flatMap(name=>name.toLowerCase().split(/\s+/)));
+  const ensure=(word)=>{
+    const low=String(word||'').toLowerCase(),key=low,norm=compNorm(low);
+    if(!norm)return null;
+    if(!pool.has(key))pool.set(key,{word:low,key,norm,freq:0,curated:false,cats:new Set(),forms:new Set(),fields:new Set(),prevs:new Set(),nexts:new Set(),artists:new Set(),gm:0,gf:0,proper:0});
+    return pool.get(key);
+  };
+  const add=(word,cat,form,field)=>{
+    const e=ensure(word);if(!e)return;e.curated=true;e.freq=Math.max(e.freq,4);
+    if(cat)e.cats.add(cat);if(form)e.forms.add(form);if(field)e.fields.add(field);compVerbForms(word).forEach(f=>e.forms.add(f));
+  };
+  Object.keys(COMPLETA_FIELDS).forEach(f=>COMPLETA_FIELDS[f].forEach(w=>add(w,'noun',null,f)));
+  Object.keys(COMPLETA_FIELD_PLURALS).forEach(f=>COMPLETA_FIELD_PLURALS[f].forEach(w=>add(w,'noun',null,f)));
+  Object.keys(COMPLETA_VERBS).forEach(f=>COMPLETA_VERBS[f].forEach(w=>add(w,'verb',f,null)));
+  COMPLETA_ADJ_PAIRS.forEach(p=>{add(p[0],'adj',null,null);add(p[1],'adj',null,null);add(p[0]+'s','adj',null,null);add(p[1]+'s','adj',null,null)});
+  Object.keys(COMPLETA_LEX).forEach(c=>COMPLETA_LEX[c].forEach(w=>add(w,c,null,null)));
+  COMPLETA_VERBS.inf.forEach(base=>['me','te','se','nos','la','lo','las','los','le','les'].forEach(cl=>add(base+cl,'verb','inf-'+cl,null)));
+  COMPLETA_VERBS.ger.forEach(base=>['me','te','se','nos','la','lo'].forEach(cl=>add(base+cl,'verb','ger-'+cl,null)));
+  ['again','never','always','forever','tonight','today','tomorrow','yesterday'].forEach(w=>add(w,'adv-en',null,null));
+  ['love','want','need','miss','kiss','touch','dance','feel','know','come','call','baby'].forEach(w=>add(w,'verb-en',null,null));
+  ['this','that','these','those'].forEach(w=>add(w,'pron-en',null,null));
+  ['aparentemente','solamente','únicamente','realmente','finalmente','obviamente','claramente','seguramente','probablemente','posiblemente','lentamente','suavemente','fuertemente','locamente','perdidamente','completamente','totalmente','justamente','exactamente','naturalmente','normalmente','especialmente','directamente','inmediatamente','últimamente'].forEach(w=>add(w,'adv',null,null));
+  const detM=new Set(['el','un','este','ese','otro','todo','ningun','algun']),detF=new Set(['la','una','esta','esa','otra','toda','ninguna','alguna']);
+  const detMp=new Set(['los','unos','estos','esos','otros','todos']),detFp=new Set(['las','unas','estas','esas','otras','todas']);
+  const poss=new Set(['mi','tu','su','mis','tus','sus','nuestro','nuestra','nuestros','nuestras']);
+  const prep=new Set(['a','de','en','con','por','para','sin','desde','hasta','sobre','entre','hacia','pa']);
+  const subj={'yo':'yo','tu':'tu','tú':'tu','el':'el','él':'el','ella':'el','usted':'el','nosotros':'nos','ustedes':'ellos','ellos':'ellos','ellas':'ellos'};
+  const clitic=new Set(['me','te','se','nos','le','les','lo']);
+  S.filter(x=>x.ly).forEach(song=>{
+    const toks=song.ly.split(/\s+/).map(compClean).filter(Boolean);
+    toks.forEach((tok,i)=>{
+      const low=tok.toLowerCase(),key=compNorm(low);
+      if(key.length<3||low.includes("'")||artistWords.has(low))return;
+      if(['que','los','las','una','uno','con','por','del','al','es','se','su','tu','mi','la','el','un','en','de','a','y','o','pa'].includes(key)&&!pool.has(key))return;
+      const e=ensure(low);if(!e)return;
+      e.freq++;(song.a||[]).forEach(a=>e.artists.add(a));
+      const prev=i?toks[i-1].toLowerCase():'',next=i<toks.length-1?toks[i+1].toLowerCase():'';
+      const prevN=compNorm(prev),nextN=compNorm(next);
+      if(prevN)e.prevs.add(prevN);if(nextN)e.nexts.add(nextN);
+      if(/^[A-ZÁÉÍÓÚÑ]/.test(tok)&&i>0&&toks[i-1]!=='/')e.proper++;
+      compVerbForms(low).forEach(f=>e.forms.add(f));
+      const canGain=(c)=>!e.curated||e.cats.has(c)||(c==='noun'&&e.fields.size);
+      if(detM.has(prevN)||detMp.has(prevN)){if(canGain('noun'))e.cats.add('noun');e.gm++}
+      if(detF.has(prevN)||detFp.has(prevN)){if(canGain('noun'))e.cats.add('noun');e.gf++}
+      if(poss.has(prevN)&&canGain('noun'))e.cats.add('noun');
+      if(prep.has(prevN)){if(e.forms.has('inf')||[...e.forms].some(f=>f.startsWith('inf-'))){if(canGain('verb'))e.cats.add('verb')}else if(canGain('noun'))e.cats.add('noun')}
+      if(subj[prev]||subj[prevN]){
+        if(canGain('verb'))e.cats.add('verb');
+        const p=subj[prev]||subj[prevN];
+        if(!e.curated&&![...e.forms].some(f=>f.includes('-'))){
+          const endOk=(p==='yo'&&/o$/.test(key))||(p==='tu'&&/(as|es)$/.test(key))||(p==='el'&&/(a|e)$/.test(key))||(p==='nos'&&/(amos|emos|imos)$/.test(key))||(p==='ellos'&&/(an|en)$/.test(key));
+          if(endOk)e.forms.add('pres-'+p);
+        }
+      }
+      if((clitic.has(prevN)||['no','ya','siempre','nunca','tambien','todavia'].includes(prevN))&&canGain('verb')){
+        e.cats.add('verb');
+        if(!e.curated&&![...e.forms].some(f=>f.includes('-'))){
+          if(/o$/.test(key))e.forms.add('pres-yo');else if(/(as|es)$/.test(key))e.forms.add('pres-tu');
+          else if(/(a|e)$/.test(key))e.forms.add('pres-el');else if(/(an|en)$/.test(key))e.forms.add('pres-ellos');
+        }
+      }
+      if(['muy','tan','mas','menos'].includes(prevN)&&canGain('adj'))e.cats.add('adj');
+    });
+  });
+  completaPoolCache=[...pool.values()];
+  return completaPoolCache;
+}
+function completaOptions(song,answerWord,words,pickIdx){
+  const toks=words.map((w,i)=>({raw:w,clean:compClean(w),i})).filter(x=>x.clean);
+  const pos=toks.findIndex(x=>x.i===pickIdx);
+  const prevTok=pos>0?toks[pos-1]:null,nextTok=pos>=0&&pos<toks.length-1?toks[pos+1]:null;
+  const betweenPrev=prevTok?words.slice(prevTok.i+1,pickIdx).join(''):'';
+  const prev=(prevTok&&!betweenPrev.includes('/'))?prevTok.clean.toLowerCase():'',next=nextTok?nextTok.clean.toLowerCase():'';
+  const prevN=compNorm(prev),nextN=compNorm(next);
+  const betweenNext=nextTok?words.slice(pickIdx+1,nextTok.i).join(''):'';
+  const lineEnd=!nextTok||betweenNext.includes('/');
+  const lyricKeys=new Set(toks.map(x=>compNorm(x.clean)));
+  const pool=completaPool(),byKey=new Map(pool.map(e=>[e.key,e]));
+  const ansEntry=byKey.get(answerWord.toLowerCase())||pool.find(e=>e.norm===compNorm(answerWord));
+  const ansForms=compVerbForms(answerWord);
+  let detReq={'el':['m','sg'],'un':['m','sg'],'este':['m','sg'],'ese':['m','sg'],'otro':['m','sg'],'todo':['m','sg'],'ningun':['m','sg'],'algun':['m','sg'],'la':['f','sg'],'una':['f','sg'],'esta':['f','sg'],'esa':['f','sg'],'otra':['f','sg'],'toda':['f','sg'],'ninguna':['f','sg'],'alguna':['f','sg'],'los':['m','pl'],'unos':['m','pl'],'estos':['m','pl'],'esos':['m','pl'],'otros':['m','pl'],'todos':['m','pl'],'las':['f','pl'],'unas':['f','pl'],'estas':['f','pl'],'esas':['f','pl'],'otras':['f','pl'],'todas':['f','pl'],'mi':[null,'sg'],'tu':[null,'sg'],'su':[null,'sg'],'mis':[null,'pl'],'tus':[null,'pl'],'sus':[null,'pl'],'nuestro':['m','sg'],'nuestra':['f','sg'],'nuestros':['m','pl'],'nuestras':['f','pl']}[prevN]||null;
+  let subjPerson={'yo':'yo','tú':'tu','él':'el','ella':'el','usted':'el','nosotros':'nos','ustedes':'ellos','ellos':'ellos','ellas':'ellos'}[prev]||null;
+  if(['tú','él','mí','sí','sé','dé','más','qué','cómo','dónde','cuándo','está','estás','están'].includes(prev))detReq=null;
+  if(['la','el','los','las','lo'].includes(prev)&&ansForms.size&&!(ansEntry&&ansEntry.fields.size))detReq=null;
+  if(!subjPerson&&prev==='tu'&&[...ansForms].some(f=>f.endsWith('-tu')||f==='imp')){subjPerson='tu';detReq=null}
+  if(!subjPerson&&prev==='el'&&[...ansForms].some(f=>f.endsWith('-el'))&&!(ansEntry&&ansEntry.fields.size)){subjPerson='el';detReq=null}
+  const modal=new Set(['quiero','quieres','quiere','queremos','quieren','puedo','puedes','puede','podemos','pueden','voy','vas','va','vamos','van','tengo','tienes','tiene','tenemos','tienen','hay','pa','para','debo','debes','debe','suelo','sueles','suele']);
+  const prep=new Set(['a','de','en','con','por','para','sin','desde','hasta','sobre','entre','hacia','pa']);
+  const subord=new Set(['que','cuando','si','porque','aunque','mientras','donde','como','hasta','desde']);
+  let cat=null;
+  const lexCats=Object.keys(COMPLETA_LEX).filter(c=>COMPLETA_LEX[c].includes(answerWord.toLowerCase()));
+  const ansLow=answerWord.toLowerCase();
+  const isAdjWord=COMPLETA_ADJ_PAIRS.some(p=>p.includes(ansLow)||p.map(x=>x+'s').includes(ansLow));
+  const estarSer=new Set(['estoy','estas','esta','estamos','estan','soy','eres','es','somos','son','estaba','estabas','estaban','era','eras','eran','estuve','estuviste','estuvo','fui','fuiste','fue','terminar','quedar','quedo','queda','quedas','quedan','verse','sentirse','siento','sientes','siente']);
+  if(/mente$/.test(ansLow))cat='adv';
+  else if(lexCats.includes('num'))cat='num';
+  else if(lexCats.includes('interj'))cat='interj';
+  else if(['this','that','these','those'].includes(ansLow))cat='pron-en';
+  else if(['love','want','need','miss','kiss','touch','dance','feel','know','come','call'].includes(ansLow))cat='verb-en';
+  else if(['again','never','always','forever','tonight','today','tomorrow','yesterday'].includes(ansLow))cat='adv-en';
+  else if(detReq)cat='noun';
+  else if(lexCats.includes('pron'))cat='pron';
+  else if(lexCats.includes('conj'))cat='conj';
+  else if(lexCats.includes('adv')&&!subjPerson&&!['me','te','se','nos','le','les','no','ya'].includes(prevN))cat='adv';
+  else if(ansForms.has('ger')||ansForms.has('inf')||[...ansForms].some(f=>f.startsWith('inf-')||f.startsWith('ger-')))cat='verb';
+  else if(estarSer.has(prevN)&&(isAdjWord||ansForms.has('part')||/(o|a|os|as|e|es)$/.test(compNorm(answerWord))))cat='adj';
+  else if(isAdjWord&&!modal.has(prevN))cat='adj';
+  else if(['muy','tan','mas','menos'].includes(prevN)&&(isAdjWord||lexCats.includes('adv')||ansForms.has('part')))cat=lexCats.includes('adv')?'adv':'adj';
+  else if(subjPerson||['me','te','se','nos','le','les','la','lo','las','los','no','ya'].includes(prevN))cat='verb';
+  else if(modal.has(prevN))cat=(ansEntry&&ansEntry.fields.size&&!ansForms.size)?'noun':'verb';
+  else if(prep.has(prevN))cat=(ansForms.has('inf')||[...ansForms].some(f=>f.startsWith('inf-')))?'verb':'noun';
+  else if(subord.has(prevN)&&!lexCats.length)cat='verb';
+  else if(ansEntry&&ansEntry.fields.size)cat='noun';
+  else if(lexCats.length===1)cat=lexCats[0];
+  else if(ansForms.has('ger')||ansForms.has('inf')||[...ansForms].some(f=>f.startsWith('inf-')))cat='verb';
+  else if(ansEntry&&ansEntry.cats.size===1)cat=[...ansEntry.cats][0];
+  else if(ansForms.has('part'))cat='adj';
+  else if(/(cion|sion|dad|tad|tud|ez|anza|encia|ancia|ura|eza|aje)$/.test(compNorm(answerWord)))cat='noun';
+  else if(/(oso|osa|ble|nte)$/.test(compNorm(answerWord)))cat='adj';
+  else if(ansForms.size)cat='verb';
+  else cat='noun';
+  const genderReq=detReq?detReq[0]:null,numberReq=detReq?detReq[1]:null;
+  if(cat==='verb'&&/(emo|amo|imo)$/.test(compNorm(answerWord))&&!/(emos|amos|imos)$/.test(compNorm(answerWord)))ansForms.add('pres-nos-slang');
+  if(cat==='verb'&&!ansForms.size){
+    const an=compNorm(answerWord);
+    if(subjPerson)ansForms.add('pres-'+subjPerson);
+    else if(/o$/.test(an))ansForms.add('pres-yo');
+    else if(/(as|es)$/.test(an))ansForms.add('pres-tu');
+    else if(/(an|en)$/.test(an))ansForms.add('pres-ellos');
+    else if(/(a|e)$/.test(an))ansForms.add('pres-el');
+  }
+  const ansGender=compGender(answerWord,ansEntry),ansNumber=compNumber(answerWord);
+  const ansField=ansEntry&&ansEntry.fields.size?[...ansEntry.fields][0]:null;
+  const commonSuffix=(a,b)=>{let n=0;while(n<a.length&&n<b.length&&a[a.length-1-n]===b[b.length-1-n])n++;return n};
+  const commonPrefix=(a,b)=>{let n=0;while(n<a.length&&n<b.length&&a[n]===b[n])n++;return n};
+  const ansKey=compNorm(answerWord);
+  const formOk=(e)=>{
+    if(cat!=='verb')return true;
+    const forms=e.forms;
+    if(!forms.size)return false;
+    if(ansForms.size)return [...ansForms].some(f=>forms.has(f)||(f==='pres-el'&&forms.has('imp')&&subjPerson==='tu'));
+    if(subjPerson)return [...forms].some(f=>f.endsWith('-'+subjPerson)||(f==='imp'&&subjPerson==='tu'));
+    return true;
+  };
+  const catOk=(e,relaxed)=>{
+    if(e.cats.has(cat))return true;
+    if(cat==='noun'&&(e.fields.size||(e.cats.has('adj')&&['loca','loco','bella','bello','santa','santo','bandida','bandido','morena','moreno','diabla','diablo'].includes(e.word))))return true;
+    if(cat==='adj'&&(e.forms.has('part')||e.cats.has('noun')))return relaxed;
+    if(cat==='verb')return formOk(e);
+    return relaxed&&['adv','conj','pron'].includes(cat)&&e.cats.size&&[...e.cats].some(c=>['adv','conj','pron'].includes(c));
+  };
+  const scored=(relaxed)=>pool.map(e=>{
+    const key=e.norm;
+    if(key===ansKey||lyricKeys.has(key))return null;
+    const pref=commonPrefix(key,ansKey);
+    if(pref>=5||(pref>=4&&Math.min(key.length,ansKey.length)<=6))return null;
+    if(e.proper&&!e.curated&&e.freq<=2)return null;
+    if(!catOk(e,relaxed))return null;
+    if(cat==='verb'&&!formOk(e))return null;
+    const lenDiff=Math.abs(key.length-ansKey.length);
+    if(lenDiff>(relaxed?5:3))return null;
+    if(cat==='noun'||cat==='adj'){
+      const num=compNumber(e.word),gen=compGender(e.word,e);
+      if(numberReq&&num!==numberReq)return null;
+      if(genderReq&&gen!=='x'&&gen!==genderReq)return null;
+      if(cat==='adj'&&ansGender!=='x'&&gen!=='x'&&gen!==ansGender)return null;
+      if(!relaxed&&!numberReq&&num!==ansNumber)return null;
+    }
+    if(miniAnswerOk(e.word,answerWord,false))return null;
+    if(COMPLETA_SPECIAL.has(key)&&!(ansField&&e.fields.has(ansField))&&!COMPLETA_SPECIAL.has(ansKey))return null;
+    if(/ys$/.test(key))return null;
+    const detAdj=['otro','otra','otros','otras','todo','toda','todos','todas','ninguno','ninguna','ningunos','ningunas','alguno','alguna','algunos','algunas','mismo','misma','mismos','mismas','primero','primera','primeros','primeras','último','última','últimos','últimas','cierto','cierta','propio','propia','único','única'];
+    if(cat==='adj'&&detAdj.includes(e.word)&&!detAdj.includes(answerWord.toLowerCase()))return null;
+    let score=Math.random()*12;
+    score+=Math.min(14,Math.log2(e.freq+1)*4);
+    if(e.curated)score+=16;
+    if(ansField&&e.fields.has(ansField))score+=30;
+    else if(ansField&&e.fields.size)score-=10;
+    else if(ansField&&!e.fields.size)score-=14;
+    if(prevN&&e.prevs.has(prevN))score+=30;
+    if(nextN&&e.nexts.has(nextN))score+=24;
+    if((song.a||[]).some(a=>e.artists.has(a)))score+=6;
+    score-=lenDiff*7;
+    score+=Math.min(commonSuffix(key,ansKey),4)*(lineEnd?6:3);
+    if(cat==='noun'||cat==='adj'){
+      if(compNumber(e.word)===ansNumber)score+=8;
+      const gen=compGender(e.word,e);
+      if(gen===ansGender)score+=6;else if(gen==='x')score+=3;else if(!['mi','tu','su','mis','tus','sus'].includes(prevN))score-=18;
+    }
+    if(cat==='verb'&&ansForms.size)score+=18;
+    if(e.freq<=1&&!e.curated)score-=22;
+    if(e.forms.has('pres-nos-slang')&&!ansForms.has('pres-nos-slang'))score-=30;
+    if(e.cats.has(cat))score+=14;
+    if(cat==='adj'&&ansGender==='x'&&compGender(e.word,e)==='x')score+=16;
+    if(cat==='adv'){const g=COMPLETA_ADV_GROUPS.findIndex(gr=>gr.includes(answerWord.toLowerCase()));if(g>=0)score+=COMPLETA_ADV_GROUPS[g].includes(e.word)?22:-8}
+    const cluster=COMPLETA_CLUSTERS.find(gr=>gr.includes(answerWord.toLowerCase()));if(cluster)score+=cluster.includes(e.word)?26:-6;
+    return {e,score};
+  }).filter(Boolean).sort((a,b)=>b.score-a.score);
+  let cand=scored(false);
+  if(cand.length<3)cand=scored(true);
+  const picked=[];
+  while(picked.length<3&&cand.length){
+    let best=null,bestScore=-Infinity;
+    cand.forEach(c=>{
+      if(picked.includes(c))return;
+      let s=c.score;
+      picked.forEach(p=>{
+        if(commonPrefix(c.e.key,p.e.key)>=4)s-=18;
+        if(commonSuffix(c.e.key,p.e.key)>=4)s-=12;
+      });
+      if(s>bestScore){bestScore=s;best=c}
+    });
+    if(!best)break;
+    picked.push(best);
+  }
+  if(picked.length<3){
+    const generic=cat==='verb'?['bailar','mirar','volver','salir','llegar','quedar','sentir','vivir']:cat==='adj'?['loca','loco','sola','solo','bella','bello','rica','rico','feliz','triste']:cat==='adv'?COMPLETA_LEX.adv:cat==='conj'?COMPLETA_LEX.conj:cat==='pron'?COMPLETA_LEX.pron:['noche','calle','amor','cama','fiesta','corazón','disco','playa','vida','cielo'];
+    generic.forEach(w=>{
+      if(picked.length>=3)return;
+      const e=byKey.get(w.toLowerCase());if(!e||picked.some(p=>p.e.key===e.key))return;
+      if(Math.abs(e.norm.length-ansKey.length)>5)return;
+      if(cat==='verb'&&!formOk(e))return;
+      if(lyricKeys.has(e.key)||miniAnswerOk(e.word,answerWord,false))return;
+      if((cat==='noun'||cat==='adj')&&numberReq&&compNumber(e.word)!==numberReq)return;
+      if((cat==='noun'||cat==='adj')&&genderReq&&compGender(e.word,e)!=='x'&&compGender(e.word,e)!==genderReq)return;
+      picked.push({e,score:0});
+    });
+  }
+  if(picked.length<3){
+    const fallback=[...pool].filter(e=>e.norm!==ansKey&&!lyricKeys.has(e.norm)&&!picked.some(p=>p.e.key===e.key)&&!miniAnswerOk(e.word,answerWord,false))
+      .sort((a,b)=>Math.abs(a.norm.length-ansKey.length)-Math.abs(b.norm.length-ansKey.length)||b.freq-a.freq);
+    for(const e of fallback){if(picked.length>=3)break;picked.push({e,score:0})}
+  }
+  const cap=/^[A-ZÁÉÍÓÚÑ]/.test(answerWord);
+  return picked.slice(0,3).map(p=>cap?p.e.word.charAt(0).toUpperCase()+p.e.word.slice(1):p.e.word);
+}
 function startCompleta(diff,artistIdx,avoidTitle){
   const pool=S.filter(x=>x.ly&&(artistIdx==null||x.a.includes(artistIdx)));
   const song=miniPick(pool,diff,avoidTitle);
   const words=song.ly.split(/(\s+)/);const cand=words.map((w,i)=>[w.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g,''),i]).filter(x=>x[0].length>=4);
   const pick=cand[Math.floor(Math.random()*cand.length)]||['amor',0];const answerWord=pick[0];
   const shown=words.map((w,i)=>i===pick[1]?'_____':w).join('');
-  const state={game:'completa',title:song.t,artists:song.a.map(i=>A[i]),artistIdx:artistIdx==null?null:artistIdx,diff,ly:song.ly,shown,alb:song.alb||'',yr:song.yr||'',answerWord,popTier:miniPopTier(song,pool),options:[],draft:'',usedPowers:[],active:true};
+  const state={game:'completa',title:song.t,artists:song.a.map(i=>A[i]),artistIdx:artistIdx==null?null:artistIdx,diff,ly:song.ly,shown,alb:song.alb||'',yr:song.yr||'',answerWord,popTier:miniPopTier(song,pool),options:[],draft:'',usedPowers:[],lives:3,wrongAnswers:[],active:true};
   localStorage.setItem('fxf-mini',JSON.stringify(state));
   let options='';
   if(diff!=='dificil'){
-    const others=[...new Set(S.filter(x=>x.ly).flatMap(x=>x.ly.split(/\s+/)).map(w=>w.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g,'')).filter(w=>w.length>=4&&w.toLowerCase()!==answerWord.toLowerCase()))].sort(()=>Math.random()-.5).slice(0,3);
+    const others=completaOptions(song,answerWord,words,pick[1]);
     state.options=miniShuffle([answerWord,...others]);miniSaveState(state);
     options=miniOptionsHTML(state.options,'Opciones');
   }
   const titleHtml=diff==='dificil'?'<p>Sin título de ayuda. Escribe la palabra que falta.</p>':'<p>Canción: <b>'+miniEsc(miniTitle(song.t))+'</b> — '+miniEsc(state.artists.join(', '))+'</p>';
-  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">COMPLETA LA LETRA · '+diff.toUpperCase()+' · ♪'+MINI_REWARD[diff]+'</div><section class="miniquestion">'+titleHtml+'<p>🎵 “'+miniEsc(shown)+'”</p></section>'+miniPowerButtons(state)+options+'<p><input id="miniin" placeholder="Palabra que falta" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>'+miniSkipShopHTML()+miniTipsHTML());
+  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">COMPLETA LA LETRA · '+diff.toUpperCase()+' · ♪'+MINI_REWARD[diff]+'</div>'+miniLivesHTML(state,3)+'<section class="miniquestion">'+titleHtml+'<p>🎵 “'+miniEsc(shown)+'”</p></section>'+miniPowerButtons(state)+options+'<p><input id="miniin" placeholder="Palabra que falta" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>'+miniSkipShopHTML()+miniTipsHTML());
 }
 function startAlbum(diff,artistIdx,avoidTitle){
   const pool=S.filter(x=>x.alb&&(artistIdx==null||x.a.includes(artistIdx)));
   const song=miniPick(pool,diff,avoidTitle);
   const isSingle=/^sencillo/i.test(song.alb);
-  const state={game:'album',title:song.t,artists:song.a.map(i=>A[i]),artistIdx:artistIdx==null?null:artistIdx,diff,ly:song.ly||'',alb:song.alb,yr:song.yr||'',isSingle,popTier:miniPopTier(song,pool),draft:'',usedPowers:[],active:true};
+  const state={game:'album',title:song.t,artists:song.a.map(i=>A[i]),artistIdx:artistIdx==null?null:artistIdx,diff,ly:song.ly||'',alb:song.alb,yr:song.yr||'',isSingle,popTier:miniPopTier(song,pool),draft:'',usedPowers:[],lives:1,active:true};
   localStorage.setItem('fxf-mini',JSON.stringify(state));
   const hint=diff==='facil'?'<p>Pista: salió en '+(song.yr||'año no registrado')+'.</p>':diff==='medio'?'<p>Artistas: '+miniEsc(state.artists.join(', '))+'</p>':'<p>Sin pistas. Tú decides.</p>';
-  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">ÁLBUM O SENCILLO · '+diff.toUpperCase()+' · ♪'+MINI_REWARD[diff]+'</div><section class="miniquestion"><p>¿<b>'+miniEsc(miniTitle(song.t))+'</b> de '+miniEsc(state.artists.join(', '))+' salió en álbum o fue sencillo?</p>'+hint+'</section><div class="minioptions"><button class="pri" data-album-answer="album" type="button">💿 Álbum</button><button class="pri" data-album-answer="sencillo" type="button">🎵 Sencillo</button></div>'+miniSkipShopHTML()+miniTipsHTML());
+  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">ÁLBUM O SENCILLO · '+diff.toUpperCase()+' · ♪'+MINI_REWARD[diff]+'</div>'+miniLivesHTML(state,1)+'<section class="miniquestion"><p>¿<b>'+miniEsc(miniTitle(song.t))+'</b> de '+miniEsc(state.artists.join(', '))+' salió en álbum o fue sencillo?</p>'+hint+'</section><div class="minioptions"><button class="pri" data-album-answer="album" type="button">💿 Álbum</button><button class="pri" data-album-answer="sencillo" type="button">🎵 Sencillo</button></div>'+miniSkipShopHTML()+miniTipsHTML());
 }
 /* El juego multijugador queda reservado hasta que exista multijugador: sin entrada activa en Mini Juegos. */
 function whoInitials(name){return name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()}
@@ -824,7 +1190,7 @@ function startMini(diff,artistIdx,avoidTitle){
   const song=miniPick(pool,diff,avoidTitle);
   const artists=song.a.map(i=>A[i]);
   const chosen=artistIdx==null?'':A[artistIdx];
-  const state={game:'adivina',title:song.t,artists,artistIndices:song.a,chosenArtist:chosen,artistIdx:artistIdx==null?null:artistIdx,diff,ly:song.ly||'',alb:song.alb||'',yr:song.yr||'',popTier:miniPopTier(song,pool),options:[],draft:'',usedPowers:[],lives:3,active:true};
+  const state={game:'adivina',title:song.t,artists,artistIndices:song.a,chosenArtist:chosen,artistIdx:artistIdx==null?null:artistIdx,diff,ly:song.ly||'',alb:song.alb||'',yr:song.yr||'',popTier:miniPopTier(song,pool),options:[],draft:'',usedPowers:[],lives:3,wrongAnswers:[],active:true};
   localStorage.setItem('fxf-mini',JSON.stringify(state));
   const heading=diff==='facil'?'FÁCIL · '+miniEsc(chosen):diff==='dificil'?'DIFÍCIL · '+miniEsc(chosen):'MEDIO · Artista aleatorio';
   const instruction=diff==='medio'?'Te damos el título y la estrofa. Adivina de qué artista es (vale cualquiera de los que cantan en la canción).':diff==='facil'?'Elegiste a '+miniEsc(chosen)+'. Adivina el título de su canción.':'Elegiste a '+miniEsc(chosen)+'. Adivina el título sin la ayuda de los guiones.';
@@ -838,7 +1204,7 @@ function startMini(diff,artistIdx,avoidTitle){
     const correct=artists[0];const others=miniShuffle(A.filter(name=>!artists.includes(name))).slice(0,3);
     state.options=miniShuffle([correct,...others]);miniSaveState(state);options=miniOptionsHTML(state.options,'Opciones de artista');
   }
-  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">'+heading+'</div>'+miniLivesHTML(state)+'<section class="miniquestion"><p>'+instruction+'</p><p>🎵 Estrofa: “'+miniEsc(song.ly)+'”</p>'+clue+'</section>'+miniPowerButtons(state)+options+'<p><input id="miniin" placeholder="'+placeholder+'" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>'+miniSkipShopHTML()+miniTipsHTML());
+  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">'+heading+' · Premio <span id="miniprize">♪'+miniPrize(state)+'</span></div>'+miniLivesHTML(state)+'<section class="miniquestion"><p>'+instruction+'</p><p>🎵 Estrofa: “'+miniEsc(song.ly)+'”</p>'+clue+'</section>'+miniPowerButtons(state)+options+'<p><input id="miniin" placeholder="'+placeholder+'" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>'+miniSkipShopHTML()+miniTipsHTML());
 }
 document.addEventListener('click',e=>{
 if(e.target.closest('#mininoticex')){const n=document.getElementById('mininotice');if(n)n.hidden=true;clearTimeout(miniNoticeTimer);return}
@@ -862,9 +1228,9 @@ if(nd){const diff=nd.dataset.nextDiff,game=nd.dataset.nextGame;const m=JSON.pars
  if(game==='ahorcado'&&m.artistIdx!=null){startAhorcado(diff,Number(m.artistIdx));return}
  if(game==='album'){startAlbum(diff,m.artistIdx==null?null:Number(m.artistIdx));return}
  miniArtistPicker(game,diff);return}
-if(e.target.closest('#mini2')){renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><h1>✍️<br>Completa la letra</h1>'+miniStreakHTML()+'<p><b>Fácil ♪10:</b> eliges artista, te enseñamos el nombre de la canción y opciones. Lit fácil.</p><p><b>Medio ♪25:</b> artista aleatorio, con título, escribes la palabra.</p><p><b>Difícil ♪50:</b> eliges artista y escribes sin ayuda, sin título.</p><p><button class="sec" data-game-diff="facil" data-game="completa" type="button">Fácil: elige artista</button></p><p><button class="sec" data-game-diff="medio" data-game="completa" type="button">Medio: aleatorio con título</button></p><p><button class="sec" data-game-diff="dificil" data-game="completa" type="button">Difícil: elige artista</button></p>');return}
-if(e.target.closest('#mini4')){renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><h1>🎼<br>Ahorcado musical</h1>'+miniStreakHTML()+'<p>Adivina el título letra por letra. Tienes <b>6 vinilos de vida</b>: cada letra que falles rompe uno.</p><p><b>Fácil ♪10:</b> eliges artista y te damos la estrofa.</p><p><b>Medio ♪25:</b> artista aleatorio y te decimos quién canta.</p><p><b>Difícil ♪50:</b> eliges artista, sin estrofa.</p><p><button class="sec" data-game-diff="facil" data-game="ahorcado" type="button">Fácil: elige artista</button></p><p><button class="sec" data-game-diff="medio" data-game="ahorcado" type="button">Medio: artista aleatorio</button></p><p><button class="sec" data-game-diff="dificil" data-game="ahorcado" type="button">Difícil: elige artista</button></p>');return}
-if(e.target.closest('#mini3')){renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><h1>💿<br>Álbum o sencillo</h1>'+miniStreakHTML()+'<p>Te damos una canción de un artista y decides: ¿salió en álbum o fue sencillo?</p><p><b>Fácil ♪10</b> con año · <b>Medio ♪25</b> con artistas · <b>Difícil ♪50</b> sin pistas.</p><p><button class="sec" data-game-diff="facil" data-game="album" type="button">Fácil ♪10</button></p><p><button class="sec" data-game-diff="medio" data-game="album" type="button">Medio ♪25</button></p><p><button class="sec" data-game-diff="dificil" data-game="album" type="button">Difícil ♪50</button></p>');return}
+if(e.target.closest('#mini2')){renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><h1>✍️<br>Completa la letra</h1>'+miniStreakHTML()+'<p>Tienes <b>3 vinilos de vida</b>: cada palabra que falles rompe uno.</p><p><b>Fácil ♪10:</b> eliges artista, te enseñamos el nombre de la canción y opciones. Lit fácil.</p><p><b>Medio ♪25:</b> artista aleatorio, con título, escribes la palabra.</p><p><b>Difícil ♪50:</b> eliges artista y escribes sin ayuda, sin título.</p><p><button class="sec" data-game-diff="facil" data-game="completa" type="button">Fácil: elige artista</button></p><p><button class="sec" data-game-diff="medio" data-game="completa" type="button">Medio: aleatorio con título</button></p><p><button class="sec" data-game-diff="dificil" data-game="completa" type="button">Difícil: elige artista</button></p>');return}
+if(e.target.closest('#mini4')){renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><h1>🎼<br>Ahorcado musical</h1>'+miniStreakHTML()+'<p>Adivina el título letra por letra. Tienes <b>6 vinilos de vida</b>: cada letra que falles rompe uno y dibuja una parte del ahorcado: cabeza, cuerpo, brazos y piernas.</p><p><b>Fácil ♪10:</b> eliges artista y te damos la estrofa.</p><p><b>Medio ♪25:</b> artista aleatorio y te decimos quién canta.</p><p><b>Difícil ♪50:</b> eliges artista, sin estrofa.</p><p><button class="sec" data-game-diff="facil" data-game="ahorcado" type="button">Fácil: elige artista</button></p><p><button class="sec" data-game-diff="medio" data-game="ahorcado" type="button">Medio: artista aleatorio</button></p><p><button class="sec" data-game-diff="dificil" data-game="ahorcado" type="button">Difícil: elige artista</button></p>');return}
+if(e.target.closest('#mini3')){renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><h1>💿<br>Álbum o sencillo</h1>'+miniStreakHTML()+'<p>Te damos una canción de un artista y decides: ¿salió en álbum o fue sencillo? Tienes <b>1 vinilo de vida</b>: si fallas, se rompe.</p><p><b>Fácil ♪10</b> con año · <b>Medio ♪25</b> con artistas · <b>Difícil ♪50</b> sin pistas.</p><p><button class="sec" data-game-diff="facil" data-game="album" type="button">Fácil ♪10</button></p><p><button class="sec" data-game-diff="medio" data-game="album" type="button">Medio ♪25</button></p><p><button class="sec" data-game-diff="dificil" data-game="album" type="button">Difícil ♪50</button></p>');return}
 const gd=e.target.closest('[data-game-diff]');
 if(gd){const diff=gd.dataset.gameDiff,game=gd.dataset.game;if(diff==='medio'){game==='completa'?startCompleta('medio',null):game==='ahorcado'?startAhorcado('medio',null):startAlbum('medio',null);return}if(game==='album'){startAlbum(diff,null);return}miniArtistPicker(game,diff);return}
 const pa=e.target.closest('[data-pick-artist]');
@@ -872,14 +1238,14 @@ if(pa){const i=Number(pa.dataset.pickArtist),diff=pa.dataset.pickDiff;pa.dataset
 const co=e.target.closest('[data-complete-opt]');
 if(co){document.getElementById('miniin').value=co.dataset.completeOpt;document.getElementById('minicheck').click();return}
 const aa=e.target.closest('[data-album-answer]');
-if(aa){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');m.active=false;localStorage.setItem('fxf-mini',JSON.stringify(m));const ok=(aa.dataset.albumAnswer==='sencillo')===!!m.isSingle;const ans=miniEsc(miniTitle(m.title))+' — '+miniEsc((m.artists||[]).join(', '))+': '+(m.isSingle?'sencillo':'álbum “'+miniEsc(m.alb)+'”');ok?miniWinScreen(m,ans):miniLoseScreen(m,ans);return}
+if(aa){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');if(!m.active)return;const ok=(aa.dataset.albumAnswer==='sencillo')===!!m.isSingle;const ans=miniEsc(miniTitle(m.title))+' — '+miniEsc((m.artists||[]).join(', '))+': '+(m.isSingle?'sencillo':'álbum “'+miniEsc(m.alb)+'”');m.active=false;if(ok){localStorage.setItem('fxf-mini',JSON.stringify(m));miniWinScreen(m,ans);return}m.lives=0;localStorage.setItem('fxf-mini',JSON.stringify(m));const lifeEl=document.querySelector('[data-minilife="0"]'),rect=lifeEl?lifeEl.getBoundingClientRect():null;if(lifeEl)lifeEl.classList.add('lost');const b=lifeEl&&lifeEl.parentElement.querySelector('b');if(b)b.textContent='0/1';const lm=document.getElementById('minilivemsg');if(lm)lm.textContent='Se rompió tu vinilo.';document.querySelectorAll('[data-album-answer]').forEach(x=>x.disabled=true);if(rect&&typeof breakVinyl==='function'){breakVinyl(rect);setTimeout(()=>miniLoseScreen(m,ans),2100)}else miniLoseScreen(m,ans);return}
 const wc=e.target.closest('[data-who-card]');
 if(wc){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');const i=Number(wc.dataset.whoCard);m.eliminated=m.eliminated.includes(i)?m.eliminated.filter(x=>x!==i):[...m.eliminated,i];localStorage.setItem('fxf-mini',JSON.stringify(m));renderWho(m);return}
 if(e.target.closest('#whoaskbtn')){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');const sel=document.getElementById('whoask');if(sel.value==='')return;const other=Number(sel.value);const yes=S.some(x=>x.a.includes(m.secret)&&x.a.includes(other));m.chat.push({who:'Tú',text:'¿Ha colaborado con '+A[other]+'?'},{who:'Rival',text:yes?'Sí.':'No.'});localStorage.setItem('fxf-mini',JSON.stringify(m));renderWho(m);return}
 if(e.target.closest('#whosend')){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');const v=document.getElementById('whoin').value.trim();if(!v)return;m.chat.push({who:'Tú',text:v},{who:'Rival',text:'Va, pregunta sí/no o elimina candidatos.'});localStorage.setItem('fxf-mini',JSON.stringify(m));renderWho(m);return}
 if(e.target.closest('#whoguess')){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');const v=document.getElementById('whoin').value;const ok=miniAnswerOk(v,A[m.secret],true);m.active=false;localStorage.setItem('fxf-mini',JSON.stringify(m));ok?miniWinScreen(m,'Era '+miniEsc(A[m.secret])):miniLoseScreen(m,'Era '+miniEsc(A[m.secret]));return}
 if(e.target.closest('#minibtn')){showMiniGames();return}
-if(e.target.closest('#mini1')){renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><h1>🎤<br>Adivina la canción</h1>'+miniStreakHTML()+'<p><b>Fácil:</b> eliges artista y adivinas el título.</p><p><b>Medio:</b> el artista es aleatorio, no lo eliges; te damos título y estrofa y adivinas de quién es.</p><p><b>Difícil:</b> eliges artista y adivinas el título sin guiones de ayuda.</p><p>Recompensas: Fácil ♪10 · Medio ♪25 · Difícil ♪50. Al ganar puedes cambiar dificultad para la siguiente partida y mantener tu racha.</p><p>En la partida puedes usar pista año, pista álbum o letra inicial si los tienes en tu inventario.</p><p><button class="sec" data-diff="facil" type="button">Fácil: elige artista</button></p><p><button class="sec" data-diff="medio" type="button">Medio: artista aleatorio</button></p><p><button class="sec" data-diff="dificil" type="button">Difícil: elige artista</button></p>');return}
+if(e.target.closest('#mini1')){renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><h1>🎤<br>Adivina la canción</h1>'+miniStreakHTML()+'<p><b>Fácil:</b> eliges artista y adivinas el título.</p><p><b>Medio:</b> el artista es aleatorio, no lo eliges; te damos título y estrofa y adivinas de quién es.</p><p><b>Difícil:</b> eliges artista y adivinas el título sin guiones de ayuda.</p><p>Recompensas: Fácil ♪10 · Medio ♪25 · Difícil ♪50. Tienes <b>3 vinilos de vida</b>: si pierdes uno, el premio baja en proporción; con 2 vinilos cobras 2/3 y con 1 cobras 1/3. Al ganar puedes cambiar dificultad para la siguiente partida y mantener tu racha.</p><p>En la partida puedes usar pista año, pista álbum o letra inicial si los tienes en tu inventario.</p><p><button class="sec" data-diff="facil" type="button">Fácil: elige artista</button></p><p><button class="sec" data-diff="medio" type="button">Medio: artista aleatorio</button></p><p><button class="sec" data-diff="dificil" type="button">Difícil: elige artista</button></p>');return}
 const d=e.target.closest('[data-diff]');
 if(d){
   if(d.dataset.diff==='medio'){startMini('medio',null);return}
@@ -931,18 +1297,23 @@ if(pw){
 }
 
 const hangBtn=e.target.closest('[data-hang-letter]');
-if(hangBtn){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');if(m.game!=='ahorcado'||!m.active)return;const letter=miniHangNormChar(hangBtn.dataset.hangLetter);m.guessed=m.guessed||[];if(m.guessed.includes(letter))return;m.guessed.push(letter);const chars=[...miniTitle(m.title)].filter(c=>/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/.test(c));const isWrong=!chars.some(c=>miniHangNormChar(c)===letter);let rect=null;if(isWrong){const lifeEl=document.querySelector('[data-minilife="'+(5-(m.wrong||0))+'"]');rect=lifeEl?lifeEl.getBoundingClientRect():null;m.wrong=(m.wrong||0)+1;m.lives=Math.max(0,6-m.wrong)}const won=chars.every(c=>m.guessed.includes(miniHangNormChar(c)));const ans=miniEsc(miniTitle(m.title))+' — '+miniEsc((m.artists||[]).join(', '));if(won){m.active=false;miniSaveState(m);miniWinScreen(m,ans);return}if(m.wrong>=6){m.active=false;miniSaveState(m);renderAhorcado(m);const lm=document.getElementById('minilivemsg');if(lm)lm.textContent='Se rompió tu último vinilo.';if(rect&&typeof breakVinyl==='function'){breakVinyl(rect);setTimeout(()=>miniLoseScreen(m,ans),2100)}else miniLoseScreen(m,ans);return}miniSaveState(m);renderAhorcado(m);if(isWrong){const lm=document.getElementById('minilivemsg');if(lm)lm.textContent='Esa letra no está. Se rompió un vinilo: te quedan '+m.lives+' vida'+(m.lives===1?'':'s')+'.';if(rect&&typeof breakVinyl==='function')breakVinyl(rect)}return}
+if(hangBtn){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');if(m.game!=='ahorcado'||!m.active)return;const letter=miniHangNormChar(hangBtn.dataset.hangLetter);m.guessed=m.guessed||[];if(m.guessed.includes(letter))return;m.guessed.push(letter);const chars=[...miniTitle(m.title)].filter(c=>/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/.test(c));const isWrong=!chars.some(c=>miniHangNormChar(c)===letter);let rect=null;if(isWrong){const lifeEl=document.querySelector('[data-minilife="'+(5-(m.wrong||0))+'"]');rect=lifeEl?lifeEl.getBoundingClientRect():null;m.wrong=(m.wrong||0)+1;m.lives=Math.max(0,6-m.wrong)}const won=chars.every(c=>m.guessed.includes(miniHangNormChar(c)));const ans=miniEsc(miniTitle(m.title))+' — '+miniEsc((m.artists||[]).join(', '));if(won){m.active=false;miniSaveState(m);miniWinScreen(m,ans);return}if(m.wrong>=6){m.active=false;miniSaveState(m);renderAhorcado(m);const lm=document.getElementById('minilivemsg');if(lm)lm.textContent='Se rompió tu último vinilo. El ahorcado quedó completo.';if(rect&&typeof breakVinyl==='function'){breakVinyl(rect);setTimeout(()=>miniLoseScreen(m,ans),2100)}else miniLoseScreen(m,ans);return}miniSaveState(m);renderAhorcado(m);if(isWrong){const lm=document.getElementById('minilivemsg');if(lm)lm.textContent='Esa letra no está. Se dibujó una parte del ahorcado y se rompió un vinilo: te quedan '+m.lives+' vida'+(m.lives===1?'':'s')+'.';if(rect&&typeof breakVinyl==='function')breakVinyl(rect)}return}
 if(e.target.closest('#minicheck')){
   const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');
   const v=document.getElementById('miniin').value;
+  if(!v.trim()){miniNotice('Escribe una respuesta.');return}
   const artists=m.artists||[];
   let ok,answer;
   if(m.game==='completa'){ok=miniAnswerOk(v,m.answerWord,false);answer='“'+miniEsc(m.answerWord)+'” en '+miniEsc(miniTitle(m.title))+' — '+miniEsc(artists.join(', '))}
   else{ok=m.diff==='medio'?artists.some(name=>miniAnswerOk(v,name,true)):miniAnswerOk(v,m.title,false);answer=miniEsc(miniTitle(m.title||''))+(artists.length?' — '+miniEsc(artists.join(', ')):'')}
-  if(!ok&&m.game==='adivina'){
+  if(!ok&&['adivina','completa'].includes(m.game)){
+    m.wrongAnswers=m.wrongAnswers||[];const wrongKey=String(v).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+    if(wrongKey&&m.wrongAnswers.includes(wrongKey)){miniNotice('Esa ya la probaste. No perdiste vinilo.');return}
+    if(wrongKey)m.wrongAnswers.push(wrongKey);
+    document.querySelectorAll('[data-mini-opt]').forEach(x=>{const k=String(x.dataset.miniOpt||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');if(k&&k===wrongKey){x.disabled=true;x.style.opacity='.35';x.style.textDecoration='line-through'}});
     m.lives=(m.lives==null?3:m.lives)-1;
     const lifeEl=document.querySelector('[data-minilife="'+m.lives+'"]'),rect=lifeEl?lifeEl.getBoundingClientRect():null;
-    if(m.lives>0){miniSaveState(m);if(lifeEl){lifeEl.classList.add('lost');const b=lifeEl.parentElement.querySelector('b');if(b)b.textContent=m.lives+'/3'}const lm=document.getElementById('minilivemsg');if(lm)lm.textContent='No es esa. Se rompió un vinilo: te quedan '+m.lives+' vida'+(m.lives===1?'':'s')+'.';const input=document.getElementById('miniin');if(input){input.value='';input.focus()}if(rect&&typeof breakVinyl==='function')breakVinyl(rect);return}
+    if(m.lives>0){miniSaveState(m);if(lifeEl){lifeEl.classList.add('lost');const b=lifeEl.parentElement.querySelector('b');if(b)b.textContent=m.lives+'/3'}const lm=document.getElementById('minilivemsg');if(lm)lm.textContent=(m.game==='completa'?'No es esa palabra.':'No es esa.')+' Se rompió un vinilo: te quedan '+m.lives+' vida'+(m.lives===1?'':'s')+'.'+(m.game==='adivina'?' Premio ahora ♪'+miniPrize(m)+'.':'');const pz=document.getElementById('miniprize');if(pz)pz.textContent='♪'+miniPrize(m);const input=document.getElementById('miniin');if(input){input.value='';input.focus()}if(rect&&typeof breakVinyl==='function')breakVinyl(rect);return}
     m.active=false;miniSaveState(m);if(lifeEl)lifeEl.classList.add('lost');const lm=document.getElementById('minilivemsg');if(lm)lm.textContent='Se rompió tu último vinilo.';
     if(rect&&typeof breakVinyl==='function'){breakVinyl(rect);setTimeout(()=>miniLoseScreen(m,answer),2100)}else miniLoseScreen(m,answer);
     return;
@@ -997,13 +1368,13 @@ function renderMiniState(m){
   const draft=miniEsc(m.draft||'');
   if(m.game==='album'){
     const hint=m.diff==='facil'?'<p>Pista: salió en '+(m.yr||'año no registrado')+'.</p>':m.diff==='medio'?'<p>Artistas: '+miniEsc((m.artists||[]).join(', '))+'</p>':'<p>Sin pistas. Tú decides.</p>';
-    renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">ÁLBUM O SENCILLO · '+String(m.diff||'medio').toUpperCase()+' · ♪'+(MINI_REWARD[m.diff]||25)+'</div><section class="miniquestion"><p>¿<b>'+miniEsc(miniTitle(m.title))+'</b> de '+miniEsc((m.artists||[]).join(', '))+' salió en álbum o fue sencillo?</p>'+hint+'</section><div class="minioptions"><button class="pri" data-album-answer="album" type="button">💿 Álbum</button><button class="pri" data-album-answer="sencillo" type="button">🎵 Sencillo</button></div>'+miniSkipShopHTML()+miniTipsHTML());
+    renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">ÁLBUM O SENCILLO · '+String(m.diff||'medio').toUpperCase()+' · ♪'+(MINI_REWARD[m.diff]||25)+'</div>'+miniLivesHTML(m,1)+'<section class="miniquestion"><p>¿<b>'+miniEsc(miniTitle(m.title))+'</b> de '+miniEsc((m.artists||[]).join(', '))+' salió en álbum o fue sencillo?</p>'+hint+'</section><div class="minioptions"><button class="pri" data-album-answer="album" type="button">💿 Álbum</button><button class="pri" data-album-answer="sencillo" type="button">🎵 Sencillo</button></div>'+miniSkipShopHTML()+miniTipsHTML());
     return;
   }
   if(m.game==='completa'){
     const shown=m.shown||String(m.ly||'').replace(m.answerWord||'','_____');
     const titleHtml=m.diff==='dificil'?'<p>Sin título de ayuda. Escribe la palabra que falta.</p>':'<p>Canción: <b>'+miniEsc(miniTitle(m.title))+'</b> — '+miniEsc((m.artists||[]).join(', '))+'</p>';
-    renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">COMPLETA LA LETRA · '+String(m.diff||'medio').toUpperCase()+' · ♪'+(MINI_REWARD[m.diff]||25)+'</div><section class="miniquestion">'+titleHtml+'<p>🎵 “'+miniEsc(shown)+'”</p></section>'+miniPowerButtons(m)+miniOptionsHTML(m.options||[],'Opciones')+'<p><input id="miniin" value="'+draft+'" placeholder="Palabra que falta" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>'+miniSkipShopHTML()+miniTipsHTML());
+    renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">COMPLETA LA LETRA · '+String(m.diff||'medio').toUpperCase()+' · ♪'+(MINI_REWARD[m.diff]||25)+'</div>'+miniLivesHTML(m,3)+'<section class="miniquestion">'+titleHtml+'<p>🎵 “'+miniEsc(shown)+'”</p></section>'+miniPowerButtons(m)+miniOptionsHTML(m.options||[],'Opciones')+'<p><input id="miniin" value="'+draft+'" placeholder="Palabra que falta" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>'+miniSkipShopHTML()+miniTipsHTML());
     miniRestorePowerMsg(m);
     return;
   }
@@ -1012,7 +1383,7 @@ function renderMiniState(m){
   const instruction=m.diff==='medio'?'Te damos el título y la estrofa. Adivina de qué artista es (vale cualquiera de los que cantan en la canción).':'Adivina el título de la canción.';
   const clue=m.diff==='medio'?'<p><b>'+miniEsc(miniTitle(m.title))+'</b></p>':m.diff==='facil'?'<p>'+miniEsc(miniTitle(m.title||'').toUpperCase().replace(/[A-ZÁÉÍÓÚÑ0-9]/g,'_ '))+'</p>':'';
   const placeholder=m.diff==='medio'?'Nombre del artista':'Título de la canción';
-  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">'+heading+'</div>'+miniLivesHTML(m)+'<section class="miniquestion"><p>'+instruction+'</p><p>🎵 Estrofa: “'+miniEsc(m.ly||'')+'”</p>'+clue+'</section>'+miniPowerButtons(m)+miniOptionsHTML(m.options||[],m.diff==='medio'?'Opciones de artista':'Opciones de título')+'<p><input id="miniin" value="'+draft+'" placeholder="'+placeholder+'" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>'+miniSkipShopHTML()+miniTipsHTML());
+  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">'+heading+' · Premio <span id="miniprize">♪'+miniPrize(m)+'</span></div>'+miniLivesHTML(m)+'<section class="miniquestion"><p>'+instruction+'</p><p>🎵 Estrofa: “'+miniEsc(m.ly||'')+'”</p>'+clue+'</section>'+miniPowerButtons(m)+miniOptionsHTML(m.options||[],m.diff==='medio'?'Opciones de artista':'Opciones de título')+'<p><input id="miniin" value="'+draft+'" placeholder="'+placeholder+'" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>'+miniSkipShopHTML()+miniTipsHTML());
   miniRestorePowerMsg(m);
 }
 function autosaveAll(){
