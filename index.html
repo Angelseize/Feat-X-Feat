@@ -949,7 +949,7 @@ function openInGameShop(){
   const inMini=!!(miniActiveState()&&miniScreen&&!miniScreen.hidden);
   const items=inMini?[...INGAME_ITEMS,['saltar-cancion','⏭','Saltar canción',60,'Exclusivo minijuegos: solo Adivina la canción, Completa la letra, Álbum o sencillo y Ahorcado musical']]:INGAME_ITEMS;
   openModal('<div class="lab">🛒 Tienda en partida</div>'
-    +'<p style="color:var(--hot);font-weight:800">Aquí cuesta más porque estás en la partida: los precios son 50% más altos que en la tienda del menú. Si puedes esperar, en el menú sale más barato.</p>'
+    +'<p style="color:var(--hot);font-weight:800">Cuando estás en partida usas una tienda portátil, por eso siempre estará más caro (gasolina e impuestos). Para no pagar de más, compra tus poderes en el lobby.</p>'
     +'<p>♪ <b>'+coins()+'</b> notas musicales</p><div class="shopgrid">'
     +items.map(x=>{
       const price=inGamePrice(x[3]);
