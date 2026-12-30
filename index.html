@@ -370,6 +370,12 @@ button.who-person:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
 .fxf-friendmain{min-width:0;background:var(--sur2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .fxf-friendmain .fxf-name{background:transparent;border-color:transparent;padding:0;gap:6px;font-size:clamp(12px,3.8vw,16px)}
 .fxf-friendmain .fxf-name[class*="fxf-marco-"]{padding:5px 8px;background:var(--sur)}
+.fxf-inbox-card{background:var(--sur2);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+.fxf-inbox-card .fxf-name{max-width:100%;white-space:nowrap;font-size:clamp(15px,4.5vw,19px)}
+.fxf-inbox-sub{color:var(--mut);margin-top:8px}
+.fxf-inbox-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.fxf-inbox-actions button{width:100%;min-height:48px;white-space:nowrap}
+.fxf-inbox-actions.single{grid-template-columns:1fr}
 @media(max-width:380px){.fxf-friendrow{grid-template-columns:minmax(0,1fr) 40px 40px;gap:6px}.fxf-friendrow .fxf-iconbtn{flex-basis:40px;width:40px;height:40px}.fxf-friendmain{padding:9px 10px}}
 .fxf-presence{margin-top:5px}
 .fxf-online{color:#2ee66b;font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:700;font-size:19px;letter-spacing:.02em}
@@ -3088,21 +3094,21 @@ async function renderFriendsInbox(){
   const person=(code,name)=>framedNameHTML((profiles[code]||{}).name||name||'Sin nombre',
     (profiles[code]||{}).marco||'',(profiles[code]||{}).uid||0);
   el.innerHTML=(reqs.error?'<p style="color:var(--mut)">No se pudo revisar el buzón. Revisa tu conexión y vuelve a abrirlo.</p>'
-      :inbox.length?inbox.map(r=>'<div class="fxf-friendrow" style="grid-template-columns:minmax(0,1fr) auto auto">'
-          +'<div class="fxf-friendmain">'+person(r.from,r.name)
-          +'<div class="fxf-presence"><span class="fxf-offline">te envió una solicitud</span></div></div>'
-          +'<button class="pri" data-friend-accept="'+esc(r.from)+'" data-friend-name="'+esc(r.name||'Sin nombre')+'" type="button">✅ Aceptar</button>'
-          +'<button class="sec" data-friend-reject="'+esc(r.from)+'" data-friend-name="'+esc(r.name||'Sin nombre')+'" type="button">❌ Rechazar</button></div>').join('')
+      :inbox.length?inbox.map(r=>'<div class="fxf-inbox-card">'
+          +person(r.from,r.name)
+          +'<div class="fxf-inbox-sub">te envió una solicitud</div>'
+          +'<div class="fxf-inbox-actions"><button class="pri" data-friend-accept="'+esc(r.from)+'" data-friend-name="'+esc(r.name||'Sin nombre')+'" type="button">✅ Aceptar</button>'
+          +'<button class="sec" data-friend-reject="'+esc(r.from)+'" data-friend-name="'+esc(r.name||'Sin nombre')+'" type="button">❌ Rechazar</button></div></div>').join('')
       :'<p style="color:var(--mut)">No tienes solicitudes pendientes.</p>')
     +(sent.length?'<div class="lab" style="margin-top:18px">Solicitudes enviadas</div>'
-      +sent.map(r=>'<div class="fxf-friendrow" style="grid-template-columns:minmax(0,1fr) auto">'
-          +'<div class="fxf-friendmain">'+person(r.to,r.toName)
-          +'<div class="fxf-presence">'+(r.status==='pending'
-              ?'<span class="fxf-offline">Pendiente de respuesta</span>'
-              :'<span style="color:#ff6b5e">Rechazada</span>')+'</div></div>'
+      +sent.map(r=>'<div class="fxf-inbox-card">'
+          +person(r.to,r.toName)
+          +'<div class="fxf-inbox-sub">'+(r.status==='pending'
+              ?'Pendiente de respuesta'
+              :'<span style="color:#ff6b5e">Rechazada</span>')+'</div>'
           +(r.status==='rejected'
-              ?'<button class="sec" data-friend-resend="'+esc(r.to)+'" data-friend-name="'+esc(r.toName||'Sin nombre')+'" type="button">Enviar otra vez</button>'
-              :'<span></span>')
+              ?'<div class="fxf-inbox-actions single"><button class="sec" data-friend-resend="'+esc(r.to)+'" data-friend-name="'+esc(r.toName||'Sin nombre')+'" type="button">Enviar otra vez</button></div>'
+              :'')
           +'</div>').join(''):'');
   if(!reqs.error)markFriendReqSeen(reqs);
 }
