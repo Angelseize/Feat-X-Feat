@@ -2300,6 +2300,7 @@ function renderOnline(){
     head='<p>⏳ Esperando rival en la sala <b>'+esc(cur.room)+'</b>. Pásale el código o el link:</p>'
       +'<p><input id="whoon-link" readonly value="'+esc(roomLink(cur.room))+'" style="width:100%;padding:12px;border-radius:10px;font-size:14px"></p>'
       +'<p><button class="pri" id="whoon-share" type="button">Compartir invitación</button> '
+      +'<button class="sec" id="whoon-retar-amigos" type="button">⚔️ Retar amigos</button> '
       +'<button class="sec" id="whoon-copy" type="button">Copiar link</button></p>'
       +'<p>Tu personaje: <b>'+esc(secretName)+'</b>'+(st.ready&&st.ready[role]?' · ✅ confirmado':' · falta confirmarlo')+'. Tu rival elegirá el suyo al entrar.</p>'
       +chooseHTML;
@@ -2420,20 +2421,72 @@ function friendsList(){
     }).filter(Boolean);
   }catch(e){return []}
 }
+async function fetchPresence(friends){
+  const presence={};
+  if(!friends.length)return presence;
+  try{
+    const ids=friends.map(f=>'PRES-'+f.code).join(',');
+    const rows=await sbGet('/rest/v1/matches?id=in.('+ids+')&select=id,seed');
+    rows.forEach(r=>{presence[r.id]=Number(r.seed)||0});
+  }catch(e){}
+  return presence;
+}
+const roomChallengeSent={};
+let roomChallengeBusy=false;
+async function openRoomFriends(){
+  if(!cur||cur.state.phase!=='waiting'){notice('Tu sala ya no está esperando rival.');return}
+  const room=cur.room;
+  openModal('<div class="lab">⚔️ Retar amigos</div>'
+    +'<p>Elige a un amigo y le llegará el reto para entrar a tu sala <b>'+esc(room)+'</b>.</p>'
+    +'<div id="whoon-roomfriends"><p style="color:var(--mut)">Revisando quién está en línea…</p></div>'
+    +'<p><button class="sec" id="whoon-roomfriends-close" type="button">Cerrar</button></p>');
+  const friends=friendsList().filter(f=>f.code!==myCode());
+  const presence=await fetchPresence(friends);
+  const el=document.getElementById('whoon-roomfriends');
+  if(!el||!cur||cur.room!==room)return;
+  if(!friends.length){
+    el.innerHTML='<p>Todavía no tienes amigos agregados. Agrégalos por nombre en Amigos o comparte el link de tu sala.</p>';
+    return;
+  }
+  const sent=roomChallengeSent[room]||(roomChallengeSent[room]=new Set());
+  const ordered=friends.map(f=>({...f,online:(nowS()-(presence['PRES-'+f.code]||0))<150}))
+    .sort((a,b)=>(b.online-a.online)||a.name.localeCompare(b.name));
+  el.innerHTML=ordered.map(f=>'<p>👥 <b>'+esc(f.name)+'</b> '
+    +(f.online?'<span style="color:#35d461;font-weight:800">● En línea</span>':'<span style="color:var(--mut)">○ No está jugando</span>')
+    +'<br><button class="pri" data-whoon-room-challenge="'+esc(f.code)+'" data-whoon-fname="'+esc(f.name)+'" type="button"'+(sent.has(f.code)?' disabled':'')+'>'
+    +(sent.has(f.code)?'Reto enviado ✓':'⚔️ Retar')+'</button></p>').join('');
+}
+async function challengeToRoom(code,name,btn){
+  if(roomChallengeBusy)return;
+  if(!cur||cur.state.phase!=='waiting'){
+    notice('Tu sala ya tiene rival; ya no se puede retar a alguien más.');
+    const modal=document.getElementById('modal');if(modal)modal.hidden=true;
+    return;
+  }
+  const room=cur.room;
+  const sent=roomChallengeSent[room]||(roomChallengeSent[room]=new Set());
+  if(sent.has(code))return;
+  roomChallengeBusy=true;
+  if(btn){btn.disabled=true;btn.textContent='Enviando reto…'}
+  try{
+    await sbSend('POST','/rest/v1/matches',
+      {id:'CHAL-'+code,seed:nowS(),host:JSON.stringify({from:myCode(),name:myName(),room,ts:nowS()}),guest:code,host_score:0,guest_score:0},
+      'resolution=merge-duplicates');
+    sent.add(code);
+    if(btn&&btn.isConnected){btn.disabled=true;btn.textContent='Reto enviado ✓'}
+    notice('Reto enviado a '+name+'. Le llegará el aviso para entrar a tu sala.');
+  }catch(e){
+    if(btn&&btn.isConnected){btn.disabled=false;btn.textContent='⚔️ Retar'}
+    notice('Sin conexión. El reto no salió; inténtalo de nuevo.');
+  }finally{roomChallengeBusy=false}
+}
 async function enhanceFriends(){
   const body=document.getElementById('modalbody');if(!body||document.getElementById('whoon-friends'))return;
   const friends=friendsList();
   const box=document.createElement('div');box.id='whoon-friends';
   box.innerHTML='<div class="lab" style="margin-top:16px">Tus amigos</div><p style="color:var(--mut)">Revisando quién está en línea…</p>';
   body.appendChild(box);
-  let presence={};
-  if(friends.length){
-    try{
-      const ids=friends.map(f=>'PRES-'+f.code).join(',');
-      const rows=await sbGet('/rest/v1/matches?id=in.('+ids+')&select=id,seed');
-      rows.forEach(r=>{presence[r.id]=Number(r.seed)||0});
-    }catch(e){}
-  }
+  const presence=await fetchPresence(friends);
   const el=document.getElementById('whoon-friends');if(!el)return;
   el.innerHTML='<div class="lab" style="margin-top:16px">Tus amigos</div>'
     +(friends.length?friends.map(f=>{
@@ -2532,6 +2585,10 @@ document.addEventListener('click',async e=>{
   if(t.id==='whoon-rejoin'){await joinRoom(localStorage.getItem('fxf-who-room')||'',null);return}
   if(t.id==='whoon-home'||t.id==='whoon-exit'){stopPoll();cur=null;showMiniGames();return}
   if(t.id==='mfriends'||t.id==='friendsbtn'){setTimeout(enhanceFriends,60);return}
+  if(t.id==='whoon-retar-amigos'){await openRoomFriends();return}
+  if(t.id==='whoon-roomfriends-close'){const modal=document.getElementById('modal');if(modal)modal.hidden=true;return}
+  const roomChal=t.closest&&t.closest('[data-whoon-room-challenge]');
+  if(roomChal){await challengeToRoom(roomChal.dataset.whoonRoomChallenge,roomChal.dataset.whoonFname,roomChal);return}
   const chal=t.closest&&t.closest('[data-whoon-challenge]');
   if(chal){const modal=document.getElementById('modal');if(modal)modal.hidden=true;await challengeFriend(chal.dataset.whoonChallenge,chal.dataset.whoonFname);return}
   const dm=t.closest&&t.closest('[data-whoon-dm]');
