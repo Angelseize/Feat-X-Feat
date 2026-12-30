@@ -225,12 +225,13 @@ html,body{overflow-x:hidden;max-width:100%}
 .who-head h1{font-size:clamp(52px,16vw,76px);line-height:.88;margin:4px 0 8px}
 .who-head .lab{color:var(--hot)}
 .who-vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
-.who-person{min-height:158px;border:1px solid var(--line);border-radius:16px;background:#1e1b17;padding:14px 10px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;overflow-wrap:anywhere}
+.who-person{position:relative;min-height:158px;border:1px solid var(--line);border-radius:16px;background:#1e1b17;padding:14px 10px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;overflow-wrap:anywhere}
 .who-person .ini{position:relative;overflow:hidden;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;color:#141210;font-size:22px;font-weight:900;border:2px solid rgba(255,255,255,.35)}
 .who-person .ini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top}
 .who-person .who-q{font:400 84px/.9 "Instrument Serif",Georgia,serif;color:var(--mut)}
 .who-person b{font-size:17px;line-height:1.2}
 .who-person small{color:var(--mut);font-weight:700}
+.who-ready-check{position:absolute;right:10px;bottom:10px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#35d461;color:#0c1a10;font-size:22px;font-weight:900;line-height:1;box-shadow:0 3px 12px rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.75)}
 .who-status{border:1px solid var(--line);border-radius:16px;background:var(--sur);padding:12px 14px;margin:12px 0}
 .who-status p{margin:7px 0}
 .who-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
@@ -914,7 +915,7 @@ function showMiniEntry(game){
 function showWhoEntry(){
   if(window.FXFWhoOnline){window.FXFWhoOnline.entry();return}
   renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'
-    +'<h1>🕵️<br>Adivina quién</h1>'+miniStreakHTML()
+    +'<h1>🕵️<br>Adivina quién</h1>'+onlineStreakHTML()
     +'<section class="minihow"><div class="lab">Cómo se juega</div>'
     +'<p>Hay un artista secreto entre 30. Pregunta sí o no por su apariencia o su música, elimina candidatos en el tablero y adivina cuando estés seguro.</p>'
     +'<div class="minichips"><span>30 artistas</span><span>Chat sí/no</span><span>Online 1 vs 1</span><span>Ganador ♪50</span></div></section>'
@@ -1538,6 +1539,7 @@ function whoPersonHTML(label,name,idx,sub,opts){
   const inner='<div class="lab">'+miniEsc(label)+'</div>'
     +(has?whoAvatarHTML(WHO_ARTISTS[idx],idx):'<div class="who-q" aria-hidden="true">?</div>')
     +'<b>'+miniEsc(name)+'</b>'+(sub?'<small>'+miniEsc(sub)+'</small>':'')
+    +(opts.ready?'<span class="who-ready-check" role="img" aria-label="Ya eligió personaje" title="Ya eligió personaje">✓</span>':'')
     +(opts.toggle?'<small class="who-board-hint">'+(opts.open?'Toca para ocultar tu tablero':'Toca la foto del rival para ver tu tablero')+'</small>':'');
   if(opts.toggle){
     const attr=opts.toggle==='online'?'data-whoon-board-toggle':'data-who-board-toggle';
@@ -2146,7 +2148,7 @@ function actChoose(st,role,i,vinyl){
   st.ready[role]=true;
   if(first)pushChat(st,'sys','Sistema','✅ '+st[role].name+' listo.');
   if(st.phase==='choosing'&&st.guest&&st.ready.host&&st.ready.guest){
-    st.phase='playing';st.winner=null;
+    st.phase='playing';st.winner=null;st.chat=[];
     startTurn(st,st.turn||'host',3); /* margen para la intro VS de 2.2s */
     pushChat(st,'sys','Sistema','▶ Empieza '+st[st.turn].name+'.');
   }
@@ -2225,9 +2227,14 @@ function actGuess(st,role,i){
   return null;
 }
 function actSurrender(st,role){
-  if(st.phase!=='playing')return 'La partida no está en juego.';
-  st.winner=oppOf(role);st.phase='done';st.pending=null;st.deadline=null;st.deadlineKind=null;
-  pushChat(st,'sys','Sistema','🏳️ '+st[role].name+' se rindió. 🏆 '+st[st.winner].name+'.');
+  if(st.phase==='done')return 'La partida ya terminó.';
+  if(st.phase==='waiting'||!st.guest){
+    st.winner=null;st.abandonedBy=role;st.phase='done';st.pending=null;st.deadline=null;st.deadlineKind=null;
+    pushChat(st,'sys','Sistema','🏳️ '+st[role].name+' abandonó la sala.');
+    return null;
+  }
+  st.winner=oppOf(role);st.abandonedBy=role;st.phase='done';st.pending=null;st.deadline=null;st.deadlineKind=null;
+  pushChat(st,'sys','Sistema','🏳️ '+st[role].name+' abandonó. 🏆 '+st[st.winner].name+'.');
   return null;
 }
 function actRematch(st,role){
@@ -2236,7 +2243,7 @@ function actRematch(st,role){
   st.round=(st.round||1)+1;st.phase='choosing';st.winner=null;st.pending=null;st.turn=loser;
   st.deadline=null;st.deadlineKind=null;st.ready={host:false,guest:false};
   ['host','guest'].forEach(r=>{st[r].secret=null;st[r].elim=[];st[r].q=0});
-  pushChat(st,'sys','Sistema','↻ Ronda '+st.round+' · Empieza '+st[loser].name+'.');
+  st.chat=[];pushChat(st,'sys','Sistema','↻ Ronda '+st.round+' · Empieza '+st[loser].name+'.');
   return null;
 }
 /* --- red --- */
@@ -2366,21 +2373,58 @@ function roomLink(room){
   const base=(location.protocol==='http:'||location.protocol==='https:')?(location.origin+location.pathname):'https://angelseize.github.io/Feat-X-Feat/';
   return base+'?quien='+encodeURIComponent(room);
 }
+function onlineStreakGet(){try{const x=JSON.parse(localStorage.getItem('fxf-who-online-streak')||'{}');return{current:Math.max(0,Number(x.current)||0),saved:Math.max(0,Number(x.saved)||0)}}catch(e){return{current:0,saved:0}}}
+function onlineStreakSet(x){localStorage.setItem('fxf-who-online-streak',JSON.stringify({current:Math.max(0,x.current||0),saved:Math.max(0,x.saved||0)}));return onlineStreakGet()}
+function onlineStreakHTML(){
+  const st=onlineStreakGet(),next=miniNextCheckpoint(st.current);
+  const detail=st.current>st.saved
+    ?'Sin guardar todavía. '+(next?'Llega a '+next+' para guardar tu racha.':'')
+    :st.saved?'Racha guardada en '+st.saved+'. Sigue para hacerla crecer.':'Gana una ronda para prender tu racha.';
+  return '<div class="streakwrap" aria-label="Racha de '+st.current+' ganadas"><div class="flame'+(st.current?'':' off')+'" style="--flame:'+miniFlameColor(st.current)+'"><b>'+st.current+'</b></div><div class="streaktxt">'+(st.current?'🔥 Racha de '+st.current+' ganada'+(st.current===1?'':'s'):'Tu fueguito está apagado')+'<small>'+esc(detail)+'</small></div></div>';
+}
 function awardIfWon(st,role){
-  if(st.phase!=='done')return '';
+  if(st.phase!=='done'||!st.winner)return '';
   if(st.winner!==role){
     const lk='fxf-who-lost-'+cur.room+'-'+(st.round||1);
-    if(!localStorage.getItem(lk)){localStorage.setItem(lk,'1');const s0=miniStreakGet();miniStreakSet({current:s0.saved,saved:s0.saved})}
+    if(!localStorage.getItem(lk)){localStorage.setItem(lk,'1');const s0=onlineStreakGet();onlineStreakSet({current:s0.saved,saved:s0.saved})}
     return '';
   }
   const key='fxf-who-award-'+cur.room+'-'+(st.round||1);
   if(localStorage.getItem(key))return '<p class="reward">🏆 ¡Ganaste! ♪50 ya cobrados.</p>';
   localStorage.setItem(key,'1');
   setCoins(coins()+50);
-  const s=miniStreakGet();const current=s.current+1;
+  const s=onlineStreakGet();const current=s.current+1;
   const saved=[...MINI_CHECKPOINTS].filter(c=>c<=current).pop()||s.saved;
-  miniStreakSet({current,saved:Math.max(s.saved,saved)});
+  onlineStreakSet({current,saved:Math.max(s.saved,saved)});
   return '<p class="reward">🏆 ¡Ganaste! +♪50 · Saldo ♪'+coins()+' · Racha '+current+'</p>';
+}
+let abandonConfirmOpen=false;
+function abandonConfirmHTML(){
+  const waiting=cur&&cur.state.phase==='waiting';
+  return '<div class="lab">🏳️ Abandonar partida</div>'
+    +'<p>'+(waiting?'¿Seguro que quieres abandonar la sala?':'¿Seguro que quieres abandonar y perder?')+'</p>'
+    +'<p><button class="pri" id="whoon-abandon-confirm" type="button">Sí, abandonar</button> '
+    +'<button class="sec" id="whoon-abandon-cancel" type="button">Seguir jugando</button></p>';
+}
+function openAbandonConfirm(){
+  if(!cur)return;
+  if(cur.state.phase==='done'){stopPoll();cur=null;showMiniGames();return}
+  abandonConfirmOpen=true;openModal(abandonConfirmHTML());
+}
+async function confirmAbandon(){
+  if(!cur)return;
+  const room=cur.room,role=cur.role;
+  const btn=document.getElementById('whoon-abandon-confirm');
+  if(btn){btn.disabled=true;btn.textContent='Guardando…'}
+  await act((st,r)=>actSurrender(st,r));
+  if(cur&&cur.room===room&&cur.state.phase==='done'){
+    awardIfWon(cur.state,role); /* guarda el resultado antes de salir */
+    abandonConfirmOpen=false;
+    const modal=document.getElementById('modal');if(modal)modal.hidden=true;
+    stopPoll();cur=null;showMiniGames();notice('Partida abandonada.');
+    return;
+  }
+  if(cur&&cur.room===room){abandonConfirmOpen=true;openModal(abandonConfirmHTML())}
 }
 function renderOnline(){
   if(!cur)return;
@@ -2421,12 +2465,11 @@ function renderOnline(){
     head='<div class="who-chips"><span class="who-chip '+(myReady?'ready':'wait')+'">'+(myReady?'✅':'⏳')+' Tú</span>'
       +'<span class="who-chip '+(oppReady?'ready':'wait')+'">'+(oppReady?'✅':'⏳')+' '+(opp?esc(opp.name):'Rival')+'</span>'
       +'<span class="who-chip">▶ Empieza '+esc(st[st.turn].name)+'</span></div>'
-      +chooseHTML
-      +'<div class="who-actions"><button class="sec" id="whoon-exit" type="button">Salir</button></div>';
+      +chooseHTML;
   }else if(st.phase==='done'){
     head=awardIfWon(st,role)
-      +(st.winner===role?'':'<p class="reward">Perdiste esta ronda. Era '+esc(WHO_ARTISTS[opp?opp.secret:0])+'.</p>')
-      +'<p><button class="pri" id="whoon-rematch" type="button">↻ Revancha</button> '
+      +(!st.winner?'<p class="reward">Sala abandonada.</p>':st.winner===role?'':'<p class="reward">Perdiste esta ronda. Era '+esc(WHO_ARTISTS[opp&&validSecret(opp.secret)?opp.secret:0])+'.</p>')
+      +'<p>'+(st.winner&&opp?'<button class="pri" id="whoon-rematch" type="button">↻ Revancha</button> ':'')
       +'<button class="sec" id="whoon-exit" type="button">Salir</button></p>';
   }else{
     const secs=st.deadline?Math.min(TURN_SECONDS,Math.max(0,st.deadline-nowS())):TURN_SECONDS;
@@ -2441,12 +2484,13 @@ function renderOnline(){
   }
   const rivalIdx=st.phase==='done'&&opp&&validSecret(opp.secret)?opp.secret:null;
   const rivalName=rivalIdx==null?'? Rival':WHO_ARTISTS[rivalIdx];
-  renderMini('<p><button class="txt" id="whoon-home" type="button">← Mini Juegos</button></p>'
+  renderMini('<p><button class="txt" id="'+(st.phase==='done'?'whoon-home':'whoon-abandon')+'" type="button">← '+(st.phase==='done'?'Mini Juegos':'Abandonar partida')+'</button></p>'
     +whoTitleHTML('Online 1 vs 1 · ♪50 · Sala '+cur.room)
     +'<div class="who-vs">'
       +whoPersonHTML('Tu personaje',validSecret(me.secret)?secretName:'Sin elegir',validSecret(me.secret)?me.secret:null,'(Tú) '+me.name)
       +whoPersonHTML(st.phase==='done'?'Personaje rival':'Personaje secreto',rivalName,rivalIdx,'(Rival) '+(opp?opp.name:'esperando rival'),
-        (st.phase==='playing'||st.phase==='done')?{toggle:'online',open:whoOnBoardOpen}:null)
+        {...((st.phase==='playing'||st.phase==='done')?{toggle:'online',open:whoOnBoardOpen}:{}),
+         ready:!!(opp&&st.ready&&st.ready[oppOf(role)]&&st.phase!=='done')})
     +'</div>'
     +'<section class="who-status" aria-label="Estado de la partida">'+head+'</section>'
     +'<section class="who-chatpanel" aria-label="Chat de la partida"><div class="who-chathead"><span class="lab">Chat</span><span>'+(st.phase==='playing'?(myTurn?'Tu turno':'Turno de '+(opp?opp.name:'tu rival')):'Partida')+'</span></div>'
@@ -2474,12 +2518,15 @@ function renderOnline(){
       +(st.phase==='playing'
         ?'<div class="whorow"><select id="whoon-guesssel" aria-label="Adivinar artista" '+(canGuess?'':'disabled')+'>'+guessOpts+'</select>'
           +'<button class="pri" id="whoon-guess" type="button" '+(canGuess?'':'disabled')+'>Adivinar</button></div>'
-          +'<p><button class="sec" id="whoon-surrender" type="button">🏳️ Rendirme</button> '
-          +'<button class="sec" id="whoon-exit" type="button">Salir</button></p>'
+          +'<p><button class="sec" id="whoon-surrender" type="button">🏳️ Rendirme</button></p>'
         :'')
     +'</section>'
-    +miniStreakHTML()+whoCreditsHTML());
+    +onlineStreakHTML()+whoCreditsHTML());
   const cb=document.getElementById('whoonchat');if(cb)cb.scrollTop=cb.scrollHeight;
+  if(abandonConfirmOpen){
+    if(st.phase==='done')abandonConfirmOpen=false;
+    else openModal(abandonConfirmHTML());
+  }
   window.scrollTo(0,scrollY);
   if(st.phase==='playing'&&opp&&typeof showWhoVsIntro==='function')showWhoVsIntro(me.name,opp.name,'online-'+cur.room+'-'+(st.round||1),me.vinyl||whoMyVinyl(),opp.vinyl);
 }
@@ -2704,7 +2751,10 @@ document.addEventListener('click',async e=>{
     await joinRoom(code,null);return;
   }
   if(t.id==='whoon-rejoin'){await joinRoom(localStorage.getItem('fxf-who-room')||'',null);return}
-  if(t.id==='whoon-home'||t.id==='whoon-exit'){stopPoll();cur=null;showMiniGames();return}
+  if(t.id==='whoon-abandon'){openAbandonConfirm();return}
+  if(t.id==='whoon-abandon-cancel'){abandonConfirmOpen=false;const modal=document.getElementById('modal');if(modal)modal.hidden=true;return}
+  if(t.id==='whoon-abandon-confirm'){await confirmAbandon();return}
+  if(t.id==='whoon-home'||t.id==='whoon-exit'){abandonConfirmOpen=false;stopPoll();cur=null;showMiniGames();return}
   if(t.id==='mfriends'||t.id==='friendsbtn'){setTimeout(enhanceFriends,60);return}
   if(t.id==='whoon-retar-amigos'){await openRoomFriends();return}
   if(t.id==='whoon-roomfriends-close'){const modal=document.getElementById('modal');if(modal)modal.hidden=true;return}
@@ -2751,7 +2801,7 @@ document.addEventListener('click',async e=>{
     if(!sel||sel.value===''){notice('Elige un artista para adivinar.');return}
     await act((st,role)=>actGuess(st,role,Number(sel.value)));return;
   }
-  if(t.id==='whoon-surrender'){await act((st,role)=>actSurrender(st,role));return}
+  if(t.id==='whoon-surrender'){openAbandonConfirm();return}
   if(t.id==='whoon-rematch'){await act((st,role)=>actRematch(st,role));return}
   if(t.id==='whoon-random2'){const s2=document.getElementById('whoon-secret2');if(s2)s2.value=String(randSecret());return}
   if(t.id==='whoon-choose'){
@@ -2777,7 +2827,7 @@ document.addEventListener('keydown',e=>{
 /* Entrada actualizada: online primero, local sigue. */
 window.showWhoEntry=showWhoEntryOnline;
 window.FXFWhoOnline={create:createRoom,join:joinRoom,entry:showWhoEntryOnline,challenge:challengeFriend,dm:openDM,
-  _test:{newState,actJoin,actChoose,actAskPreset,actAskFree,actAnswer,actElim,actTimeout,actGuess,actSurrender,actRematch,TURN_SECONDS,ANSWER_SECONDS,DECIDE_SECONDS}};
+  _test:{newState,actJoin,actChoose,actAskPreset,actAskFree,actAnswer,actElim,actTimeout,actGuess,actSurrender,actRematch,onlineStreakGet,onlineStreakSet,TURN_SECONDS,ANSWER_SECONDS,DECIDE_SECONDS}};
 heartbeat();setInterval(heartbeat,45000);
 setTimeout(checkChallenge,3500);setInterval(checkChallenge,25000);
 try{
