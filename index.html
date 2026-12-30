@@ -345,6 +345,36 @@ button.who-person:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
  .minilives .lab{margin-right:2px}
  #modalbody p,#menubox p,#statsbox p,#rankbox p{margin:10px 0}
  .powercard .pname,.minicard span{overflow-wrap:anywhere}
+
+/* Amigos: boceto limpio, marcos e ID */
+.fxf-friends-top{display:grid;grid-template-columns:56px 1fr;gap:10px;margin:14px 0}
+.fxf-friends-top button{min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--sur2);color:var(--ink);font-weight:800;font-size:17px;position:relative}
+.fxf-friends-top .add{font-size:22px}
+.fxf-badge{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;margin-left:8px;border-radius:999px;background:#ff5a36;color:#111;font-size:13px;vertical-align:2px}
+.fxf-profile{display:flex;align-items:center;gap:10px;margin:14px 0 18px}
+.fxf-profile .who{flex:1;min-width:0}
+.fxf-profile .idlab{color:var(--mut);font-size:13px;margin-bottom:6px}
+.fxf-profile .idlab b{color:var(--ink);font-size:16px}
+.fxf-iconbtn{flex:0 0 46px;width:46px;height:46px;border-radius:13px;border:1px solid var(--line);background:var(--sur2);color:var(--ink);font-size:20px;display:inline-flex;align-items:center;justify-content:center}
+.fxf-iconbtn.danger{color:#ff6b5e;border-color:rgba(255,107,94,.65)}
+.fxf-name{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:6px 11px;border:2px solid var(--line);border-radius:13px;background:var(--sur2);font-weight:800;overflow-wrap:anywhere;line-height:1.2}
+.fxf-name .fxf-uid{color:var(--mut);font-size:12px;font-weight:700;white-space:nowrap}
+.fxf-name.fxf-marco-bronce{border-color:#cd7f32;box-shadow:0 0 0 1px rgba(205,127,50,.35),0 3px 10px rgba(205,127,50,.22)}
+.fxf-name.fxf-marco-plata{border-color:#d7dde8;box-shadow:0 0 0 1px rgba(215,221,232,.3),0 3px 12px rgba(215,221,232,.2)}
+.fxf-name.fxf-marco-oro{border-color:#ffd23f;box-shadow:0 0 0 1px rgba(255,210,63,.4),0 3px 14px rgba(255,210,63,.3)}
+.fxf-name.fxf-marco-diamante{border-color:#7dd7ff;background:linear-gradient(135deg,rgba(125,215,255,.18),rgba(190,120,255,.18));box-shadow:0 0 0 1px rgba(125,215,255,.45),0 3px 16px rgba(125,215,255,.35)}
+.fxf-name.fxf-marco-neon{border-color:#ff4fd8;box-shadow:0 0 10px rgba(255,79,216,.75),inset 0 0 8px rgba(57,255,216,.35)}
+.fxf-friendrow{display:grid;grid-template-columns:minmax(0,1fr) 46px 46px 46px;gap:8px;align-items:center;margin:10px 0}
+.fxf-friendmain{min-width:0;background:var(--sur2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.fxf-friendmain .fxf-name{background:transparent;border-color:transparent;padding:0}
+.fxf-friendmain .fxf-name[class*="fxf-marco-"]{padding:5px 9px;background:var(--sur)}
+.fxf-presence{margin-top:5px}
+.fxf-online{color:#2ee66b;font-family:"Instrument Serif",Georgia,serif;font-style:italic;font-weight:700;font-size:19px;letter-spacing:.02em}
+.fxf-offline{color:var(--mut);font-size:13px}
+.fxf-invite{width:100%;min-height:56px;margin-top:18px;border-radius:14px;border:0;background:var(--ink);color:#0C0B0A;font-weight:900;font-size:17px;box-shadow:3px 3px 0 var(--hot)}
+.fxf-marco-picks{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.fxf-marco-picks button{border:1px solid var(--line);background:var(--sur2);color:var(--ink);border-radius:999px;padding:9px 13px;font-weight:700}
+.fxf-marco-picks button.on{border-color:var(--hot);color:var(--hot)}
 </style>
 </head>
 <body>
@@ -569,7 +599,7 @@ function markBoardPower(key){boardPowers=[...new Set([...(boardPowers||[]),key])
 function invBar(){const inv=invGet(),active=boardActivePowers();document.querySelectorAll('[data-power-count]').forEach(el=>{const k=el.dataset.powerCount;el.textContent='x'+(inv[k]||0)+(active.includes(k)?' · En uso':'')});document.querySelectorAll('[data-power-card]').forEach(el=>el.classList.toggle('active',active.includes(el.dataset.powerCard)));const bar=$("boardactive");if(bar)bar.innerHTML='<div class="patitle">⚡ Poderes en uso ('+active.length+')</div>'+(active.length?'<div class="pachips">'+active.map(k=>'<span class="pachip">'+BOARD_POWERS[k][0]+' '+BOARD_POWERS[k][1]+'</span>').join('')+'</div>':'<div class="panone">Ninguno todavía. Puedes usar todos los poderes que quieras, juntos.</div>')}
 const _render=render;render=function(){_render();invBar()};
 
-document.addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if(tb){$("mshop").onclick(tb.dataset.tab);return}const um=e.target.closest('[data-use-marco]');if(um){localStorage.setItem('fxf-marco',um.dataset.useMarco);$('mshop').onclick('marcos');return}const ut=e.target.closest('[data-use-theme]');if(ut){localStorage.setItem('fxf-theme',ut.dataset.useTheme);applyCos();$("mshop").onclick('colores');return}const bk=e.target.closest('[data-info-back]');if(bk){const r=bk.dataset.infoBack;if(r==='close')$("modal").hidden=true;else if(r==='ingame'&&typeof openInGameShop==='function')openInGameShop();else $("mshop").onclick(localStorage.getItem('fxf-shoptab')||'poderes');return}const inf=e.target.closest('[data-info]');if(inf){const D={"tema": "<b>Qué hace:</b> Cambia el color principal del juego a turquesa: botones, bordes, saldo y textos destacados.<br><b>Dónde se usa:</b> En todo el juego, desde que lo equipas.<br><b>Al usarlo:</b> Se equipa al comprarlo o con el botón Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia premios. Solo puede estar activo un tema a la vez.", "tema-morado": "<b>Qué hace:</b> Cambia el color principal del juego a morado: botones, bordes, saldo y textos destacados.<br><b>Dónde se usa:</b> En todo el juego, desde que lo equipas.<br><b>Al usarlo:</b> Se equipa al comprarlo o con el botón Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia premios. Solo puede estar activo un tema a la vez.", "tema-verde": "<b>Qué hace:</b> Cambia el color principal del juego a verde: botones, bordes, saldo y textos destacados.<br><b>Dónde se usa:</b> En todo el juego, desde que lo equipas.<br><b>Al usarlo:</b> Se equipa al comprarlo o con el botón Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia premios. Solo puede estar activo un tema a la vez.", "tema-rosa": "<b>Qué hace:</b> Cambia el color principal del juego a rosa: botones, bordes, saldo y textos destacados.<br><b>Dónde se usa:</b> En todo el juego, desde que lo equipas.<br><b>Al usarlo:</b> Se equipa al comprarlo o con el botón Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia premios. Solo puede estar activo un tema a la vez.", "tema-azul": "<b>Qué hace:</b> Cambia el color principal del juego a azul: botones, bordes, saldo y textos destacados.<br><b>Dónde se usa:</b> En todo el juego, desde que lo equipas.<br><b>Al usarlo:</b> Se equipa al comprarlo o con el botón Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia premios. Solo puede estar activo un tema a la vez.", "tema-degradado": "<b>Qué hace:</b> Tema especial de color rosa degradado para el color principal del juego.<br><b>Dónde se usa:</b> En todo el juego, desde que lo equipas.<br><b>Al usarlo:</b> Se equipa al comprarlo o con el botón Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia premios. Solo puede estar activo un tema a la vez.", "pista": "<b>Qué hace:</b> Revela la primera letra. En el tablero también dice cuántas letras o números tiene una canción válida de la casilla elegida; en minijuegos revela la inicial del título, de la palabra que falta o del artista según el juego y nivel.<br><b>Dónde se usa:</b> Tablero clásico y minijuegos Adivina la canción, Completa la letra y Ahorcado musical.<br><b>Al usarlo:</b> Se gasta 1 de tu inventario cada vez que lo usas y la pista queda visible en esa partida o ronda.<br><b>Ojo:</b> En el tablero la canción de la pista se elige al azar entre las válidas que todavía no usas, así que no garantiza que sea la respuesta que pensabas. Se puede combinar con todos los demás poderes en la misma partida, sin límite de poderes en uso.", "pista-letra-aleatoria": "<b>Qué hace:</b> Revela letras al azar del título o de la palabra que falta, en sus posiciones correctas, para que puedas deducirla.<br><b>Dónde se usa:</b> Solo minijuegos: Adivina la canción, Completa la letra y Ahorcado musical. No aparece en el tablero clásico.<br><b>Al usarlo:</b> Se gasta 1 al usarlo. Revela máximo 3 letras y nunca más del 50% del título; si el título es corto revela menos, y si ya revelaste la inicial esa letra cuenta para el tope.<br><b>Ojo:</b> Si revelar otra letra pasaría del 50%, no se gasta. Se puede combinar con todos los demás poderes en la misma partida, sin límite de poderes en uso.", "extra": "<b>Qué hace:</b> Suma 1 intento más a la partida, para que puedas fallar una vez extra sin quedarte sin intentos.<br><b>Dónde se usa:</b> Solo tablero clásico.<br><b>Al usarlo:</b> Se gasta 1 al usarlo y el intento se suma de inmediato a tus vinilos de intento.<br><b>Ojo:</b> Puedes usar varios si los tienes, hasta un máximo de 12 intentos en la partida. Se puede combinar con todos los demás poderes en la misma partida, sin límite de poderes en uso.", "revelar": "<b>Qué hace:</b> Rellena la casilla que tú elegiste con la canción válida más rara para ese cruce de artistas, o sea la que mejor rareza te puede dar en esa casilla.<br><b>Dónde se usa:</b> Solo tablero clásico, sobre una casilla vacía seleccionada.<br><b>Al usarlo:</b> Se gasta 1 al usarlo, la casilla queda llena y esa canción ya no se puede repetir en otra casilla.<br><b>Ojo:</b> No gasta un intento de respuesta. Úsalo cuando una casilla se te trabe o cuando quieras asegurar una rareza baja. Se puede combinar con todos los demás poderes en la misma partida, sin límite de poderes en uso.", "revelar-rnd": "<b>Qué hace:</b> Rellena una casilla vacía elegida al azar con una canción válida para ese cruce.<br><b>Dónde se usa:</b> Solo tablero clásico.<br><b>Al usarlo:</b> Se gasta 1 al usarlo, la casilla queda llena y esa canción ya no se puede repetir en otra casilla.<br><b>Ojo:</b> No eliges ni la casilla ni la canción, por eso cuesta menos que Revelar elegida. No gasta un intento de respuesta. Se puede combinar con todos los demás poderes en la misma partida, sin límite de poderes en uso.", "pista-ano": "<b>Qué hace:</b> Dice el año de lanzamiento. En el tablero es el año de una canción válida de la casilla elegida; en minijuegos es el año de la canción de la ronda.<br><b>Dónde se usa:</b> Tablero clásico y minijuegos Adivina la canción, Completa la letra y Ahorcado musical.<br><b>Al usarlo:</b> Se gasta 1 al usarlo y el año queda visible en esa partida o ronda.<br><b>Ojo:</b> Si no hay año registrado para esa casilla o canción, te avisa y no se gasta. Se puede combinar con todos los demás poderes en la misma partida, sin límite de poderes en uso.", "pista-album": "<b>Qué hace:</b> Dice en qué álbum está la canción, o si salió como sencillo. En el tablero es de una canción válida de la casilla elegida; en minijuegos es de la canción de la ronda.<br><b>Dónde se usa:</b> Tablero clásico y minijuegos Adivina la canción, Completa la letra y Ahorcado musical. No está en Álbum o sencillo porque ahí daría la respuesta.<br><b>Al usarlo:</b> Se gasta 1 al usarlo y el dato queda visible en esa partida o ronda.<br><b>Ojo:</b> Si no hay álbum o sencillo registrado, te avisa y no se gasta. Se puede combinar con todos los demás poderes en la misma partida, sin límite de poderes en uso.", "pista-feat": "<b>Qué hace:</b> Está pensado para decirte si en la canción hay otro artista además de los dos del cruce, y quién es, para que no te quedes solo con los dos nombres de la casilla.<br><b>Dónde se usa:</b> Tablero clásico.<br><b>Al usarlo:</b> Se gastaría 1 al usarlo sobre la casilla elegida.<br><b>Ojo:</b> Todavía no está conectado en la partida: comprarlo lo guarda en tu inventario, pero aún no se puede usar en el tablero.", "cambio": "<b>Qué hace:</b> Está pensado para mover una respuesta que ya pusiste a otra casilla, sin perderla, cuando te des cuenta de que encaja mejor en otro cruce.<br><b>Dónde se usa:</b> Tablero clásico.<br><b>Al usarlo:</b> Se gastaría 1 al usarlo.<br><b>Ojo:</b> Todavía no está conectado en la partida: comprarlo lo guarda en tu inventario, pero aún no se puede usar en el tablero.", "congelar": "<b>Qué hace:</b> Está pensado para que tu rareza no suba con la siguiente respuesta, o sea que esa respuesta no te castigue el puntaje aunque sea una canción muy común.<br><b>Dónde se usa:</b> Tablero clásico.<br><b>Al usarlo:</b> Se gastaría 1 al usarlo y protegería la siguiente respuesta.<br><b>Ojo:</b> Todavía no está conectado en la partida: comprarlo lo guarda en tu inventario, pero aún no se puede usar en el tablero.", "saltar-cancion": "<b>Qué hace:</b> Cambia la canción de la ronda por otra distinta del mismo minijuego, mismo nivel y mismo artista elegido si habías elegido uno.<br><b>Dónde se usa:</b> Exclusivo de minijuegos: Adivina la canción, Completa la letra, Álbum o sencillo y Ahorcado musical. No sirve en el tablero principal.<br><b>Al usarlo:</b> Se gasta 1 al usarlo. No pierdes tu racha ni un vinilo, pero tampoco ganas notas por la canción saltada.<br><b>Ojo:</b> Si no hubiera otra canción disponible para cambiar, no se gasta. Se puede combinar con todos los demás poderes en la misma partida, sin límite de poderes en uso.", "oro": "<b>Qué hace:</b> El vinilo del menú y de la pantalla de inicio se ve dorado en vez de naranja.<br><b>Dónde se usa:</b> Menú e inicio del juego.<br><b>Al usarlo:</b> Se equipa al comprarlo o con Equipar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético de prestigio: no da ventaja ni cambia premios. Solo puede estar equipado un vinilo especial a la vez.", "platino": "<b>Qué hace:</b> El vinilo del menú y de la pantalla de inicio se ve platino, en tono plateado brillante.<br><b>Dónde se usa:</b> Menú e inicio del juego.<br><b>Al usarlo:</b> Se equipa al comprarlo o con Equipar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético de prestigio: no da ventaja ni cambia premios. Solo puede estar equipado un vinilo especial a la vez.", "diamante": "<b>Qué hace:</b> El vinilo del menú y de la pantalla de inicio se ve diamante, con brillo de colores. Es el vinilo más caro de la tienda.<br><b>Dónde se usa:</b> Menú e inicio del juego.<br><b>Al usarlo:</b> Se equipa al comprarlo o con Equipar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético de prestigio: no da ventaja ni cambia premios. Solo puede estar equipado un vinilo especial a la vez.", "extra-board": "<b>Qué hace:</b> Está pensado para darte un tablero adicional para jugar y ganar notas, aparte del diario y el aleatorio.<br><b>Dónde se usa:</b> Tableros clásicos.<br><b>Al usarlo:</b> Se gastaría al abrir ese tablero extra.<br><b>Ojo:</b> Todavía no está conectado: comprarlo lo guarda en tu inventario, pero aún no abre un tablero extra.", "titulo": "<b>Qué hace:</b> Título Leyenda del feat para presumir junto a tu nombre.<br><b>Dónde se usa:</b> Tu perfil y el ranking.<br><b>Al usarlo:</b> Se equipa al comprarlo y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia premios.", "escudo-racha": "<b>Qué hace:</b> Está pensado para proteger tu racha: un día sin jugar no la rompería.<br><b>Dónde se usa:</b> Racha del tablero diario.<br><b>Al usarlo:</b> Se gastaría automáticamente el día que no juegues.<br><b>Ojo:</b> Todavía no está conectado: comprarlo lo guarda en tu inventario, pero aún no protege la racha.", "doble": "<b>Qué hace:</b> Duplica las notas que ganas al completar el tablero diario, durante 7 minutos desde que lo activas.<br><b>Dónde se usa:</b> Tablero clásico diario. Actívalo antes de terminar el diario para que cuente.<br><b>Al usarlo:</b> Se gasta 1 al activarlo y arriba aparece en Poderes en uso mientras esté vigente.<br><b>Ojo:</b> Puedes tener máximo 2 en inventario. Si lo activas otra vez estando vigente no se hace x4: solo se reinician los 7 minutos. Se puede combinar con todos los demás poderes en la misma partida, sin límite de poderes en uso.", "marco-bronce": "<b>Qué hace:</b> Marco de bronce para tu nombre en el ranking, con su medalla junto al nombre.<br><b>Dónde se usa:</b> Ranking de hoy, en tu nombre.<br><b>Al usarlo:</b> Se equipa al comprarlo o con Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia tu puntaje. Solo puede estar activo un marco a la vez.", "marco-plata": "<b>Qué hace:</b> Marco de plata para tu nombre en el ranking, con su medalla junto al nombre.<br><b>Dónde se usa:</b> Ranking de hoy, en tu nombre.<br><b>Al usarlo:</b> Se equipa al comprarlo o con Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia tu puntaje. Solo puede estar activo un marco a la vez.", "marco-oro": "<b>Qué hace:</b> Marco de oro para tu nombre en el ranking, con su medalla junto al nombre.<br><b>Dónde se usa:</b> Ranking de hoy, en tu nombre.<br><b>Al usarlo:</b> Se equipa al comprarlo o con Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia tu puntaje. Solo puede estar activo un marco a la vez.", "marco-diamante": "<b>Qué hace:</b> Marco de diamante para tu nombre en el ranking, con su gema junto al nombre. Es el marco más caro.<br><b>Dónde se usa:</b> Ranking de hoy, en tu nombre.<br><b>Al usarlo:</b> Se equipa al comprarlo o con Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia tu puntaje. Solo puede estar activo un marco a la vez.", "marco-neon": "<b>Qué hace:</b> Marco neón brillante para tu nombre en el ranking, con su destello junto al nombre.<br><b>Dónde se usa:</b> Ranking de hoy, en tu nombre.<br><b>Al usarlo:</b> Se equipa al comprarlo o con Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia tu puntaje. Solo puede estar activo un marco a la vez."};const ret=inf.dataset.infoReturn||'shop';const backTxt=ret==='close'?'Entendido':ret==='ingame'?'Volver a la tienda en partida':'Volver a la tienda';openModal('<div class="lab">ⓘ '+(inf.dataset.infoName||'Qué es')+'</div><p style="line-height:1.55;text-align:left">'+(D[inf.dataset.info]||'Artículo de la tienda.')+'</p><p><button class="sec" data-info-back="'+ret+'" type="button">'+backTxt+'</button></p>');return}});
+document.addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if(tb){$("mshop").onclick(tb.dataset.tab);return}const um=e.target.closest('[data-use-marco]');if(um){localStorage.setItem('fxf-marco',um.dataset.useMarco);$('mshop').onclick('marcos');return}const ut=e.target.closest('[data-use-theme]');if(ut){localStorage.setItem('fxf-theme',ut.dataset.useTheme);applyCos();$("mshop").onclick('colores');return}const bk=e.target.closest('[data-info-back]');if(bk){const r=bk.dataset.infoBack;if(r==='close')$("modal").hidden=true;else if(r==='ingame'&&typeof openInGameShop==='function')openInGameShop();else $("mshop").onclick(localStorage.getItem('fxf-shoptab')||'poderes');return}const inf=e.target.closest('[data-info]');if(inf){const D={"tema": "<b>Qué hace:</b> Cambia el color principal del juego a turquesa: botones, bordes, saldo y textos destacados.<br><b>Dónde se usa:</b> En todo el juego, desde que lo equipas.<br><b>Al usarlo:</b> Se equipa al comprarlo o con el botón Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia premios. Solo puede estar activo un tema a la vez.", "tema-morado": "<b>Qué hace:</b> Cambia el color principal del juego a morado: botones, bordes, saldo y textos destacados.<br><b>Dónde se usa:</b> En todo el juego, desde que lo equipas.<br><b>Al usarlo:</b> Se equipa al comprarlo o con el botón Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia premios. Solo puede estar activo un tema a la vez.", "tema-verde": "<b>Qué hace:</b> Cambia el color principal del juego a verde: botones, bordes, saldo y textos destacados.<br><b>Dónde se usa:</b> En todo el juego, desde que lo equipas.<br><b>Al usarlo:</b> Se equipa al comprarlo o con el botón Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia premios. Solo puede estar activo un tema a la vez.", "tema-rosa": "<b>Qué hace:</b> Cambia el color principal del juego a rosa: botones, bordes, saldo y textos destacados.<br><b>Dónde se usa:</b> En todo el juego, desde que lo equipas.<br><b>Al usarlo:</b> Se equipa al comprarlo o con el botón Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia premios. Solo puede estar activo un tema a la vez.", "tema-azul": "<b>Qué hace:</b> Cambia el color principal del juego a azul: botones, bordes, saldo y textos destacados.<br><b>Dónde se usa:</b> En todo el juego, desde que lo equipas.<br><b>Al usarlo:</b> Se equipa al comprarlo o con el botón Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia premios. Solo puede estar activo un tema a la vez.", "tema-degradado": "<b>Qué hace:</b> Tema especial de color rosa degradado para el color principal del juego.<br><b>Dónde se usa:</b> En todo el juego, desde que lo equipas.<br><b>Al usarlo:</b> Se equipa al comprarlo o con el botón Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia premios. Solo puede estar activo un tema a la vez.", "pista": "<b>Qué hace:</b> Revela la primera letra. En el tablero también dice cuántas letras o números tiene una canción válida de la casilla elegida; en minijuegos revela la inicial del título, de la palabra que falta o del artista según el juego y nivel.<br><b>Dónde se usa:</b> Tablero clásico y minijuegos Adivina la canción, Completa la letra y Ahorcado musical.<br><b>Al usarlo:</b> Se gasta 1 de tu inventario cada vez que lo usas y la pista queda visible en esa partida o ronda.<br><b>Ojo:</b> En el tablero la canción de la pista se elige al azar entre las válidas que todavía no usas, así que no garantiza que sea la respuesta que pensabas. Se puede combinar con todos los demás poderes en la misma partida, sin límite de poderes en uso.", "pista-letra-aleatoria": "<b>Qué hace:</b> Revela letras al azar del título o de la palabra que falta, en sus posiciones correctas, para que puedas deducirla.<br><b>Dónde se usa:</b> Solo minijuegos: Adivina la canción, Completa la letra y Ahorcado musical. No aparece en el tablero clásico.<br><b>Al usarlo:</b> Se gasta 1 al usarlo. Revela máximo 3 letras y nunca más del 50% del título; si el título es corto revela menos, y si ya revelaste la inicial esa letra cuenta para el tope.<br><b>Ojo:</b> Si revelar otra letra pasaría del 50%, no se gasta. Se puede combinar con todos los demás poderes en la misma partida, sin límite de poderes en uso.", "extra": "<b>Qué hace:</b> Suma 1 intento más a la partida, para que puedas fallar una vez extra sin quedarte sin intentos.<br><b>Dónde se usa:</b> Solo tablero clásico.<br><b>Al usarlo:</b> Se gasta 1 al usarlo y el intento se suma de inmediato a tus vinilos de intento.<br><b>Ojo:</b> Puedes usar varios si los tienes, hasta un máximo de 12 intentos en la partida. Se puede combinar con todos los demás poderes en la misma partida, sin límite de poderes en uso.", "revelar": "<b>Qué hace:</b> Rellena la casilla que tú elegiste con la canción válida más rara para ese cruce de artistas, o sea la que mejor rareza te puede dar en esa casilla.<br><b>Dónde se usa:</b> Solo tablero clásico, sobre una casilla vacía seleccionada.<br><b>Al usarlo:</b> Se gasta 1 al usarlo, la casilla queda llena y esa canción ya no se puede repetir en otra casilla.<br><b>Ojo:</b> No gasta un intento de respuesta. Úsalo cuando una casilla se te trabe o cuando quieras asegurar una rareza baja. Se puede combinar con todos los demás poderes en la misma partida, sin límite de poderes en uso.", "revelar-rnd": "<b>Qué hace:</b> Rellena una casilla vacía elegida al azar con una canción válida para ese cruce.<br><b>Dónde se usa:</b> Solo tablero clásico.<br><b>Al usarlo:</b> Se gasta 1 al usarlo, la casilla queda llena y esa canción ya no se puede repetir en otra casilla.<br><b>Ojo:</b> No eliges ni la casilla ni la canción, por eso cuesta menos que Revelar elegida. No gasta un intento de respuesta. Se puede combinar con todos los demás poderes en la misma partida, sin límite de poderes en uso.", "pista-ano": "<b>Qué hace:</b> Dice el año de lanzamiento. En el tablero es el año de una canción válida de la casilla elegida; en minijuegos es el año de la canción de la ronda.<br><b>Dónde se usa:</b> Tablero clásico y minijuegos Adivina la canción, Completa la letra y Ahorcado musical.<br><b>Al usarlo:</b> Se gasta 1 al usarlo y el año queda visible en esa partida o ronda.<br><b>Ojo:</b> Si no hay año registrado para esa casilla o canción, te avisa y no se gasta. Se puede combinar con todos los demás poderes en la misma partida, sin límite de poderes en uso.", "pista-album": "<b>Qué hace:</b> Dice en qué álbum está la canción, o si salió como sencillo. En el tablero es de una canción válida de la casilla elegida; en minijuegos es de la canción de la ronda.<br><b>Dónde se usa:</b> Tablero clásico y minijuegos Adivina la canción, Completa la letra y Ahorcado musical. No está en Álbum o sencillo porque ahí daría la respuesta.<br><b>Al usarlo:</b> Se gasta 1 al usarlo y el dato queda visible en esa partida o ronda.<br><b>Ojo:</b> Si no hay álbum o sencillo registrado, te avisa y no se gasta. Se puede combinar con todos los demás poderes en la misma partida, sin límite de poderes en uso.", "pista-feat": "<b>Qué hace:</b> Está pensado para decirte si en la canción hay otro artista además de los dos del cruce, y quién es, para que no te quedes solo con los dos nombres de la casilla.<br><b>Dónde se usa:</b> Tablero clásico.<br><b>Al usarlo:</b> Se gastaría 1 al usarlo sobre la casilla elegida.<br><b>Ojo:</b> Todavía no está conectado en la partida: comprarlo lo guarda en tu inventario, pero aún no se puede usar en el tablero.", "cambio": "<b>Qué hace:</b> Está pensado para mover una respuesta que ya pusiste a otra casilla, sin perderla, cuando te des cuenta de que encaja mejor en otro cruce.<br><b>Dónde se usa:</b> Tablero clásico.<br><b>Al usarlo:</b> Se gastaría 1 al usarlo.<br><b>Ojo:</b> Todavía no está conectado en la partida: comprarlo lo guarda en tu inventario, pero aún no se puede usar en el tablero.", "congelar": "<b>Qué hace:</b> Está pensado para que tu rareza no suba con la siguiente respuesta, o sea que esa respuesta no te castigue el puntaje aunque sea una canción muy común.<br><b>Dónde se usa:</b> Tablero clásico.<br><b>Al usarlo:</b> Se gastaría 1 al usarlo y protegería la siguiente respuesta.<br><b>Ojo:</b> Todavía no está conectado en la partida: comprarlo lo guarda en tu inventario, pero aún no se puede usar en el tablero.", "saltar-cancion": "<b>Qué hace:</b> Cambia la canción de la ronda por otra distinta del mismo minijuego, mismo nivel y mismo artista elegido si habías elegido uno.<br><b>Dónde se usa:</b> Exclusivo de minijuegos: Adivina la canción, Completa la letra, Álbum o sencillo y Ahorcado musical. No sirve en el tablero principal.<br><b>Al usarlo:</b> Se gasta 1 al usarlo. No pierdes tu racha ni un vinilo, pero tampoco ganas notas por la canción saltada.<br><b>Ojo:</b> Si no hubiera otra canción disponible para cambiar, no se gasta. Se puede combinar con todos los demás poderes en la misma partida, sin límite de poderes en uso.", "oro": "<b>Qué hace:</b> El vinilo del menú y de la pantalla de inicio se ve dorado en vez de naranja.<br><b>Dónde se usa:</b> Menú e inicio del juego.<br><b>Al usarlo:</b> Se equipa al comprarlo o con Equipar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético de prestigio: no da ventaja ni cambia premios. Solo puede estar equipado un vinilo especial a la vez.", "platino": "<b>Qué hace:</b> El vinilo del menú y de la pantalla de inicio se ve platino, en tono plateado brillante.<br><b>Dónde se usa:</b> Menú e inicio del juego.<br><b>Al usarlo:</b> Se equipa al comprarlo o con Equipar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético de prestigio: no da ventaja ni cambia premios. Solo puede estar equipado un vinilo especial a la vez.", "diamante": "<b>Qué hace:</b> El vinilo del menú y de la pantalla de inicio se ve diamante, con brillo de colores. Es el vinilo más caro de la tienda.<br><b>Dónde se usa:</b> Menú e inicio del juego.<br><b>Al usarlo:</b> Se equipa al comprarlo o con Equipar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético de prestigio: no da ventaja ni cambia premios. Solo puede estar equipado un vinilo especial a la vez.", "extra-board": "<b>Qué hace:</b> Está pensado para darte un tablero adicional para jugar y ganar notas, aparte del diario y el aleatorio.<br><b>Dónde se usa:</b> Tableros clásicos.<br><b>Al usarlo:</b> Se gastaría al abrir ese tablero extra.<br><b>Ojo:</b> Todavía no está conectado: comprarlo lo guarda en tu inventario, pero aún no abre un tablero extra.", "titulo": "<b>Qué hace:</b> Título Leyenda del feat para presumir junto a tu nombre.<br><b>Dónde se usa:</b> Tu perfil y el ranking.<br><b>Al usarlo:</b> Se equipa al comprarlo y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia premios.", "escudo-racha": "<b>Qué hace:</b> Está pensado para proteger tu racha: un día sin jugar no la rompería.<br><b>Dónde se usa:</b> Racha del tablero diario.<br><b>Al usarlo:</b> Se gastaría automáticamente el día que no juegues.<br><b>Ojo:</b> Todavía no está conectado: comprarlo lo guarda en tu inventario, pero aún no protege la racha.", "doble": "<b>Qué hace:</b> Duplica las notas que ganas al completar el tablero diario, durante 7 minutos desde que lo activas.<br><b>Dónde se usa:</b> Tablero clásico diario. Actívalo antes de terminar el diario para que cuente.<br><b>Al usarlo:</b> Se gasta 1 al activarlo y arriba aparece en Poderes en uso mientras esté vigente.<br><b>Ojo:</b> Puedes tener máximo 2 en inventario. Si lo activas otra vez estando vigente no se hace x4: solo se reinician los 7 minutos. Se puede combinar con todos los demás poderes en la misma partida, sin límite de poderes en uso.", "marco-bronce": "<b>Qué hace:</b> Marco de bronce para tu nombre en Amigos y el ranking, con su medalla junto al nombre.<br><b>Dónde se usa:</b> Amigos, junto a tu ID, y en el ranking de hoy.<br><b>Al usarlo:</b> Se equipa al comprarlo o con Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia tu puntaje. Solo puede estar activo un marco a la vez.", "marco-plata": "<b>Qué hace:</b> Marco de plata para tu nombre en Amigos y el ranking, con su medalla junto al nombre.<br><b>Dónde se usa:</b> Amigos, junto a tu ID, y en el ranking de hoy.<br><b>Al usarlo:</b> Se equipa al comprarlo o con Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia tu puntaje. Solo puede estar activo un marco a la vez.", "marco-oro": "<b>Qué hace:</b> Marco de oro para tu nombre en Amigos y el ranking, con su medalla junto al nombre.<br><b>Dónde se usa:</b> Amigos, junto a tu ID, y en el ranking de hoy.<br><b>Al usarlo:</b> Se equipa al comprarlo o con Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia tu puntaje. Solo puede estar activo un marco a la vez.", "marco-diamante": "<b>Qué hace:</b> Marco de diamante para tu nombre en Amigos y el ranking, con su gema junto al nombre. Es el marco más caro.<br><b>Dónde se usa:</b> Amigos, junto a tu ID, y en el ranking de hoy.<br><b>Al usarlo:</b> Se equipa al comprarlo o con Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia tu puntaje. Solo puede estar activo un marco a la vez.", "marco-neon": "<b>Qué hace:</b> Marco neón brillante para tu nombre en Amigos y el ranking, con su destello junto al nombre.<br><b>Dónde se usa:</b> Amigos, junto a tu ID, y en el ranking de hoy.<br><b>Al usarlo:</b> Se equipa al comprarlo o con Usar y queda guardado en este dispositivo.<br><b>Ojo:</b> Es cosmético: no da ventaja ni cambia tu puntaje. Solo puede estar activo un marco a la vez."};const ret=inf.dataset.infoReturn||'shop';const backTxt=ret==='close'?'Entendido':ret==='ingame'?'Volver a la tienda en partida':'Volver a la tienda';openModal('<div class="lab">ⓘ '+(inf.dataset.infoName||'Qué es')+'</div><p style="line-height:1.55;text-align:left">'+(D[inf.dataset.info]||'Artículo de la tienda.')+'</p><p><button class="sec" data-info-back="'+ret+'" type="button">'+backTxt+'</button></p>');return}});
 
 document.addEventListener('click',e=>{const buy=e.target.closest('[data-buy2]');if(!buy)return;const price=+buy.dataset.price,item=buy.dataset.buy2,inv=invGet();if(item==='doble'&&(inv.doble||0)>=2)return;openModal(`<div class="lab">Confirmar compra</div>${['pista','extra','revelar','revelar-rnd','pista-ano','pista-album','pista-feat','cambio','congelar','saltar-cancion','pista-letra-aleatoria'].includes(item)?'<p>Cantidad: <button class="sec" data-qty="1" type="button">x1</button> <button class="sec" data-qty="5" type="button">x5</button> <button class="sec" data-qty="10" type="button">x10</button></p>':''}<p>¿Estás seguro/a que quieres comprar <b>${buy.closest('.shopcard')?.querySelector('.nm')?.textContent||item}</b> con ♪ ${price} cada uno?</p><p class="red">${coins()<price?`Te faltan ♪ ${price-coins()} notas.`:`Quedarás con ♪ ${coins()-price} notas.`}</p><p><button class="go" data-confirm="${item}" data-price="${price}" type="button">Sí, comprar</button> <button class="sec" id="cancelbuy2" type="button">Cancelar</button></p>`);const qb=e.target.closest('[data-qty]');});
 document.addEventListener('click',e=>{if(e.target.id==='shopback'){$('mshop').onclick();return}if(e.target.id==='cancelbuy2')$("mshop").onclick(localStorage.getItem('fxf-shoptab')||'poderes')});
@@ -651,7 +681,7 @@ const escF=x=>String(x==null?'':x).replace(/[<>&"]/g,'');
 const saveFriend=async(name,code)=>{if(window.FXFRequestFriend)await window.FXFRequestFriend(name,code);else openModal('<div class="lab">Sin conexión</div><p>No se pudo enviar la solicitud. Inténtalo de nuevo con internet.</p>')};
 const pickF=e.target.closest&&e.target.closest('[data-friend-pick]');
 if(pickF){e.stopImmediatePropagation();await saveFriend(pickF.dataset.friendName,pickF.dataset.friendPick);return}
-if(e.target.id==='friendadd'){e.stopImmediatePropagation();const raw=document.getElementById('friendin').value.trim();if(!raw){openModal('<div class="lab">Escribe un nombre</div><p>El campo está vacío. Escribe el nombre de tu amigo tal como lo puso en el juego.</p>');return}const myc=localStorage.getItem('fxf-mycode');const asCode=raw.toUpperCase();try{let d=[];if(/^FXF-[A-Z0-9]{6}$/.test(asCode)){const r=await fetch(SB.url+'/rest/v1/players?code=eq.'+encodeURIComponent(asCode)+'&select=code,name',{headers:{apikey:SB.key,Authorization:'Bearer '+SB.key}});d=await r.json()}else{const q=raw.replace(/[%_,()]/g,' ');const r=await fetch(SB.url+'/rest/v1/players?name=ilike.'+encodeURIComponent('*'+q+'*')+'&select=code,name&limit=10',{headers:{apikey:SB.key,Authorization:'Bearer '+SB.key}});d=await r.json()}d=(Array.isArray(d)?d:[]).filter(x=>x&&x.code&&x.code!==myc);if(d.length===1){await saveFriend(d[0].name,d[0].code)}else if(d.length>1){openModal('<div class="lab">¿A quién le envías la solicitud?</div><p>Hay varios con un nombre parecido. Elige el suyo:</p>'+d.map(x=>'<p><button class="sec" data-friend-pick="'+escF(x.code)+'" data-friend-name="'+escF(x.name||'Sin nombre')+'" type="button">👥 '+escF(x.name||'Sin nombre')+'</button></p>').join(''))}else openModal('<div class="lab">No encontré ese nombre</div><p>Revisa que esté bien escrito y que tu amigo ya haya abierto el juego y puesto su nombre.</p>')}catch(err){openModal('<div class="lab">Sin conexión</div><p>No se pudo buscar a tu amigo. Inténtalo de nuevo con internet.</p>')}return}
+if(e.target.id==='friendadd'){e.stopImmediatePropagation();const raw=document.getElementById('friendin').value.trim();if(window.FXFSearchFriends){await window.FXFSearchFriends(raw);return}if(!raw){openModal('<div class="lab">Escribe un nombre</div><p>El campo está vacío. Escribe el nombre de tu amigo tal como lo puso en el juego.</p>');return}const myc=localStorage.getItem('fxf-mycode');const asCode=raw.toUpperCase();try{let d=[];if(/^FXF-[A-Z0-9]{6}$/.test(asCode)){const r=await fetch(SB.url+'/rest/v1/players?code=eq.'+encodeURIComponent(asCode)+'&select=code,name',{headers:{apikey:SB.key,Authorization:'Bearer '+SB.key}});d=await r.json()}else{const q=raw.replace(/[%_,()]/g,' ');const r=await fetch(SB.url+'/rest/v1/players?name=ilike.'+encodeURIComponent('*'+q+'*')+'&select=code,name&limit=10',{headers:{apikey:SB.key,Authorization:'Bearer '+SB.key}});d=await r.json()}d=(Array.isArray(d)?d:[]).filter(x=>x&&x.code&&x.code!==myc);if(d.length===1){await saveFriend(d[0].name,d[0].code)}else if(d.length>1){openModal('<div class="lab">¿A quién le envías la solicitud?</div><p>Hay varios con un nombre parecido. Elige el suyo:</p>'+d.map(x=>'<p><button class="sec" data-friend-pick="'+escF(x.code)+'" data-friend-name="'+escF(x.name||'Sin nombre')+'" type="button">👥 '+escF(x.name||'Sin nombre')+'</button></p>').join(''))}else openModal('<div class="lab">No encontré ese nombre</div><p>Revisa que esté bien escrito y que tu amigo ya haya abierto el juego y puesto su nombre.</p>')}catch(err){openModal('<div class="lab">Sin conexión</div><p>No se pudo buscar a tu amigo. Inténtalo de nuevo con internet.</p>')}return}
 },true);
 </script><script>
 /* anti cheat */
@@ -2596,6 +2626,7 @@ async function heartbeat(){
   try{await sbSend('POST','/rest/v1/matches',
     {id:'PRES-'+myCode(),seed:nowS(),host:myName()||'Sin nombre',guest:myCode(),host_score:0,guest_score:0},
     'resolution=merge-duplicates')}catch(e){}
+  syncMyProfile();
 }
 function friendsList(){
   try{
@@ -2615,6 +2646,113 @@ async function fetchPresence(friends){
     rows.forEach(r=>{presence[r.id]=Number(r.seed)||0});
   }catch(e){}
   return presence;
+}
+
+/* --- Amigos: ID única consecutiva + perfil con marco ---
+   AngelSeize = 01 y Muse/MuseProbando = 02; los demás jugadores reciben
+   el siguiente número libre desde 03 al abrir el juego ya con nombre.
+   La asignación vive en matches UID-000001... (insertar esa fila reclama el
+   número; si otro lo gana en una carrera, se reintenta con el siguiente).
+   El perfil visible (nombre, marco e ID) viaja en PROFILE-<código> para que
+   tus amigos vean cómo apareces; sin cuentas reales, igual que el resto. */
+const MARCO_ICON={'marco-bronce':'🥉','marco-plata':'🥈','marco-oro':'🥇','marco-diamante':'💎','marco-neon':'✨'};
+const validMarco=m=>Object.prototype.hasOwnProperty.call(MARCO_ICON,m||'');
+const myMarco=()=>{const m=localStorage.getItem('fxf-marco')||'';return validMarco(m)?m:''};
+const fmtUid=n=>{const v=Number(n);return Number.isInteger(v)&&v>0?String(v).padStart(2,'0'):''};
+function framedNameHTML(name,marco,uid){
+  const m=validMarco(marco)?marco:'';
+  return '<span class="fxf-name'+(m?' fxf-'+m:'')+'">'
+    +(m?'<span aria-hidden="true">'+MARCO_ICON[m]+'</span>':'')
+    +'<span>'+esc(name||'Sin nombre')+'</span>'
+    +(fmtUid(uid)?'<span class="fxf-uid">#'+fmtUid(uid)+'</span>':'')
+    +'</span>';
+}
+const presenceHTML=online=>online
+  ?'<span class="fxf-online">● en línea</span>'
+  :'<span class="fxf-offline">○ no está jugando</span>';
+function reservedUidForName(name){
+  const n=String(name||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+  if(n==='angelseize')return 1;
+  if(n==='muse'||n==='museprobando')return 2;
+  return 0;
+}
+function parseUidRow(row){
+  const m=String(row&&row.id||'').match(/^UID-(\d+)$/);
+  if(!m)return null;
+  let host={};try{host=JSON.parse(row.host)||{}}catch(e){}
+  const code=validFriendCode(host.code)?host.code:(validFriendCode(row.guest)?row.guest:'');
+  return {uid:Number(m[1]),code,name:host.name||'',id:row.id};
+}
+async function fetchUidRows(){
+  const rows=await sbGet('/rest/v1/matches?id=like.UID-*&select=id,host,guest&limit=1000');
+  return rows.map(parseUidRow).filter(Boolean);
+}
+let myUidPromise=null;
+async function ensureMyUid(){
+  const name=myName();
+  if(!name||name==='Sin nombre')return 0;
+  const cached=Number(localStorage.getItem('fxf-uid-num')||0);
+  if(myUidPromise)return myUidPromise;
+  myUidPromise=(async()=>{
+    const me=myCode(),reserved=reservedUidForName(name);
+    for(let attempt=0;attempt<10;attempt++){
+      const rows=await fetchUidRows();
+      const own=rows.find(r=>r.code===me&&(r.uid>=3||r.uid===reserved));
+      if(own){localStorage.setItem('fxf-uid-num',String(own.uid));localStorage.setItem('fxf-uid',fmtUid(own.uid));return own.uid}
+      let candidate=reserved;
+      if(!candidate){const used=new Set(rows.map(r=>r.uid));candidate=3;while(used.has(candidate))candidate++}
+      const rowId='UID-'+String(candidate).padStart(6,'0');
+      const body={id:rowId,seed:candidate,guest:me,host_score:0,guest_score:0,
+        host:JSON.stringify({code:me,name,uid:candidate,updated:nowS()})};
+      try{
+        await sbSend('POST','/rest/v1/matches',body);
+      }catch(e){
+        /* 01/02 quedan para Angel/Muse aunque una fila vieja los ocupara. */
+        if(reserved&&candidate===reserved){
+          await sbSend('PATCH','/rest/v1/matches?id=eq.'+encodeURIComponent(rowId),
+            {seed:candidate,guest:me,host:body.host});
+        }else continue;
+      }
+      localStorage.setItem('fxf-uid-num',String(candidate));
+      localStorage.setItem('fxf-uid',fmtUid(candidate));
+      return candidate;
+    }
+    return cached||0;
+  })();
+  try{return await myUidPromise}catch(e){return cached||0}
+  finally{myUidPromise=null}
+}
+async function syncMyProfile(){
+  try{
+    const uid=await ensureMyUid();
+    await sbSend('POST','/rest/v1/matches',
+      {id:'PROFILE-'+myCode(),seed:nowS(),guest:myCode(),host_score:0,guest_score:0,
+       host:JSON.stringify({code:myCode(),name:myName()||'Sin nombre',marco:myMarco(),uid:uid||Number(localStorage.getItem('fxf-uid-num')||0)||null,updated:nowS()})},
+      'resolution=merge-duplicates');
+    return uid;
+  }catch(e){return Number(localStorage.getItem('fxf-uid-num')||0)||0}
+}
+async function fetchProfiles(codes){
+  const list=[...new Set((codes||[]).filter(validFriendCode))];
+  const out={};
+  if(!list.length)return out;
+  const [profileRows,uidRows]=await Promise.all([
+    sbGet('/rest/v1/matches?id=in.('+list.map(c=>'PROFILE-'+c).join(',')+')&select=id,host').catch(()=>[]),
+    fetchUidRows().catch(()=>[])
+  ]);
+  profileRows.forEach(row=>{
+    try{
+      const p=JSON.parse(row.host);
+      if(p&&validFriendCode(p.code))out[p.code]={name:p.name||'',marco:validMarco(p.marco)?p.marco:'',uid:Number(p.uid)||0};
+    }catch(e){}
+  });
+  uidRows.forEach(r=>{
+    if(!list.includes(r.code))return;
+    out[r.code]=out[r.code]||{name:r.name||'',marco:'',uid:0};
+    out[r.code].uid=r.uid;
+    if(!out[r.code].name&&r.name)out[r.code].name=r.name;
+  });
+  return out;
 }
 
 /* --- Amigos: solicitudes con buzón y eliminar (matches FREQ-) ---
@@ -2767,7 +2905,7 @@ async function requestFriend(name,code){
     const ts=nowS();
     await sbSend('POST','/rest/v1/matches',
       {id:friendReqId(myCode(),code),seed:ts,guest:code,host_score:0,guest_score:0,
-       host:JSON.stringify({from:myCode(),name:myName(),to:code,toName:name,status:'pending',ts,updated:ts})},
+       host:JSON.stringify({from:myCode(),name:myName(),marco:myMarco(),uid:Number(localStorage.getItem('fxf-uid-num')||0)||null,to:code,toName:name,status:'pending',ts,updated:ts})},
       'resolution=merge-duplicates');
     clearRemovedFriend(code);
     await syncFriendRequests();
@@ -2827,14 +2965,160 @@ async function confirmDeleteFriend(code,name,btn){
     notice('Eliminado en este dispositivo. Falta sincronizar con internet.');
   }
 }
+function friendsTopHTML(inboxCount){
+  return '<div class="lab">👥 Amigos</div>'
+    +'<div class="fxf-friends-top">'
+    +'<button class="add" id="friend-add-open" type="button" aria-label="Agregar amigo" title="Agregar amigo">＋👤</button>'
+    +'<button id="friend-inbox-open" type="button">📥 Buzón'
+    +(inboxCount?'<span class="fxf-badge">'+inboxCount+'</span>':'')
+    +'</button></div>';
+}
 function openFriendsHome(){
+  openModal('<div id="fxf-friends-home">'+friendsTopHTML(0)
+    +'<div id="fxf-friends-body"><p style="color:var(--mut)">Cargando…</p></div>'
+    +'<button class="fxf-invite" id="invitebtn" type="button">🎁 INVITAR · ♪250 para ambos</button></div>');
+  renderFriendsHome();
+}
+async function renderFriendsHome(){
+  const body=document.getElementById('fxf-friends-body');
+  if(!body)return;
+  const uid=await syncMyProfile();
+  const reqs=await syncFriendRequests();
+  let friends=friendsList();
+  const [presence,profiles]=await Promise.all([
+    fetchPresence(friends),
+    fetchProfiles(friends.map(f=>f.code))
+  ]);
+  const el=document.getElementById('fxf-friends-body');
+  if(!el||!el.isConnected)return;
+  const inbox=(reqs.incoming||[]).filter(r=>r.status==='pending').length;
+  const top=document.querySelector('#fxf-friends-home .fxf-friends-top');
+  if(top)top.outerHTML=friendsTopHTML(inbox).replace('<div class="lab">👥 Amigos</div>','');
+  /* El nombre visible manda: si tu amigo lo personalizó, se refleja aquí. */
+  let renamed=false;
+  friends=friends.map(f=>{
+    const p=profiles[f.code];
+    if(p&&p.name&&p.name!==f.name){renamed=true;return {...f,name:p.name}}
+    return f;
+  });
+  if(renamed)saveFriendsList(friends);
+  const ordered=friends.map(f=>({...f,
+      online:(nowS()-(presence['PRES-'+f.code]||0))<150,
+      marco:(profiles[f.code]||{}).marco||'',
+      uid:(profiles[f.code]||{}).uid||0}))
+    .sort((a,b)=>(b.online-a.online)||a.name.localeCompare(b.name));
   const name=myName();
-  openModal('<div class="lab">👥 Amigos</div>'
-    +(name?'<p>Tú: <b>'+esc(name)+'</b></p>':'<p>Pon tu nombre en Ajustes para que tus amigos te encuentren por nombre.</p>')
-    +'<p><button class="pri" id="invitebtn" type="button">🎁 Invita un amigo · ♪250 para ambos</button></p>'
-    +'<p><button class="sec" id="friendsbtn" type="button">➕ Enviar solicitud</button></p>'
-    +'<p><button class="sec" id="vsbtn" type="button">⚔️ Jugar partida 1 vs 1</button></p>');
-  setTimeout(()=>enhanceFriends(true),30);
+  el.innerHTML='<div class="fxf-profile"><div class="who">'
+    +'<div class="idlab">Tu ID: <b>'+(fmtUid(uid)?'#'+fmtUid(uid):'…')+'</b></div>'
+    +(name?framedNameHTML(name,myMarco(),uid)
+          :'<span style="color:var(--mut)">Pon tu nombre para que te encuentren.</span>')
+    +'</div><button class="fxf-iconbtn" id="friend-edit-open" type="button" aria-label="Personalizar tu nombre y marco" title="Personalizar">✏️</button></div>'
+    +(ordered.length?ordered.map(f=>'<div class="fxf-friendrow">'
+        +'<div class="fxf-friendmain">'+framedNameHTML(f.name,f.marco,f.uid)
+        +'<div class="fxf-presence">'+presenceHTML(f.online)+'</div></div>'
+        +'<button class="fxf-iconbtn" data-whoon-challenge="'+esc(f.code)+'" data-whoon-fname="'+esc(f.name)+'" type="button" aria-label="Retar a '+esc(f.name)+'" title="Retar">⚔️</button>'
+        +'<button class="fxf-iconbtn" data-whoon-dm="'+esc(f.code)+'" data-whoon-fname="'+esc(f.name)+'" type="button" aria-label="Chat con '+esc(f.name)+'" title="Chat">💬</button>'
+        +'<button class="fxf-iconbtn danger" data-friend-delete="'+esc(f.code)+'" data-friend-name="'+esc(f.name)+'" type="button" aria-label="Eliminar a '+esc(f.name)+'" title="Eliminar">🗑</button>'
+        +'</div>').join('')
+      :'<p style="color:var(--mut)">Todavía no tienes amigos. Toca ＋👤 o invita con tu link.</p>');
+}
+function openAddFriend(){
+  openModal('<div class="lab">＋👤 Agregar amigo</div>'
+    +'<p><input id="friendin" placeholder="Nombre o ID (ej. 01)" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p>'
+    +'<p><button class="pri" id="friendadd" type="button">Enviar solicitud</button></p>'
+    +'<p style="color:var(--mut)">Si hay varios con el mismo nombre, el ID los distingue. Le llegará a su buzón y serán amigos cuando la acepte.</p>'
+    +'<p><button class="sec" id="friend-home" type="button">← Amigos</button></p>');
+  const input=document.getElementById('friendin');if(input)input.focus();
+}
+async function searchFriends(raw){
+  raw=String(raw||'').trim();
+  if(!raw){openModal('<div class="lab">Escribe un nombre o ID</div><p>El campo está vacío.</p><p><button class="sec" id="friend-home" type="button">← Amigos</button></p>');return}
+  const me=myCode();
+  try{
+    let d=[];
+    const uidMatch=raw.match(/^#?(\d{1,6})$/);
+    if(uidMatch){
+      const uid=Number(uidMatch[1]);
+      const rows=await sbGet('/rest/v1/matches?id=eq.UID-'+String(uid).padStart(6,'0')+'&select=id,host,guest');
+      const found=rows.map(parseUidRow).filter(Boolean);
+      d=found.map(r=>({code:r.code,name:r.name||'Sin nombre',uid:r.uid}));
+    }else if(/^FXF-[A-Z0-9]{6}$/i.test(raw)){
+      d=await sbGet('/rest/v1/players?code=eq.'+encodeURIComponent(raw.toUpperCase())+'&select=code,name');
+    }else{
+      const q=raw.replace(/[%_,()]/g,' ');
+      d=await sbGet('/rest/v1/players?name=ilike.'+encodeURIComponent('*'+q+'*')+'&select=code,name&limit=10');
+    }
+    d=(Array.isArray(d)?d:[]).filter(x=>x&&validFriendCode(x.code)&&x.code!==me);
+    if(!d.length){
+      openModal('<div class="lab">No encontré ese nombre o ID</div><p>Revisa que esté bien escrito y que tu amigo ya haya abierto el juego y puesto su nombre.</p><p><button class="sec" id="friend-home" type="button">← Amigos</button></p>');
+      return;
+    }
+    const profiles=await fetchProfiles(d.map(x=>x.code));
+    d=d.map(x=>({...x,
+      name:(profiles[x.code]||{}).name||x.name||'Sin nombre',
+      marco:(profiles[x.code]||{}).marco||'',
+      uid:x.uid||(profiles[x.code]||{}).uid||0}));
+    if(d.length===1){await requestFriend(d[0].name,d[0].code);return}
+    openModal('<div class="lab">¿A quién le envías la solicitud?</div>'
+      +'<p style="color:var(--mut)">Hay varios con un nombre parecido; fíjate en el ID:</p>'
+      +d.map(x=>'<div class="fxf-friendrow" style="grid-template-columns:minmax(0,1fr) auto">'
+          +'<div class="fxf-friendmain">'+framedNameHTML(x.name,x.marco,x.uid)+'</div>'
+          +'<button class="pri" data-friend-pick="'+esc(x.code)+'" data-friend-name="'+esc(x.name)+'" type="button">Enviar</button></div>').join('')
+      +'<p><button class="sec" id="friend-home" type="button">← Amigos</button></p>');
+  }catch(e){
+    openModal('<div class="lab">Sin conexión</div><p>No se pudo buscar a tu amigo. Inténtalo de nuevo con internet.</p><p><button class="sec" id="friend-home" type="button">← Amigos</button></p>');
+  }
+}
+window.FXFSearchFriends=searchFriends;
+function openFriendsInbox(){
+  openModal('<div id="fxf-friends-inbox"><div class="lab">📥 Buzón</div>'
+    +'<div id="fxf-inbox-body"><p style="color:var(--mut)">Revisando solicitudes…</p></div>'
+    +'<p><button class="sec" id="friend-home" type="button">← Amigos</button></p></div>');
+  renderFriendsInbox();
+}
+async function renderFriendsInbox(){
+  const reqs=await syncFriendRequests();
+  const inbox=(reqs.incoming||[]).filter(r=>r.status==='pending');
+  const sent=(reqs.outgoing||[]).filter(r=>r.status==='pending'||r.status==='rejected');
+  const profiles=await fetchProfiles([...inbox.map(r=>r.from),...sent.map(r=>r.to)]);
+  const el=document.getElementById('fxf-inbox-body');
+  if(!el||!el.isConnected)return;
+  const person=(code,name)=>framedNameHTML((profiles[code]||{}).name||name||'Sin nombre',
+    (profiles[code]||{}).marco||'',(profiles[code]||{}).uid||0);
+  el.innerHTML=(reqs.error?'<p style="color:var(--mut)">No se pudo revisar el buzón. Revisa tu conexión y vuelve a abrirlo.</p>'
+      :inbox.length?inbox.map(r=>'<div class="fxf-friendrow" style="grid-template-columns:minmax(0,1fr) auto auto">'
+          +'<div class="fxf-friendmain">'+person(r.from,r.name)
+          +'<div class="fxf-presence"><span class="fxf-offline">te envió una solicitud</span></div></div>'
+          +'<button class="pri" data-friend-accept="'+esc(r.from)+'" data-friend-name="'+esc(r.name||'Sin nombre')+'" type="button">✅ Aceptar</button>'
+          +'<button class="sec" data-friend-reject="'+esc(r.from)+'" data-friend-name="'+esc(r.name||'Sin nombre')+'" type="button">❌ Rechazar</button></div>').join('')
+      :'<p style="color:var(--mut)">No tienes solicitudes pendientes.</p>')
+    +(sent.length?'<div class="lab" style="margin-top:18px">Solicitudes enviadas</div>'
+      +sent.map(r=>'<div class="fxf-friendrow" style="grid-template-columns:minmax(0,1fr) auto">'
+          +'<div class="fxf-friendmain">'+person(r.to,r.toName)
+          +'<div class="fxf-presence">'+(r.status==='pending'
+              ?'<span class="fxf-offline">Pendiente de respuesta</span>'
+              :'<span style="color:#ff6b5e">Rechazada</span>')+'</div></div>'
+          +(r.status==='rejected'
+              ?'<button class="sec" data-friend-resend="'+esc(r.to)+'" data-friend-name="'+esc(r.toName||'Sin nombre')+'" type="button">Enviar otra vez</button>'
+              :'<span></span>')
+          +'</div>').join(''):'');
+  if(!reqs.error)markFriendReqSeen(reqs);
+}
+function openEditProfile(){
+  let inv={};try{inv=JSON.parse(localStorage.getItem('fxf-inv')||'{}')}catch(e){}
+  const owned=Object.keys(MARCO_ICON).filter(m=>inv[m]);
+  const cur=myMarco();
+  const labels={'':'Sin marco','marco-bronce':'🥉 Bronce','marco-plata':'🥈 Plata','marco-oro':'🥇 Oro','marco-diamante':'💎 Diamante','marco-neon':'✨ Neón'};
+  openModal('<div class="lab">✏️ Tu nombre</div>'
+    +'<p><input id="fxf-namein" value="'+esc(myName())+'" placeholder="Tu nombre" maxlength="24" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:18px"></p>'
+    +'<div class="lab" style="margin-top:14px">Marco</div>'
+    +'<div class="fxf-marco-picks" id="fxf-marco-picks" data-marco="'+esc(cur)+'">'
+    +['',...owned].map(m=>'<button class="'+(m===cur?'on':'')+'" data-fxf-marco-pick="'+esc(m)+'" type="button">'+labels[m]+'</button>').join('')
+    +'</div>'
+    +(owned.length?'':'<p style="color:var(--mut)">Todavía no tienes marcos. Están en Tienda → Marcos; al equipar uno, tu nombre aparece con ese marco en Amigos.</p>')
+    +'<p id="fxf-profile-preview">'+framedNameHTML(myName()||'Tu nombre',cur,Number(localStorage.getItem('fxf-uid-num')||0))+'</p>'
+    +'<p><button class="pri" id="fxf-namesave" type="button">Guardar</button></p>'
+    +'<p><button class="sec" id="friend-home" type="button">← Amigos</button></p>');
 }
 const roomChallengeSent={};
 let roomChallengeBusy=false;
@@ -2846,20 +3130,28 @@ async function openRoomFriends(){
     +'<div id="whoon-roomfriends"><p style="color:var(--mut)">Revisando quién está en línea…</p></div>'
     +'<p><button class="sec" id="whoon-roomfriends-close" type="button">Cerrar</button></p>');
   const friends=friendsList().filter(f=>f.code!==myCode());
-  const presence=await fetchPresence(friends);
+  const [presence,profiles]=await Promise.all([
+    fetchPresence(friends),
+    fetchProfiles(friends.map(f=>f.code))
+  ]);
   const el=document.getElementById('whoon-roomfriends');
   if(!el||!cur||cur.room!==room)return;
   if(!friends.length){
-    el.innerHTML='<p>Todavía no tienes amigos agregados. Agrégalos por nombre en Amigos o comparte el link de tu sala.</p>';
+    el.innerHTML='<p>Todavía no tienes amigos agregados. Agrégalos por nombre o ID en Amigos o comparte el link de tu sala.</p>';
     return;
   }
   const sent=roomChallengeSent[room]||(roomChallengeSent[room]=new Set());
-  const ordered=friends.map(f=>({...f,online:(nowS()-(presence['PRES-'+f.code]||0))<150}))
+  const ordered=friends.map(f=>({...f,
+      name:(profiles[f.code]||{}).name||f.name,
+      marco:(profiles[f.code]||{}).marco||'',
+      uid:(profiles[f.code]||{}).uid||0,
+      online:(nowS()-(presence['PRES-'+f.code]||0))<150}))
     .sort((a,b)=>(b.online-a.online)||a.name.localeCompare(b.name));
-  el.innerHTML=ordered.map(f=>'<p>👥 <b>'+esc(f.name)+'</b> '
-    +(f.online?'<span style="color:#35d461;font-weight:800">● En línea</span>':'<span style="color:var(--mut)">○ No está jugando</span>')
-    +'<br><button class="pri" data-whoon-room-challenge="'+esc(f.code)+'" data-whoon-fname="'+esc(f.name)+'" type="button"'+(sent.has(f.code)?' disabled':'')+'>'
-    +(sent.has(f.code)?'Reto enviado ✓':'⚔️ Retar')+'</button></p>').join('');
+  el.innerHTML=ordered.map(f=>'<div class="fxf-friendrow" style="grid-template-columns:minmax(0,1fr) auto">'
+    +'<div class="fxf-friendmain">'+framedNameHTML(f.name,f.marco,f.uid)
+    +'<div class="fxf-presence">'+presenceHTML(f.online)+'</div></div>'
+    +'<button class="pri" data-whoon-room-challenge="'+esc(f.code)+'" data-whoon-fname="'+esc(f.name)+'" type="button"'+(sent.has(f.code)?' disabled':'')+'>'
+    +(sent.has(f.code)?'Reto enviado ✓':'⚔️ Retar')+'</button></div>').join('');
 }
 async function challengeToRoom(code,name,btn){
   if(roomChallengeBusy)return;
@@ -2886,37 +3178,9 @@ async function challengeToRoom(code,name,btn){
   }finally{roomChallengeBusy=false}
 }
 async function enhanceFriends(force){
-  const body=document.getElementById('modalbody');if(!body)return;
-  let box=document.getElementById('whoon-friends');
-  if(box&&!force)return;
-  if(!box){box=document.createElement('div');box.id='whoon-friends';body.appendChild(box)}
-  box.innerHTML='<div class="lab" style="margin-top:16px">📥 Buzón de solicitudes</div><p style="color:var(--mut)">Revisando solicitudes y quién está en línea…</p>';
-  const reqs=await syncFriendRequests();
-  const friends=friendsList();
-  const presence=await fetchPresence(friends);
-  const el=document.getElementById('whoon-friends');if(!el||!el.isConnected)return;
-  const inbox=(reqs.incoming||[]).filter(r=>r.status==='pending');
-  const sent=(reqs.outgoing||[]).filter(r=>r.status==='pending'||r.status==='rejected');
-  el.innerHTML='<div class="lab" style="margin-top:16px">📥 Buzón de solicitudes'+(inbox.length?' ('+inbox.length+')':'')+'</div>'
-    +(reqs.error?'<p style="color:var(--mut)">No se pudo revisar el buzón. Revisa tu conexión y vuelve a abrir Amigos.</p>'
-      :inbox.length?inbox.map(r=>'<p>👥 <b>'+esc(r.name||'Sin nombre')+'</b> te envió una solicitud.'
-          +'<br><button class="pri" data-friend-accept="'+esc(r.from)+'" data-friend-name="'+esc(r.name||'Sin nombre')+'" type="button">✅ Aceptar</button> '
-          +'<button class="sec" data-friend-reject="'+esc(r.from)+'" data-friend-name="'+esc(r.name||'Sin nombre')+'" type="button">❌ Rechazar</button></p>').join('')
-      :'<p style="color:var(--mut)">No tienes solicitudes pendientes.</p>')
-    +(sent.length?'<div class="lab" style="margin-top:16px">Solicitudes enviadas</div>'+sent.map(r=>'<p>👥 <b>'+esc(r.toName||'Sin nombre')+'</b> · '
-        +(r.status==='pending'?'<span style="color:var(--mut)">Pendiente de respuesta</span>'
-          :'<span style="color:#ff6b5e">Rechazada</span><br><button class="sec" data-friend-resend="'+esc(r.to)+'" data-friend-name="'+esc(r.toName||'Sin nombre')+'" type="button">Enviar otra vez</button>')
-        +'</p>').join(''):'')
-    +'<div class="lab" style="margin-top:16px">Tus amigos</div>'
-    +(friends.length?friends.map(f=>{
-        const online=(nowS()-(presence['PRES-'+f.code]||0))<150;
-        return '<p>👥 <b>'+esc(f.name)+'</b> '+(online?'<span style="color:#35d461;font-weight:800">● En línea</span>':'<span style="color:var(--mut)">○ No está jugando</span>')
-          +'<br><button class="pri" data-whoon-challenge="'+esc(f.code)+'" data-whoon-fname="'+esc(f.name)+'" type="button">⚔️ Retar a Adivina quién</button> '
-          +'<button class="sec" data-whoon-dm="'+esc(f.code)+'" data-whoon-fname="'+esc(f.name)+'" type="button">💬 Chat</button> '
-          +'<button class="sec" data-friend-delete="'+esc(f.code)+'" data-friend-name="'+esc(f.name)+'" type="button" style="color:#ff6b5e;border-color:#ff6b5e">🗑 Eliminar</button></p>';
-      }).join('')
-      :'<p>Todavía no tienes amigos. Envía una solicitud por nombre o invítalos con tu link.</p>');
-  if(!reqs.error)markFriendReqSeen(reqs);
+  if(document.getElementById('fxf-friends-inbox')){await renderFriendsInbox();return}
+  if(document.getElementById('fxf-friends-home')){await renderFriendsHome();return}
+  openFriendsHome();
 }
 async function challengeFriend(code,name){
   if(!myName()){notice('Primero pon tu nombre en Ajustes.');return}
@@ -2935,12 +3199,17 @@ async function openDM(code,name){
     else await sbSend('POST','/rest/v1/matches',{id,seed:0,host:JSON.stringify({msgs:[]}),guest:null,host_score:0,guest_score:0});
   }catch(e){notice('Sin conexión.');return}
   const draw=list=>{
-    openModal('<div class="lab">💬 Chat con '+esc(name)+'</div>'
+    openModal('<div class="lab">💬 Chat con <span id="whoon-dmtitle">'+esc(name)+'</span></div>'
       +'<div class="chatbox" id="whoon-dmbox">'+(list.length?list.map(m=>'<p class="'+(m.from===myCode()?'me':'')+'"><b>'+esc(m.name)+':</b> '+esc(m.text)+'</p>').join(''):'<p class="sys">Todavía no hay mensajes. Saluda o rétalo a Adivina quién.</p>')+'</div>'
       +'<div class="whorow"><input id="whoon-dmin" placeholder="Escribe un mensaje…" autocomplete="off" maxlength="240">'
       +'<button class="pri" id="whoon-dmsend" data-whoon-dmcode="'+esc(code)+'" data-whoon-fname="'+esc(name)+'" type="button">Enviar</button></div>'
       +'<p><button class="sec" data-whoon-challenge="'+esc(code)+'" data-whoon-fname="'+esc(name)+'" type="button">⚔️ Retar a Adivina quién</button></p>');
     const b=document.getElementById('whoon-dmbox');if(b)b.scrollTop=b.scrollHeight;
+    fetchProfiles([code]).then(profiles=>{
+      const title=document.getElementById('whoon-dmtitle');
+      const p=profiles[code]||{};
+      if(title)title.innerHTML=framedNameHTML(p.name||name,p.marco||'',p.uid||0);
+    }).catch(()=>{});
   };
   draw(msgs);
   if(dmTimer)clearInterval(dmTimer);
@@ -3007,6 +3276,37 @@ document.addEventListener('click',async e=>{
   if(t.id==='whoon-abandon-confirm'){await confirmAbandon();return}
   if(t.id==='whoon-home'||t.id==='whoon-exit'){abandonConfirmOpen=false;stopPoll();cur=null;showMiniGames();return}
   if(t.id==='friend-home'){openFriendsHome();return}
+  if(t.id==='friend-add-open'){openAddFriend();return}
+  if(t.id==='friend-inbox-open'){openFriendsInbox();return}
+  if(t.id==='friend-edit-open'){openEditProfile();return}
+  const marcoPick=t.closest&&t.closest('[data-fxf-marco-pick]');
+  if(marcoPick){
+    const box=document.getElementById('fxf-marco-picks');
+    if(box){box.dataset.marco=marcoPick.dataset.fxfMarcoPick||'';
+      box.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===marcoPick));}
+    const prev=document.getElementById('fxf-profile-preview');
+    const inp=document.getElementById('fxf-namein');
+    if(prev)prev.innerHTML=framedNameHTML((inp&&inp.value.trim())||myName()||'Tu nombre',
+      marcoPick.dataset.fxfMarcoPick||'',Number(localStorage.getItem('fxf-uid-num')||0));
+    return;
+  }
+  if(t.id==='fxf-namesave'){
+    const inp=document.getElementById('fxf-namein');
+    const v=inp?inp.value.trim().slice(0,24):'';
+    if(!v){notice('Escribe tu nombre.');return}
+    const box=document.getElementById('fxf-marco-picks');
+    const marco=box?(box.dataset.marco||''):'';
+    localStorage.setItem('fxf-name',v);
+    if(validMarco(marco))localStorage.setItem('fxf-marco',marco);
+    else localStorage.removeItem('fxf-marco');
+    await registerMe();
+    await syncMyProfile();
+    if(typeof greet==='function')greet();
+    if(typeof acctBtn==='function')acctBtn();
+    openFriendsHome();
+    notice('Nombre guardado ✓ Así te verán tus amigos.');
+    return;
+  }
   const fAccept=t.closest&&t.closest('[data-friend-accept]');
   if(fAccept){await answerFriendRequest(fAccept.dataset.friendAccept,fAccept.dataset.friendName,true,fAccept);return}
   const fReject=t.closest&&t.closest('[data-friend-reject]');
@@ -3017,7 +3317,7 @@ document.addEventListener('click',async e=>{
   if(fDelete){openDeleteFriendConfirm(fDelete.dataset.friendDelete,fDelete.dataset.friendName);return}
   const fDeleteOk=t.closest&&t.closest('[data-friend-delete-confirm]');
   if(fDeleteOk){await confirmDeleteFriend(fDeleteOk.dataset.friendDeleteConfirm,fDeleteOk.dataset.friendName,fDeleteOk);return}
-  if(t.id==='mfriends'||t.id==='friendsbtn'){setTimeout(()=>enhanceFriends(),60);return}
+  if(t.id==='mfriends'||t.id==='friendsbtn'){openFriendsHome();return}
   if(t.id==='whoon-retar-amigos'){await openRoomFriends();return}
   if(t.id==='whoon-roomfriends-close'){const modal=document.getElementById('modal');if(modal)modal.hidden=true;return}
   const roomChal=t.closest&&t.closest('[data-whoon-room-challenge]');
@@ -3082,6 +3382,8 @@ document.addEventListener('click',async e=>{
   }
 });
 document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target&&e.target.id==='friendin'){e.preventDefault();const b=document.getElementById('friendadd');if(b)b.click()}
+  if(e.key==='Enter'&&e.target&&e.target.id==='fxf-namein'){e.preventDefault();const b=document.getElementById('fxf-namesave');if(b)b.click()}
   if(e.key==='Enter'&&e.target&&e.target.id==='whoon-in'){e.preventDefault();const b=document.getElementById('whoon-askfree');if(b&&!b.disabled)b.click()}
   if(e.key==='Enter'&&e.target&&e.target.id==='whoon-dmin'){e.preventDefault();const b=document.getElementById('whoon-dmsend');if(b)b.click()}
   if(e.key==='Enter'&&e.target&&e.target.id==='whoon-code'){e.preventDefault();const b=document.getElementById('whoon-join');if(b)b.click()}
@@ -3089,8 +3391,8 @@ document.addEventListener('keydown',e=>{
 /* Entrada actualizada: online primero, local sigue. */
 window.showWhoEntry=showWhoEntryOnline;
 window.FXFWhoOnline={create:createRoom,join:joinRoom,entry:showWhoEntryOnline,challenge:challengeFriend,dm:openDM,
-  _test:{newState,actJoin,actChoose,actAskPreset,actAskFree,actAnswer,actElim,actTimeout,actGuess,actSurrender,actRematch,onlineStreakGet,onlineStreakSet,TURN_SECONDS,ANSWER_SECONDS,DECIDE_SECONDS,friendReqId,parseFriendReq,syncFriendRequests,requestFriend}};
-heartbeat();setInterval(heartbeat,45000);
+  _test:{newState,actJoin,actChoose,actAskPreset,actAskFree,actAnswer,actElim,actTimeout,actGuess,actSurrender,actRematch,onlineStreakGet,onlineStreakSet,TURN_SECONDS,ANSWER_SECONDS,DECIDE_SECONDS,friendReqId,parseFriendReq,syncFriendRequests,requestFriend,reservedUidForName,fmtUid,framedNameHTML,ensureMyUid,syncMyProfile,fetchProfiles,searchFriends}};
+heartbeat();setInterval(heartbeat,45000);syncMyProfile();
 setTimeout(checkFriendRequests,2500);setInterval(checkFriendRequests,60000);
 setTimeout(checkChallenge,3500);setInterval(checkChallenge,25000);
 try{
