@@ -471,11 +471,43 @@ if(e.target.id==='vsplay'){document.getElementById('modal').hidden=true;$("mday"
 },true);
 </script><script>
 /* minigames */
+const miniEsc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const miniNorm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+function startMini(diff,artistIdx){
+  const pool=S.filter(x=>x.ly&&(artistIdx==null||x.a.includes(artistIdx)));
+  if(!pool.length){openModal('<div class="lab">Sin canciones con letra</div><p>Este artista todavía no tiene una estrofa registrada. Elige otro.</p><p><button class="pri" id="mini1" type="button">Volver</button></p>');return}
+  const song=pool[Math.floor(Math.random()*pool.length)];
+  const artists=song.a.map(i=>A[i]);
+  const chosen=artistIdx==null?'':A[artistIdx];
+  localStorage.setItem('fxf-mini',JSON.stringify({title:song.t,artists,artistIndices:song.a,chosenArtist:chosen,diff,ly:song.ly||'',alb:song.alb||'',yr:song.yr||''}));
+  const heading=diff==='facil'?'FÁCIL · '+miniEsc(chosen):diff==='dificil'?'DIFÍCIL · '+miniEsc(chosen):'MEDIO · Artista aleatorio';
+  const instruction=diff==='medio'?'Te damos el título y la estrofa. Adivina de qué artista es (vale cualquiera de los que cantan en la canción).':diff==='facil'?'Elegiste a '+miniEsc(chosen)+'. Adivina el título de su canción.':'Elegiste a '+miniEsc(chosen)+'. Adivina el título sin la ayuda de los guiones.';
+  const clue=diff==='medio'?'<p><b>'+miniEsc(song.t)+'</b></p>':diff==='facil'?'<p>'+miniEsc(song.t.toUpperCase().replace(/[A-ZÁÉÍÓÚÑ0-9]/g,'_ '))+'</p>':'';
+  const placeholder=diff==='medio'?'Nombre del artista':'Título de la canción';
+  openModal('<div class="lab">'+heading+'</div><p>'+instruction+'</p><p>🎵 Estrofa: “'+miniEsc(song.ly)+'”</p>'+clue+'<p><input id="miniin" placeholder="'+placeholder+'" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>');
+}
 document.addEventListener('click',e=>{
 if(e.target.id==='minibtn'){openModal('<div class="lab">🎮 Mini Juegos</div><p><button class="pri" id="mini1" type="button">🎤 Adivina la canción</button></p><p>Pronto más juegos.</p>');return}
-if(e.target.id==='mini1'){openModal('<div class="lab">Adivina la canción</div><p><button class="sec" data-diff="facil" type="button">Fácil: adivina el título</button></p><p><button class="sec" data-diff="medio" type="button">Medio: ¿de quién es?</button></p><p><button class="sec" data-diff="dificil" type="button">Difícil: título + completa</button></p>');return}
-const d=e.target.closest('[data-diff]');if(d){const pool=S.filter(x=>x.ly);const song=(pool.length?pool:S)[Math.floor(Math.random()*(pool.length?pool:S).length)];const title=song.t.toUpperCase();const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');localStorage.setItem('fxf-mini',JSON.stringify({title,artist:song.a||'',diff:d.dataset.diff,ly:song.ly||'',alb:song.alb||'',yr:song.yr||''}));openModal('<div class="lab">'+d.dataset.diff.toUpperCase()+'</div><p>🎵 Estrofa: “'+esc(song.ly||'…')+'”</p><p>'+title.replace(/[A-ZÁÉÍÓÚÑ]/g,'_ ')+'</p><p><input id="miniin" placeholder="Tu respuesta" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>');return}
-if(e.target.id==='minicheck'){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');const v=document.getElementById('miniin').value.trim().toUpperCase();openModal(v===m.title?'<div class="lab">¡Correcto! ✓</div><p>'+m.title+'</p>':'<div class="lab">No es esa</div><p>Era: '+m.title+'</p>');return}
+if(e.target.id==='mini1'){openModal('<div class="lab">Adivina la canción</div><p><b>Fácil:</b> eliges artista y adivinas el título.</p><p><b>Medio:</b> el artista es aleatorio, no lo eliges; te damos título y estrofa y adivinas de quién es.</p><p><b>Difícil:</b> eliges artista y adivinas el título sin guiones de ayuda.</p><p><button class="sec" data-diff="facil" type="button">Fácil: elige artista</button></p><p><button class="sec" data-diff="medio" type="button">Medio: artista aleatorio</button></p><p><button class="sec" data-diff="dificil" type="button">Difícil: elige artista</button></p>');return}
+const d=e.target.closest('[data-diff]');
+if(d){
+  if(d.dataset.diff==='medio'){startMini('medio',null);return}
+  const diff=d.dataset.diff;
+  const buttons=A.map((name,i)=>'<button class="sec" data-mini-artist="'+i+'" data-mini-diff="'+diff+'" type="button">'+miniEsc(name)+'</button>').join('');
+  openModal('<div class="lab">'+(diff==='facil'?'Fácil':'Difícil')+': elige artista</div><p>Solo saldrán canciones de ese artista que tengan estrofa registrada.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+buttons+'</div><p><button class="txt" id="mini1" type="button">← Cambiar nivel</button></p>');
+  return;
+}
+const ab=e.target.closest('[data-mini-artist]');
+if(ab){startMini(ab.dataset.miniDiff,Number(ab.dataset.miniArtist));return}
+if(e.target.id==='minicheck'){
+  const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');
+  const v=miniNorm(document.getElementById('miniin').value);
+  const artists=m.artists||[];
+  const ok=m.diff==='medio'?artists.some(name=>miniNorm(name)===v):v===miniNorm(m.title);
+  const answer=miniEsc(m.title||'')+(artists.length?' — '+miniEsc(artists.join(', ')):'');
+  openModal(ok?'<div class="lab">¡Correcto! ✓</div><p>'+answer+'</p><p><button class="pri" id="mini1" type="button">Jugar otra</button></p>':'<div class="lab">No es esa</div><p>Era: '+answer+'</p><p><button class="pri" id="mini1" type="button">Jugar otra</button></p>');
+  return;
+}
 },true);
 const _ms3=$("mset").onclick;$("mset").onclick=()=>{_ms3();const b=$("modalbody");if(b&&!document.getElementById('minibtn'))b.insertAdjacentHTML('beforeend','<p><button class="sec" id="minibtn" type="button">🎮 Mini Juegos</button></p>')};
 </script><script>
@@ -486,7 +518,7 @@ if(e.target.id==='mfriends'){openModal('<div class="lab">👥 Amigos</div><p><bu
 </script><script>
 /* mini screen */
 document.addEventListener('click',e=>{
-if(e.target.id==='mmini'){e.stopImmediatePropagation();document.getElementById('menu').hidden=true;let sc=document.getElementById('miniscreen');if(!sc){sc=document.createElement('main');sc.id='miniscreen';document.body.appendChild(sc)}sc.hidden=false;sc.innerHTML='<p><button class="txt" id="miniback" type="button">← Menú</button></p><h1>🎮<br>Mini Juegos</h1><p class="tag">Elige un juego. En Adivina la canción: Fácil y Difícil escoges artista; Medio es artista aleatorio, tú adivinas de quién es.</p><p><button class="pri" id="mini1" type="button">🎤 Adivina la canción</button></p>';return}
+if(e.target.id==='mmini'){e.stopImmediatePropagation();document.getElementById('menu').hidden=true;let sc=document.getElementById('miniscreen');if(!sc){sc=document.createElement('main');sc.id='miniscreen';document.body.appendChild(sc)}sc.hidden=false;sc.innerHTML='<p><button class="txt" id="miniback" type="button">← Menú</button></p><h1>🎮<br>Mini Juegos</h1><p class="tag">Elige un juego. En Adivina la canción: en <b>Fácil</b> y <b>Difícil</b> escoges el artista y solo salen canciones suyas con estrofa; en <b>Medio</b> no escoges, el artista sale aleatorio y tú adivinas de quién es.</p><p><button class="pri" id="mini1" type="button">🎤 Adivina la canción</button></p>';return}
 if(e.target.id==='miniback'){document.getElementById('miniscreen').hidden=true;document.getElementById('menu').hidden=false;return}
 },true);
 </script></body>
