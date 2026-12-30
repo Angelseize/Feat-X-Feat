@@ -2506,6 +2506,10 @@ function renderOnline(){
          ready:!!(opp&&st.ready&&st.ready[oppOf(role)]&&st.phase!=='done')})
     +'</div>'
     +'<section class="who-status" aria-label="Estado de la partida">'+head+'</section>'
+    +(st.phase==='playing'
+      ?'<div class="whorow"><select id="whoon-guesssel" aria-label="Adivinar artista" '+(canGuess?'':'disabled')+'>'+guessOpts+'</select>'
+        +'<button class="pri" id="whoon-guess" type="button" '+(canGuess?'':'disabled')+'>🎯 Adivinar</button></div>'
+      :'')
     +'<section class="who-chatpanel" aria-label="Chat de la partida"><div class="who-chathead"><span class="lab">Chat</span><span>'+(st.phase==='playing'?(myTurn?'Tu turno':'Turno de '+(opp?opp.name:'tu rival')):'Partida')+'</span></div>'
       +'<div class="chatbox" id="whoonchat">'+chat+'</div>'
       +(st.phase==='playing'
@@ -2529,9 +2533,7 @@ function renderOnline(){
     +'<section class="who-section who-board" id="whoon-board" aria-label="Tu tablero"'+(whoOnBoardOpen?'':' hidden')+'><div class="who-boardhead"><span class="lab">Tu tablero</span><span>Quedan '+remaining+' candidatos · '+(me.q||0)+' preguntas</span></div>'
       +'<div class="who-grid">'+cards+'</div>'
       +(st.phase==='playing'
-        ?'<div class="whorow"><select id="whoon-guesssel" aria-label="Adivinar artista" '+(canGuess?'':'disabled')+'>'+guessOpts+'</select>'
-          +'<button class="pri" id="whoon-guess" type="button" '+(canGuess?'':'disabled')+'>Adivinar</button></div>'
-          +'<p><button class="sec" id="whoon-surrender" type="button">🏳️ Rendirme</button></p>'
+        ?'<p><button class="sec" id="whoon-surrender" type="button">🏳️ Rendirme</button></p>'
         :'')
     +'</section>'
     +onlineStreakHTML()+whoCreditsHTML());
