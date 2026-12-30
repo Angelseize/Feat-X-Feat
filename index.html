@@ -199,7 +199,7 @@ html,body{overflow-x:hidden;max-width:100%}
 </div>
 <p id="msg" role="status"></p>
 <div id="rect" hidden><button class="sec" id="rbtn" type="button">Rectificar: sí la cantan juntos</button></div>
-<div class="row"><button class="sec" id="usepista" type="button">Usar pista</button><button class="sec" id="usepistaano" type="button">📅 Pista año</button><button class="sec" id="usepistaalbum" type="button">💿 Pista álbum</button><button class="sec" id="useextra" type="button">Intento extra</button><button class="sec" id="userevelar" type="button">Revelar elegida</button><button class="sec" id="userevelarrnd" type="button">Revelar aleatoria</button><button class="sec" id="usedoble" type="button">✖️ Doble notas</button></div><div class="row"><button class="sec" id="fin" type="button">Rendirse</button><span class="sp"></span><button class="txt" id="rnd" type="button" hidden>Tablero nuevo</button><button class="txt" id="day" type="button" hidden>Tablero diario</button><button class="txt" id="stats" type="button">Estadísticas</button><button class="txt" id="snd" type="button">Sonido: sí</button><button class="txt" id="rank" type="button">Ranking</button><button class="txt" id="acct" type="button" hidden>Cuenta</button></div><div id="statsbox" hidden></div><div id="rankbox" hidden></div>
+<div class="row"><button class="sec" id="usepista" type="button">Usar pista</button><button class="sec" id="usepistaano" type="button">📅 Pista año</button><button class="sec" id="usepistaalbum" type="button">💿 Pista álbum</button><button class="sec" id="useextra" type="button">Intento extra</button><button class="sec" id="userevelar" type="button">Revelar elegida</button><button class="sec" id="userevelarrnd" type="button">Revelar aleatoria</button><button class="sec" id="usedoble" type="button">✖️ Doble notas</button><button class="sec" id="gameshop" type="button">🛒 Tienda en partida</button></div><div class="row"><button class="sec" id="fin" type="button">Rendirse</button><span class="sp"></span><button class="txt" id="rnd" type="button" hidden>Tablero nuevo</button><button class="txt" id="day" type="button" hidden>Tablero diario</button><button class="txt" id="stats" type="button">Estadísticas</button><button class="txt" id="snd" type="button">Sonido: sí</button><button class="txt" id="rank" type="button">Ranking</button><button class="txt" id="acct" type="button" hidden>Cuenta</button></div><div id="statsbox" hidden></div><div id="rankbox" hidden></div>
 <div id="end" hidden></div>
 </main><div id="modal" hidden><div class="box"><button class="x" id="modalx" type="button" aria-label="Cerrar">×</button><div id="modalbody"></div></div></div>
 <div id="sheet" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="st2"><div class="lab" id="slab"></div><h2 id="st2"></h2><p id="smine"></p><div id="slist"></div><p>Menos % es mejor.</p><div class="row"><button class="sec" id="sclose" type="button">Cerrar</button></div></div></div>
@@ -232,7 +232,7 @@ const score=()=>F.reduce((a,f)=>a+(done(f)?(f.real!=null?f.real:f.pct):100),0);
 const buzz=p=>{try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}};
 let AC=null;function beep(f,d=.12,type='sine',g=.08){if(!soundOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,AC.currentTime);v.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 const sfx={ok:()=>{beep(660,.1);setTimeout(()=>beep(880,.14),70);buzz(30)},bad:()=>{beep(160,.22,'sawtooth',.05);buzz([60,40,60])},end:()=>{[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.18),i*110));buzz([40,40,80])},tap:()=>beep(440,.05,'sine',.03)};
-function save(){try{const k=mode==='day'?'fxf-save-day-'+dayNo():mode==='arch'?'fxf-save-arch-'+B.seed:'fxf-save-rnd';localStorage.setItem(k,JSON.stringify({seed:B.seed,label,mode,F,used:[...used],left,sel,over,rectLeft,counted}))}catch(e){}}
+function save(){try{const k=mode==='day'?'fxf-save-day-'+dayNo():mode==='arch'?'fxf-save-arch-'+B.seed:'fxf-save-rnd';localStorage.setItem(k,JSON.stringify({seed:B.seed,label,mode,F,used:[...used],left,sel,over,rectLeft,counted,q:($('q')?$('q').value:'')}))}catch(e){}}
 function stats(){try{return JSON.parse(localStorage.getItem('fxf-stats'))||{games:0,best:null,total:0,filled:0,daily:{}}}catch(e){return{games:0,best:null,total:0,filled:0,daily:{}}}}
 
 const SB={url:"https://wbdweupuzbwaqgscvrcg.supabase.co",key:"sb_publishable_LRrEaQnPNiDOtN68frS1Kw_gwek0BDE"};
@@ -357,7 +357,7 @@ $("day").onclick=()=>start(20260000+dayNo(),`Tablero #${dayNo()}`,"day");
 
 function showMenu(){$("menu").hidden=false;$("game").hidden=true;setCoins(coins())}
 function showGame(){$("menu").hidden=true;$("game").hidden=false;setCoins(coins())}
-function loadSave(k){try{const sv=JSON.parse(localStorage.getItem(k));if(!sv||!sv.seed)return false;start(sv.seed,sv.label,sv.mode);F=sv.F;used=new Set(sv.used);left=sv.left;sel=sv.sel;over=sv.over;rectLeft=sv.rectLeft;counted=!!sv.counted;sentOnline=over;render();return true}catch(e){return false}}
+function loadSave(k){try{const sv=JSON.parse(localStorage.getItem(k));if(!sv||!sv.seed)return false;start(sv.seed,sv.label,sv.mode);F=sv.F;used=new Set(sv.used);left=sv.left;sel=sv.sel;over=sv.over;rectLeft=sv.rectLeft;counted=!!sv.counted;sentOnline=over;render();if($('q')&&sv.q)$('q').value=sv.q;return true}catch(e){return false}}
 $("back").onclick=showMenu;
 $("mday").onclick=()=>{showGame();if(!loadSave('fxf-save-day-'+dayNo()))$("day").click()};
 $("mrnd").onclick=()=>{let has=false;try{const sv=JSON.parse(localStorage.getItem('fxf-save-rnd'));has=!!(sv&&sv.seed&&!sv.over)}catch(e){}if(has){openModal('<div class="lab">Partida en curso</div><p>Comenzaste una partida, ¿quieres continuar?</p><p><button class="go" id="cont-rnd" type="button">Sí</button> <button class="sec" id="new-rnd" type="button">Nueva Partida</button></p>')}else{showGame();$("rnd").click()}};
@@ -601,7 +601,8 @@ function renderMini(html){
 }
 function showMiniGames(){
   const locked=Array.from({length:3},()=>'<button class="minicard locked" type="button" disabled aria-disabled="true"><span class="ico">🔒</span><span>Próximamente</span><small>Cada juego nuevo suma otro candadito</small></button>').join('');
-  renderMini('<p><button class="txt" id="miniback" type="button">← Menú</button></p><h1>🎮<br>Mini Juegos</h1><p class="tag">Gana notas en cada ronda: <b>Fácil ♪10 · Medio ♪25 · Difícil ♪50</b>. Puedes cambiar la dificultad en cada partida para mantener tu racha. En Adivina y Completa: Fácil/Difícil eliges artista; Medio es aleatorio.</p>'+miniStreakHTML()+'<div class="minigames">'
+  const resume=miniActiveState();const resumeHtml=resume?'<p><button class="pri" id="miniresume" type="button">▶ Continuar partida guardada: '+miniEsc(resume.title||'minijuego')+'</button></p><p style="color:var(--hot);font-weight:700">Tu partida se guardó sola. Puedes salir y volver sin perder la canción.</p>':'';
+  renderMini('<p><button class="txt" id="miniback" type="button">← Menú</button></p><h1>🎮<br>Mini Juegos</h1>'+resumeHtml+'<p class="tag">Gana notas en cada ronda: <b>Fácil ♪10 · Medio ♪25 · Difícil ♪50</b>. Puedes cambiar la dificultad en cada partida para mantener tu racha. En Adivina y Completa: Fácil/Difícil eliges artista; Medio es aleatorio. Fácil usa canciones más conocidas, Difícil las menos conocidas y Medio las intercala.</p>'+miniStreakHTML()+'<div class="minigames">'
   +'<button class="minicard" id="mini1" type="button"><span class="ico">🎤</span><span>Adivina la canción</span><small>Estrofa, título y artista</small></button>'
   +'<button class="minicard" id="mini2" type="button"><span class="ico">✍️</span><span>Completa la letra</span><small>La palabra que falta</small></button>'
   +'<button class="minicard" id="mini3" type="button"><span class="ico">💿</span><span>Álbum o sencillo</span><small>¿Dónde salió la canción?</small></button>'
@@ -638,30 +639,75 @@ function miniArtistPicker(game,diff){
   const buttons=A.map((name,i)=>'<button class="sec" data-pick-artist="'+i+'" data-pick-game="'+game+'" data-pick-diff="'+diff+'" type="button">'+miniEsc(name)+'</button>').join('');
   renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><div class="lab">'+(diff==='facil'?'Fácil':'Difícil')+': elige artista</div><p>Solo saldrán canciones de ese artista.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+buttons+'</div>');
 }
-function startCompleta(diff,artistIdx){
+
+/* Popularidad aproximada: sin cifras inventadas. Señales disponibles: hits conocidos de la base,
+   sencillo/remix, número de artistas en el feat, letra registrada y época. Solo ordena bandas. */
+const MINI_HITS=new Set(['57','105f','abusadora','ahoramellama','china','dakiti','diles','elcielo','escapateconmigo','fiel','heymor','ilikeit','ignorantes','krippykush','lababy','lacancion','lacuriosidad','lainocente','lajeepeta','lajumpa','lanota','losbandoleros','madrid','minina','oa','otrotrago','pfknr','pampam','perronegro','poblado','porfa','quemaspues','rakata','relacion','salyperrea','seleve','secreto','sensualidad','sexymovimiento','situnoviotedejasola','soypeor','tebote','travesuras','tunoviveasi','undia','unanota','x','yandel150','mayorqueyo','lacama','micama','nocheloca','rebota','solita','tarot','besosmoja2','aullando','comounbebe','cuidaoporahi','diosa','medusa','memorias','mojaita','nomeconoce','pasiempre','polaris','quelede','rojo','rosita','seacabo','sigueme','teacuerdas','verteir','volando','yolellego','dondeestas']);
+function miniPopScore(x){
+  let n=0;const t=(x.t||'').toLowerCase(),alb=(x.alb||'').toLowerCase();
+  if(MINI_HITS.has(x.k))n+=60;
+  if(/^sencillo/.test(alb))n+=12;
+  if(/remix/.test(t))n+=8;
+  n+=Math.min(16,(x.a||[]).length*4);
+  if(x.ly)n+=6;
+  if(x.yr>=2017&&x.yr<=2024)n+=10;else if(x.yr>=2025)n+=6;else if(x.yr&&x.yr<=2010&&MINI_HITS.has(x.k))n+=8;
+  return n;
+}
+function miniPopTier(x,pool){
+  const sorted=[...pool].sort((a,b)=>miniPopScore(b)-miniPopScore(a));
+  const i=sorted.indexOf(x),r=pool.length<=1?0:i/(pool.length-1);
+  return r<=.34?'conocida':r>=.67?'poco conocida':'intermedia';
+}
+function miniPick(pool,diff,avoidTitle){
+  let candidates=pool.filter(x=>x.t!==avoidTitle);
+  if(candidates.length<4)candidates=pool;
+  const sorted=[...candidates].sort((a,b)=>miniPopScore(b)-miniPopScore(a));
+  const cut=(a,b)=>sorted.slice(Math.floor(sorted.length*a),Math.max(Math.floor(sorted.length*a)+1,Math.ceil(sorted.length*b)));
+  let band;
+  if(diff==='facil')band=cut(0,.38);
+  else if(diff==='dificil')band=cut(.62,1);
+  else{
+    let turn=0;try{turn=+localStorage.getItem('fxf-mini-medio-turn')||0;localStorage.setItem('fxf-mini-medio-turn',turn+1)}catch(e){}
+    band=[cut(0,.34),cut(.34,.67),cut(.67,1),cut(.34,.67)][turn%4];
+  }
+  if(!band.length)band=sorted;
+  return band[Math.floor(Math.random()*band.length)];
+}
+function miniShuffle(a){return [...a].sort(()=>Math.random()-.5)}
+function miniOptionsHTML(options,label){
+  if(!options||!options.length)return '';
+  return '<div class="lab">'+label+'</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0">'+options.map(o=>'<button class="sec" data-mini-opt="'+miniEsc(o)+'" type="button">'+miniEsc(o)+'</button>').join('')+'</div>';
+}
+function miniSkipShopHTML(){
+  return '<p><button class="sec" id="miniskip" type="button">⏭ Saltar canción</button> <button class="sec" id="minishop" type="button">🛒 Tienda en partida</button></p><p style="color:var(--hot);font-weight:700">Comprar durante la partida cuesta más porque estás en la partida. En la tienda del menú sale más barato.</p>';
+}
+function miniSaveState(m){try{localStorage.setItem('fxf-mini',JSON.stringify(m))}catch(e){}}
+function miniActiveState(){try{const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');return m&&m.active&&['adivina','completa','album'].includes(m.game)?m:null}catch(e){return null}}
+function startCompleta(diff,artistIdx,avoidTitle){
   const pool=S.filter(x=>x.ly&&(artistIdx==null||x.a.includes(artistIdx)));
-  const song=pool[Math.floor(Math.random()*pool.length)];
+  const song=miniPick(pool,diff,avoidTitle);
   const words=song.ly.split(/(\s+)/);const cand=words.map((w,i)=>[w.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g,''),i]).filter(x=>x[0].length>=4);
   const pick=cand[Math.floor(Math.random()*cand.length)]||['amor',0];const answerWord=pick[0];
   const shown=words.map((w,i)=>i===pick[1]?'_____':w).join('');
-  const state={game:'completa',title:song.t,artists:song.a.map(i=>A[i]),artistIdx:artistIdx==null?null:artistIdx,diff,ly:song.ly,alb:song.alb||'',yr:song.yr||'',answerWord,usedPowers:[],active:true};
+  const state={game:'completa',title:song.t,artists:song.a.map(i=>A[i]),artistIdx:artistIdx==null?null:artistIdx,diff,ly:song.ly,shown,alb:song.alb||'',yr:song.yr||'',answerWord,popTier:miniPopTier(song,pool),options:[],draft:'',usedPowers:[],active:true};
   localStorage.setItem('fxf-mini',JSON.stringify(state));
   let options='';
-  if(diff==='facil'){
-    const others=[...new Set(S.filter(x=>x.ly).flatMap(x=>x.ly.split(/\s+/)).map(w=>w.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g,'')).filter(w=>w.length>=4&&w.toLowerCase()!==answerWord.toLowerCase()))].sort(()=>Math.random()-.5).slice(0,2);
-    options='<p>'+[answerWord,...others].sort(()=>Math.random()-.5).map(w=>'<button class="sec" data-complete-opt="'+miniEsc(w)+'" type="button">'+miniEsc(w)+'</button>').join(' ')+'</p>';
+  if(diff!=='dificil'){
+    const others=[...new Set(S.filter(x=>x.ly).flatMap(x=>x.ly.split(/\s+/)).map(w=>w.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g,'')).filter(w=>w.length>=4&&w.toLowerCase()!==answerWord.toLowerCase()))].sort(()=>Math.random()-.5).slice(0,3);
+    state.options=miniShuffle([answerWord,...others]);miniSaveState(state);
+    options=miniOptionsHTML(state.options,'Opciones');
   }
   const titleHtml=diff==='dificil'?'<p>Sin título de ayuda. Escribe la palabra que falta.</p>':'<p>Canción: <b>'+miniEsc(song.t)+'</b> — '+miniEsc(state.artists.join(', '))+'</p>';
-  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniStreakHTML()+'<div class="lab">COMPLETA LA LETRA · '+diff.toUpperCase()+' · ♪'+MINI_REWARD[diff]+'</div>'+titleHtml+'<p>🎵 “'+miniEsc(shown)+'”</p>'+miniPowerButtons(state)+options+'<p><input id="miniin" placeholder="Palabra que falta" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>');
+  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniStreakHTML()+'<div class="lab">COMPLETA LA LETRA · '+diff.toUpperCase()+' · ♪'+MINI_REWARD[diff]+'</div>'+titleHtml+'<p>🎵 “'+miniEsc(shown)+'”</p>'+miniPowerButtons(state)+options+miniSkipShopHTML()+'<p><input id="miniin" placeholder="Palabra que falta" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>');
 }
-function startAlbum(diff,artistIdx){
+function startAlbum(diff,artistIdx,avoidTitle){
   const pool=S.filter(x=>x.alb&&(artistIdx==null||x.a.includes(artistIdx)));
-  const song=pool[Math.floor(Math.random()*pool.length)];
+  const song=miniPick(pool,diff,avoidTitle);
   const isSingle=/^sencillo/i.test(song.alb);
-  const state={game:'album',title:song.t,artists:song.a.map(i=>A[i]),artistIdx:artistIdx==null?null:artistIdx,diff,ly:song.ly||'',alb:song.alb,yr:song.yr||'',isSingle,usedPowers:[],active:true};
+  const state={game:'album',title:song.t,artists:song.a.map(i=>A[i]),artistIdx:artistIdx==null?null:artistIdx,diff,ly:song.ly||'',alb:song.alb,yr:song.yr||'',isSingle,popTier:miniPopTier(song,pool),draft:'',usedPowers:[],active:true};
   localStorage.setItem('fxf-mini',JSON.stringify(state));
   const hint=diff==='facil'?'<p>Pista: salió en '+(song.yr||'año no registrado')+'.</p>':diff==='medio'?'<p>Artistas: '+miniEsc(state.artists.join(', '))+'</p>':'<p>Sin pistas. Tú decides.</p>';
-  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniStreakHTML()+'<div class="lab">ÁLBUM O SENCILLO · '+diff.toUpperCase()+' · ♪'+MINI_REWARD[diff]+'</div><p>¿<b>'+miniEsc(song.t)+'</b> de '+miniEsc(state.artists.join(', '))+' salió en álbum o fue sencillo?</p>'+hint+'<p><button class="pri" data-album-answer="album" type="button">💿 Álbum</button></p><p><button class="pri" data-album-answer="sencillo" type="button">🎵 Sencillo</button></p>');
+  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniStreakHTML()+'<div class="lab">ÁLBUM O SENCILLO · '+diff.toUpperCase()+' · ♪'+MINI_REWARD[diff]+'</div><p>¿<b>'+miniEsc(song.t)+'</b> de '+miniEsc(state.artists.join(', '))+' salió en álbum o fue sencillo?</p>'+hint+'<p><button class="pri" data-album-answer="album" type="button">💿 Álbum</button></p><p><button class="pri" data-album-answer="sencillo" type="button">🎵 Sencillo</button></p>'+miniSkipShopHTML());
 }
 /* Adivina quién queda reservado hasta que exista multijugador: sin entrada activa en Mini Juegos. */
 function whoInitials(name){return name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()}
@@ -676,19 +722,27 @@ function renderWho(m){
   const opts=A.map((name,i)=>'<option value="'+i+'">'+miniEsc(name)+'</option>').join('');
   renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniStreakHTML()+'<div class="lab">🕵️ ADIVINA QUIÉN · ♪50</div><p>Tablero de los 18 artistas. En multijugador cada quien tendrá su secreto y este mismo tablero; por ahora es diseño local con chat simulado.</p><div class="who-grid">'+cards+'</div><div class="lab">Chat</div><div class="chatbox" id="whochat">'+chat+'</div><p><select id="whoask" style="width:100%;padding:12px;border-radius:10px;font-size:16px"><option value="">Preguntar: ¿ha colaborado con…?</option>'+opts+'</select></p><p><button class="sec" id="whoaskbtn" type="button">Preguntar sí/no</button></p><p><input id="whoin" placeholder="Escribe en el chat o tu adivinanza" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="sec" id="whosend" type="button">Enviar chat</button> <button class="pri" id="whoguess" type="button">Adivinar artista</button></p>');
 }
-function startMini(diff,artistIdx){
+function startMini(diff,artistIdx,avoidTitle){
   const pool=S.filter(x=>x.ly&&(artistIdx==null||x.a.includes(artistIdx)));
   if(!pool.length){renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><div class="lab">Sin canciones con letra</div><p>Este artista todavía no tiene una estrofa registrada. Elige otro.</p><p><button class="pri" id="mini1" type="button">Volver</button></p>');return}
-  const song=pool[Math.floor(Math.random()*pool.length)];
+  const song=miniPick(pool,diff,avoidTitle);
   const artists=song.a.map(i=>A[i]);
   const chosen=artistIdx==null?'':A[artistIdx];
-  const state={game:'adivina',title:song.t,artists,artistIndices:song.a,chosenArtist:chosen,artistIdx:artistIdx==null?null:artistIdx,diff,ly:song.ly||'',alb:song.alb||'',yr:song.yr||'',usedPowers:[],active:true};
+  const state={game:'adivina',title:song.t,artists,artistIndices:song.a,chosenArtist:chosen,artistIdx:artistIdx==null?null:artistIdx,diff,ly:song.ly||'',alb:song.alb||'',yr:song.yr||'',popTier:miniPopTier(song,pool),options:[],draft:'',usedPowers:[],active:true};
   localStorage.setItem('fxf-mini',JSON.stringify(state));
   const heading=diff==='facil'?'FÁCIL · '+miniEsc(chosen):diff==='dificil'?'DIFÍCIL · '+miniEsc(chosen):'MEDIO · Artista aleatorio';
   const instruction=diff==='medio'?'Te damos el título y la estrofa. Adivina de qué artista es (vale cualquiera de los que cantan en la canción).':diff==='facil'?'Elegiste a '+miniEsc(chosen)+'. Adivina el título de su canción.':'Elegiste a '+miniEsc(chosen)+'. Adivina el título sin la ayuda de los guiones.';
   const clue=diff==='medio'?'<p><b>'+miniEsc(song.t)+'</b></p>':diff==='facil'?'<p>'+miniEsc(song.t.toUpperCase().replace(/[A-ZÁÉÍÓÚÑ0-9]/g,'_ '))+'</p>':'';
   const placeholder=diff==='medio'?'Nombre del artista':'Título de la canción';
-  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniStreakHTML()+'<div class="lab">'+heading+'</div><p>'+instruction+'</p><p>🎵 Estrofa: “'+miniEsc(song.ly)+'”</p>'+clue+miniPowerButtons(state)+'<p><input id="miniin" placeholder="'+placeholder+'" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>');
+  let options='';
+  if(diff==='facil'){
+    const others=miniShuffle([...new Set(pool.map(x=>x.t).filter(t=>t!==song.t))]).slice(0,3);
+    state.options=miniShuffle([song.t,...others]);miniSaveState(state);options=miniOptionsHTML(state.options,'Opciones de título');
+  }else if(diff==='medio'){
+    const correct=artists[0];const others=miniShuffle(A.filter(name=>!artists.includes(name))).slice(0,3);
+    state.options=miniShuffle([correct,...others]);miniSaveState(state);options=miniOptionsHTML(state.options,'Opciones de artista');
+  }
+  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniStreakHTML()+'<div class="lab">'+heading+'</div><p>'+instruction+'</p><p>🎵 Estrofa: “'+miniEsc(song.ly)+'”</p>'+clue+miniPowerButtons(state)+options+miniSkipShopHTML()+'<p><input id="miniin" placeholder="'+placeholder+'" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>');
 }
 document.addEventListener('click',e=>{
 if(e.target.closest('#streak-continue')){const w=document.getElementById('streakwarn');if(w)w.hidden=true;return}
@@ -793,5 +847,108 @@ document.addEventListener('click',e=>{
 if(e.target.closest('#mmini')){e.stopImmediatePropagation();showMiniGames();return}
 if(e.target.closest('#miniback')){const sc=document.getElementById('miniscreen');if(sc)sc.hidden=true;document.getElementById('menu').hidden=false;return}
 },true);
-</script></body>
+</script>
+<script>
+/* Tienda en partida + saltar + opciones + autoguardado (2026-12-29) */
+const INGAME_ITEMS=[
+  ['pista','💡','Pista',30],['pista-ano','📅','Pista: año',50],['pista-album','💿','Pista: álbum',50],
+  ['extra','➕','Intento extra',40],['revelar-rnd','🎲','Revelar aleatoria',150],['revelar','👁','Revelar elegida',300],['doble','✖️','Doble notas',105]
+];
+const inGamePrice=n=>Math.ceil(n*1.5);
+function openInGameShop(){
+  const inv=invGet();
+  openModal('<div class="lab">🛒 Tienda en partida</div>'
+    +'<p style="color:var(--hot);font-weight:800">Aquí cuesta más porque estás en la partida: los precios son 50% más altos que en la tienda del menú. Si puedes esperar, en el menú sale más barato.</p>'
+    +'<p>♪ <b>'+coins()+'</b> notas musicales</p><div class="shopgrid">'
+    +INGAME_ITEMS.map(x=>{
+      const price=inGamePrice(x[3]);
+      return '<div class="shopcard"><div class="img">'+x[1]+'</div><div class="nm">'+x[2]+'</div>'
+        +'<div style="color:var(--mut);text-decoration:line-through">♪ '+x[3]+' en menú</div>'
+        +'<div class="pr" style="color:var(--hot)">♪ '+price+' en partida</div>'
+        +(inv[x[0]]?'<div style="color:var(--hot);font-weight:700">x'+inv[x[0]]+'</div>':'')
+        +'<button class="go" data-ingame-buy="'+x[0]+'" data-price="'+price+'" type="button">Comprar</button></div>';
+    }).join('')
+    +'</div><p id="ingameshopmsg" style="color:var(--hot);font-weight:700"></p>');
+}
+function renderMiniState(m){
+  if(!m||!m.active){showMiniGames();return}
+  const draft=miniEsc(m.draft||'');
+  if(m.game==='album'){
+    const hint=m.diff==='facil'?'<p>Pista: salió en '+(m.yr||'año no registrado')+'.</p>':m.diff==='medio'?'<p>Artistas: '+miniEsc((m.artists||[]).join(', '))+'</p>':'<p>Sin pistas. Tú decides.</p>';
+    renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniStreakHTML()+'<div class="lab">ÁLBUM O SENCILLO · '+String(m.diff||'medio').toUpperCase()+' · ♪'+(MINI_REWARD[m.diff]||25)+'</div><p style="color:var(--hot);font-weight:700">Partida guardada restaurada.</p><p>¿<b>'+miniEsc(m.title)+'</b> de '+miniEsc((m.artists||[]).join(', '))+' salió en álbum o fue sencillo?</p>'+hint+'<p><button class="pri" data-album-answer="album" type="button">💿 Álbum</button></p><p><button class="pri" data-album-answer="sencillo" type="button">🎵 Sencillo</button></p>'+miniSkipShopHTML());
+    return;
+  }
+  if(m.game==='completa'){
+    const shown=m.shown||String(m.ly||'').replace(m.answerWord||'','_____');
+    const titleHtml=m.diff==='dificil'?'<p>Sin título de ayuda. Escribe la palabra que falta.</p>':'<p>Canción: <b>'+miniEsc(m.title)+'</b> — '+miniEsc((m.artists||[]).join(', '))+'</p>';
+    renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniStreakHTML()+'<div class="lab">COMPLETA LA LETRA · '+String(m.diff||'medio').toUpperCase()+' · ♪'+(MINI_REWARD[m.diff]||25)+'</div><p style="color:var(--hot);font-weight:700">Partida guardada restaurada.</p>'+titleHtml+'<p>🎵 “'+miniEsc(shown)+'”</p>'+miniPowerButtons(m)+miniOptionsHTML(m.options||[],'Opciones')+miniSkipShopHTML()+'<p><input id="miniin" value="'+draft+'" placeholder="Palabra que falta" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>');
+    const pm=document.getElementById('minipowermsg');if(pm&&m.powerMsg)pm.textContent=m.powerMsg;
+    return;
+  }
+  const chosen=m.chosenArtist||(m.artistIdx!=null?A[m.artistIdx]:'');
+  const heading=m.diff==='facil'?'FÁCIL · '+miniEsc(chosen):m.diff==='dificil'?'DIFÍCIL · '+miniEsc(chosen):'MEDIO · Artista aleatorio';
+  const instruction=m.diff==='medio'?'Te damos el título y la estrofa. Adivina de qué artista es (vale cualquiera de los que cantan en la canción).':'Adivina el título de la canción.';
+  const clue=m.diff==='medio'?'<p><b>'+miniEsc(m.title)+'</b></p>':m.diff==='facil'?'<p>'+miniEsc(String(m.title||'').toUpperCase().replace(/[A-ZÁÉÍÓÚÑ0-9]/g,'_ '))+'</p>':'';
+  const placeholder=m.diff==='medio'?'Nombre del artista':'Título de la canción';
+  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniStreakHTML()+'<div class="lab">'+heading+'</div><p style="color:var(--hot);font-weight:700">Partida guardada restaurada.</p><p>'+instruction+'</p><p>🎵 Estrofa: “'+miniEsc(m.ly||'')+'”</p>'+clue+miniPowerButtons(m)+miniOptionsHTML(m.options||[],m.diff==='medio'?'Opciones de artista':'Opciones de título')+miniSkipShopHTML()+'<p><input id="miniin" value="'+draft+'" placeholder="'+placeholder+'" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>');
+  const pm=document.getElementById('minipowermsg');if(pm&&m.powerMsg)pm.textContent=m.powerMsg;
+}
+function autosaveAll(){
+  try{if(typeof B!=='undefined'&&B&&typeof save==='function')save()}catch(e){}
+  try{
+    const m=miniActiveState();const input=document.getElementById('miniin');
+    if(m&&input){m.draft=input.value;miniSaveState(m)}
+  }catch(e){}
+}
+document.addEventListener('input',e=>{
+  if(e.target.id==='miniin'){const m=miniActiveState();if(m){m.draft=e.target.value;miniSaveState(m)}}
+  if(e.target.id==='q')autosaveAll();
+},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)autosaveAll()});
+window.addEventListener('pagehide',autosaveAll);
+window.addEventListener('beforeunload',autosaveAll);
+document.addEventListener('click',e=>{
+  if(e.target.closest('#gameshop')||e.target.closest('#minishop')){autosaveAll();openInGameShop();return}
+  const buy=e.target.closest('[data-ingame-buy]');
+  if(buy){
+    const item=buy.dataset.ingameBuy,price=+buy.dataset.price,inv=invGet();
+    const msg=document.getElementById('ingameshopmsg');
+    if(item==='doble'&&(inv.doble||0)>=2){if(msg)msg.textContent='Doble notas tiene límite x2.';return}
+    if(coins()<price){if(msg)msg.textContent='Te faltan ♪ '+(price-coins())+' notas. En el menú este artículo sale más barato.';return}
+    setCoins(coins()-price);inv[item]=(inv[item]||0)+1;localStorage.setItem('fxf-inv',JSON.stringify(inv));
+    if(typeof invBar==='function')invBar();
+    const m=miniActiveState();
+    document.getElementById('modal').hidden=true;
+    if(m&&!document.getElementById('miniscreen').hidden)renderMiniState(m);
+    else if(typeof invBar==='function')invBar();
+    return;
+  }
+  if(e.target.closest('#miniresume')){renderMiniState(miniActiveState());return}
+  if(e.target.closest('#miniskip')){
+    const m=miniActiveState();if(!m)return;
+    const artistIdx=m.artistIdx==null?null:Number(m.artistIdx);
+    if(m.game==='completa')startCompleta(m.diff||'medio',artistIdx,m.title);
+    else if(m.game==='album')startAlbum(m.diff||'medio',artistIdx,m.title);
+    else startMini(m.diff||'medio',artistIdx,m.title);
+    return;
+  }
+  const opt=e.target.closest('[data-mini-opt]');
+  if(opt){
+    const input=document.getElementById('miniin');if(!input)return;
+    input.value=opt.dataset.miniOpt;autosaveAll();
+    const check=document.getElementById('minicheck');if(check)check.click();
+    return;
+  }
+  if(e.target.closest('#back')||e.target.closest('#miniback')||e.target.closest('#minihome'))autosaveAll();
+},true);
+/* Guarda el texto de la pista usada para restaurarlo al volver. */
+document.addEventListener('click',e=>{
+  if(!e.target.closest('[data-mini-power]'))return;
+  setTimeout(()=>{
+    const m=miniActiveState();const msg=document.getElementById('minipowermsg');
+    if(m&&msg&&msg.textContent){m.powerMsg=msg.textContent;miniSaveState(m)}
+  },0);
+},true);
+</script>
+</body>
 </html>
