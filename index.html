@@ -161,10 +161,21 @@ html,body{overflow-x:hidden;max-width:100%}
 .minicard.locked{opacity:.42;box-shadow:none;cursor:not-allowed}
 .minimulti{margin-top:16px;border:2px solid var(--hot);border-radius:16px;background:linear-gradient(135deg,var(--hot),#ffb03a);color:#141210;box-shadow:6px 6px 0 rgba(255,90,54,.35);padding:26px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;font:900 clamp(28px,8vw,40px)/1.08 "DM Sans",sans-serif;letter-spacing:-.02em}
 .minimulti .ico{font-size:52px;line-height:1}
-.minipowers{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 8px}
-.minipowers button{flex:1 1 30%;min-width:96px}
-.minipowers button:disabled{opacity:.45;cursor:not-allowed}
-#minipowermsg{min-height:0;color:var(--ink);font-size:15px;font-weight:700;text-align:center;margin:10px 0}
+.poweractive{border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#1e1b17,#141210);padding:12px 14px;margin:14px 0 10px;text-align:center}
+.poweractive .patitle{font:700 11px/1.2 "DM Sans",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin-bottom:8px}
+.poweractive .pachips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.poweractive .pachip{border:1px solid var(--hot);color:var(--ink);border-radius:999px;padding:6px 11px;font-weight:800;font-size:14px;background:rgba(255,90,54,.1)}
+.poweractive .panone{color:var(--mut);font-size:14px}
+.powergrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 8px}
+.powercard{border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#1e1b17,#141210);padding:14px 8px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0}
+.powercard.active{border:2px solid var(--hot);box-shadow:4px 4px 0 var(--hot)}
+.powercard .pico{font-size:46px;line-height:1.1}
+.powercard .pname{font-weight:700;font-size:14px;line-height:1.2;min-height:34px;display:flex;align-items:center}
+.powercard .pcount{color:var(--hot);font-weight:800;font-size:15px}
+.powercard button{width:100%;padding:10px 6px;margin-top:auto}
+.powercard button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:380px){.powergrid{gap:8px}.powercard .pico{font-size:40px}.powercard .pname{font-size:13px}}
+#minipowermsg{min-height:0;color:var(--ink);font-size:15px;font-weight:700;text-align:center;margin:10px 0;white-space:pre-line}
 #minipowermsg:empty{display:none}
 .minitop{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;align-items:stretch;margin:12px 0 16px}
 .ministreakmini{border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#1e1b17,#141210);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 4px 6px;min-height:92px}
@@ -215,7 +226,7 @@ html,body{overflow-x:hidden;max-width:100%}
 <p class="tag">Una canción. Dos artistas. Nueve cruces.</p>
 <details><summary>Cómo se juega</summary>
 <p>Toca una casilla y escribe una canción donde canten juntos el artista de la fila y el de la columna. Pueden salir más invitados.</p>
-<p>Tienes 9 intentos; cada intento, acierte o falle, gasta uno. Cada casilla llena suma su rareza (el % de gente que puso esa misma canción) y cada casilla vacía suma 100. Menos es mejor: de 0 a 900. La rareza y tu puntaje se revelan hasta el final. Una canción solo se usa una vez. Si te rindes en una casilla no gastas intento, pero cuenta como vacía.</p></details><div id="balbox" style="display:flex;align-items:center;gap:8px;border:2px solid var(--hot);border-radius:10px;padding:6px 10px;margin:8px 0;font-size:15px;font-weight:800"><span>♪</span><span id="balnum">0</span><button id="pluscode" type="button" style="margin-left:auto;background:var(--hot);color:#111;border:0;border-radius:8px;width:36px;height:36px;font-size:24px;font-weight:800">+</button></div><p class="sub" id="invbar"></p>
+<p>Tienes 9 intentos; cada intento, acierte o falle, gasta uno. Cada casilla llena suma su rareza (el % de gente que puso esa misma canción) y cada casilla vacía suma 100. Menos es mejor: de 0 a 900. La rareza y tu puntaje se revelan hasta el final. Una canción solo se usa una vez. Si te rindes en una casilla no gastas intento, pero cuenta como vacía.</p></details><div id="balbox" style="display:flex;align-items:center;gap:8px;border:2px solid var(--hot);border-radius:10px;padding:6px 10px;margin:8px 0;font-size:15px;font-weight:800"><span>♪</span><span id="balnum">0</span><button id="pluscode" type="button" style="margin-left:auto;background:var(--hot);color:#111;border:0;border-radius:8px;width:36px;height:36px;font-size:24px;font-weight:800">+</button></div><div id="boardactive" class="poweractive" aria-live="polite"></div>
 <div class="g" id="grid"></div>
 <div class="st"><span class="lab">Intentos · vinilos</span><div class="pips" id="pips" aria-label="Intentos restantes"></div></div>
 <div id="ask">
@@ -226,7 +237,7 @@ html,body{overflow-x:hidden;max-width:100%}
 </div>
 <p id="msg" role="status"></p>
 <div id="rect" hidden><button class="sec" id="rbtn" type="button">Rectificar: sí la cantan juntos</button></div>
-<div class="row"><button class="sec" id="usepista" type="button">Usar pista</button><button class="sec" id="usepistaano" type="button">📅 Pista año</button><button class="sec" id="usepistaalbum" type="button">💿 Pista álbum</button><button class="sec" id="useextra" type="button">Intento extra</button><button class="sec" id="userevelar" type="button">Revelar elegida</button><button class="sec" id="userevelarrnd" type="button">Revelar aleatoria</button><button class="sec" id="usedoble" type="button">✖️ Doble notas</button><button class="sec" id="gameshop" type="button">🛒 Tienda en partida</button></div><div class="row"><button class="sec" id="fin" type="button">Rendirse</button><span class="sp"></span><button class="txt" id="rnd" type="button" hidden>Tablero nuevo</button><button class="txt" id="day" type="button" hidden>Tablero diario</button><button class="txt" id="stats" type="button">Estadísticas</button><button class="txt" id="snd" type="button">Sonido: sí</button><button class="txt" id="rank" type="button">Ranking</button><button class="txt" id="acct" type="button" hidden>Cuenta</button></div><div id="statsbox" hidden></div><div id="rankbox" hidden></div>
+<div class="lab" style="margin-top:20px">Poderes</div><div class="powergrid" id="boardpowers"><div class="powercard" data-power-card="pista"><div class="pico" aria-hidden="true">💡</div><div class="pname">Revelar letra inicial</div><div class="pcount" data-power-count="pista">x0</div><button class="sec" id="usepista" type="button">Usar</button></div><div class="powercard" data-power-card="pista-ano"><div class="pico" aria-hidden="true">📅</div><div class="pname">Pista: año</div><div class="pcount" data-power-count="pista-ano">x0</div><button class="sec" id="usepistaano" type="button">Usar</button></div><div class="powercard" data-power-card="pista-album"><div class="pico" aria-hidden="true">💿</div><div class="pname">Pista: álbum</div><div class="pcount" data-power-count="pista-album">x0</div><button class="sec" id="usepistaalbum" type="button">Usar</button></div><div class="powercard" data-power-card="extra"><div class="pico" aria-hidden="true">➕</div><div class="pname">Intento extra</div><div class="pcount" data-power-count="extra">x0</div><button class="sec" id="useextra" type="button">Usar</button></div><div class="powercard" data-power-card="revelar"><div class="pico" aria-hidden="true">👁</div><div class="pname">Revelar elegida</div><div class="pcount" data-power-count="revelar">x0</div><button class="sec" id="userevelar" type="button">Usar</button></div><div class="powercard" data-power-card="revelar-rnd"><div class="pico" aria-hidden="true">🎲</div><div class="pname">Revelar aleatoria</div><div class="pcount" data-power-count="revelar-rnd">x0</div><button class="sec" id="userevelarrnd" type="button">Usar</button></div><div class="powercard" data-power-card="doble"><div class="pico" aria-hidden="true">✖️</div><div class="pname">Doble notas</div><div class="pcount" data-power-count="doble">x0</div><button class="sec" id="usedoble" type="button">Usar</button></div></div><div class="row"><button class="sec" id="gameshop" type="button">🛒 Tienda en partida</button></div><div class="row"><button class="sec" id="fin" type="button">Rendirse</button><span class="sp"></span><button class="txt" id="rnd" type="button" hidden>Tablero nuevo</button><button class="txt" id="day" type="button" hidden>Tablero diario</button><button class="txt" id="stats" type="button">Estadísticas</button><button class="txt" id="snd" type="button">Sonido: sí</button><button class="txt" id="rank" type="button">Ranking</button><button class="txt" id="acct" type="button" hidden>Cuenta</button></div><div id="statsbox" hidden></div><div id="rankbox" hidden></div>
 <div id="end" hidden></div>
 </main><div id="modal" hidden><div class="box"><button class="x" id="modalx" type="button" aria-label="Cerrar">×</button><div id="modalbody"></div></div></div>
 <div id="sheet" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="st2"><div class="lab" id="slab"></div><h2 id="st2"></h2><p id="smine"></p><div id="slist"></div><p>Menos % es mejor.</p><div class="row"><button class="sec" id="sclose" type="button">Cerrar</button></div></div></div>
@@ -246,7 +257,7 @@ if(cells.every(c=>c.length)&&matchable(cells))return{rows,cols,cells,seed}}}
 function pct(B,c,si){const L=B.cells[c],h=s=>((s*2654435761+c*40503+B.seed*97)>>>0)%1009;
 const order=[...L].sort((a,b)=>h(a)-h(b)),tot=L.reduce((a,_,i)=>a+1/(i+1),0);return 100/(order.indexOf(si)+1)/tot}
 const fmt=n=>n<1?n.toFixed(1):Math.round(n);
-let B,F,used,left,sel,over,shake=-1,bad=-1,badTk=0,rectLeft,last=null,DB=null,mode='day',label='',counted=false,soundOn=localStorage.getItem('fxf-sound')!=='0';
+let B,F,used,left,sel,over,shake=-1,bad=-1,badTk=0,rectLeft,last=null,DB=null,mode='day',label='',counted=false,boardPowers=[],soundOn=localStorage.getItem('fxf-sound')!=='0';
 const $=id=>document.getElementById(id);
 const dayNo=()=>Math.max(1,Math.floor((Date.now()-new Date(2026,11,28))/864e5)+1);
 (async()=>{try{if(typeof claude!=="undefined")DB=await claude.use("db")}catch(e){DB=null}})();
@@ -259,7 +270,7 @@ const score=()=>F.reduce((a,f)=>a+(done(f)?(f.real!=null?f.real:f.pct):100),0);
 const buzz=p=>{try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}};
 let AC=null;function beep(f,d=.12,type='sine',g=.08){if(!soundOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.value=f;v.gain.setValueAtTime(g,AC.currentTime);v.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(v).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(e){}}
 const sfx={ok:()=>{beep(660,.1);setTimeout(()=>beep(880,.14),70);buzz(30)},bad:()=>{beep(160,.22,'sawtooth',.05);buzz([60,40,60])},end:()=>{[523,659,784].forEach((f,i)=>setTimeout(()=>beep(f,.18),i*110));buzz([40,40,80])},tap:()=>beep(440,.05,'sine',.03)};
-function save(){try{const k=mode==='day'?'fxf-save-day-'+dayNo():mode==='arch'?'fxf-save-arch-'+B.seed:'fxf-save-rnd';localStorage.setItem(k,JSON.stringify({seed:B.seed,label,mode,F,used:[...used],left,sel,over,rectLeft,counted,q:($('q')?$('q').value:'')}))}catch(e){}}
+function save(){try{const k=mode==='day'?'fxf-save-day-'+dayNo():mode==='arch'?'fxf-save-arch-'+B.seed:'fxf-save-rnd';localStorage.setItem(k,JSON.stringify({seed:B.seed,label,mode,F,used:[...used],left,sel,over,rectLeft,counted,q:($('q')?$('q').value:''),boardPowers}))}catch(e){}}
 function stats(){try{return JSON.parse(localStorage.getItem('fxf-stats'))||{games:0,best:null,total:0,filled:0,daily:{}}}catch(e){return{games:0,best:null,total:0,filled:0,daily:{}}}}
 
 const SB={url:"https://wbdweupuzbwaqgscvrcg.supabase.co",key:"sb_publishable_LRrEaQnPNiDOtN68frS1Kw_gwek0BDE"};
@@ -308,7 +319,7 @@ $("sheet").hidden=false}
 $("sclose").onclick=()=>{$("sheet").hidden=true};
 $("sheet").onclick=e=>{if(e.target===$("sheet"))$("sheet").hidden=true};
 addEventListener("keydown",e=>{if(e.key==="Escape"){$("sheet").hidden=true;$("dlg").hidden=true}});
-function start(seed,lab,md){label=lab;mode=md||'rnd';counted=false;B=makeBoard(seed);F=Array(9).fill(null);used=new Set();left=9;sel=0;over=false;rectLeft=2;last=null;
+function start(seed,lab,md){label=lab;mode=md||'rnd';counted=false;boardPowers=[];B=makeBoard(seed);F=Array(9).fill(null);used=new Set();left=9;sel=0;over=false;rectLeft=2;last=null;
 $("num").textContent=lab;$("msg").textContent="";$("q").value="";$("sug").innerHTML="";$("dlg").hidden=true;$("sheet").hidden=true;render()}
 function render(){if(over){recordStats();saveHistory();awardCoins();onlineSync().then(()=>submitScore())}save();
 let h="<i></i>"+B.cols.map(c=>`<div class="h hc">${A[c]}</div>`).join("");
@@ -368,23 +379,23 @@ const acctBtn=()=>{$("acct").textContent=playerName()?("Cuenta: "+playerName()):
 $("acct").onclick=()=>{const n=prompt("Tu nombre para el ranking:",playerName());if(n!==null){localStorage.setItem('fxf-name',n.trim().slice(0,24));acctBtn()}};
 
 const invGet=()=>JSON.parse(localStorage.getItem('fxf-inv')||'{}');
-$("usepista").onclick=()=>{const inv=invGet();if(!inv.pista){$("msg").textContent="No tienes pistas. Cómprala en la tienda del menú por ♪30.";return}if(over||F[sel])return;inv.pista--;localStorage.setItem('fxf-inv',JSON.stringify(inv));const opts=B.cells[sel].filter(si=>!used.has(si));const si=opts[Math.floor(Math.random()*opts.length)];$("msg").textContent=`Pista: una canción válida empieza con “${S[si].t[0]}” y tiene ${S[si].t.replace(/[^a-záéíóúñ0-9]/gi,'').length} letras/números.`;invBar()};
-$("usepistaano").onclick=()=>{const inv=invGet();if(!inv['pista-ano']){$("msg").textContent="No tienes Pista: año. Cómprala en la tienda del menú por ♪50.";return}if(over||F[sel])return;const opts=B.cells[sel].filter(si=>!used.has(si)&&S[si].yr);if(!opts.length){$("msg").textContent="No hay año registrado para una canción válida de esta casilla. No se gastó tu pista.";return}inv['pista-ano']--;localStorage.setItem('fxf-inv',JSON.stringify(inv));const si=opts[Math.floor(Math.random()*opts.length)];$("msg").textContent=`Pista año: una canción válida de esta casilla salió en ${S[si].yr}.`;invBar()};
-$("usepistaalbum").onclick=()=>{const inv=invGet();if(!inv['pista-album']){$("msg").textContent="No tienes Pista: álbum. Cómprala en la tienda del menú por ♪50.";return}if(over||F[sel])return;const opts=B.cells[sel].filter(si=>!used.has(si)&&S[si].alb);if(!opts.length){$("msg").textContent="No hay álbum registrado para una canción válida de esta casilla. No se gastó tu pista.";return}inv['pista-album']--;localStorage.setItem('fxf-inv',JSON.stringify(inv));const si=opts[Math.floor(Math.random()*opts.length)];const alb=String(S[si].alb);$("msg").textContent=/^sencillo/i.test(alb)?`Pista álbum: una canción válida de esta casilla es ${alb.charAt(0).toLowerCase()+alb.slice(1)}.`:`Pista álbum: una canción válida de esta casilla está en el álbum “${alb}”.`;invBar()};
-$("useextra").onclick=()=>{const inv=invGet();if(!inv.extra){$("msg").textContent="No tienes intentos extra. Cómpralo en la tienda del menú por ♪40.";return}if(over)return;inv.extra--;localStorage.setItem('fxf-inv',JSON.stringify(inv));left=Math.min(12,left+1);$("msg").textContent="Intento extra activado.";render()};
+$("usepista").onclick=()=>{const inv=invGet();if(!inv.pista){$("msg").textContent="No tienes pistas. Cómprala en la tienda del menú por ♪30.";return}if(over||F[sel])return;const opts=B.cells[sel].filter(si=>!used.has(si));if(!opts.length){$("msg").textContent="No queda una canción válida sin usar en esta casilla. No se gastó tu pista.";return}if(!canUseBoardPower('pista'))return;inv.pista--;localStorage.setItem('fxf-inv',JSON.stringify(inv));markBoardPower('pista');const si=opts[Math.floor(Math.random()*opts.length)];$("msg").textContent=`Pista: una canción válida empieza con “${S[si].t[0]}” y tiene ${S[si].t.replace(/[^a-záéíóúñ0-9]/gi,'').length} letras/números.`;invBar()};
+$("usepistaano").onclick=()=>{const inv=invGet();if(!inv['pista-ano']){$("msg").textContent="No tienes Pista: año. Cómprala en la tienda del menú por ♪50.";return}if(over||F[sel])return;const opts=B.cells[sel].filter(si=>!used.has(si)&&S[si].yr);if(!opts.length){$("msg").textContent="No hay año registrado para una canción válida de esta casilla. No se gastó tu pista.";return}if(!canUseBoardPower('pista-ano'))return;inv['pista-ano']--;markBoardPower('pista-ano');localStorage.setItem('fxf-inv',JSON.stringify(inv));const si=opts[Math.floor(Math.random()*opts.length)];$("msg").textContent=`Pista año: una canción válida de esta casilla salió en ${S[si].yr}.`;invBar()};
+$("usepistaalbum").onclick=()=>{const inv=invGet();if(!inv['pista-album']){$("msg").textContent="No tienes Pista: álbum. Cómprala en la tienda del menú por ♪50.";return}if(over||F[sel])return;const opts=B.cells[sel].filter(si=>!used.has(si)&&S[si].alb);if(!opts.length){$("msg").textContent="No hay álbum registrado para una canción válida de esta casilla. No se gastó tu pista.";return}if(!canUseBoardPower('pista-album'))return;inv['pista-album']--;markBoardPower('pista-album');localStorage.setItem('fxf-inv',JSON.stringify(inv));const si=opts[Math.floor(Math.random()*opts.length)];const alb=String(S[si].alb);$("msg").textContent=/^sencillo/i.test(alb)?`Pista álbum: una canción válida de esta casilla es ${alb.charAt(0).toLowerCase()+alb.slice(1)}.`:`Pista álbum: una canción válida de esta casilla está en el álbum “${alb}”.`;invBar()};
+$("useextra").onclick=()=>{const inv=invGet();if(!inv.extra){$("msg").textContent="No tienes intentos extra. Cómpralo en la tienda del menú por ♪40.";return}if(over)return;if(!canUseBoardPower('extra'))return;inv.extra--;localStorage.setItem('fxf-inv',JSON.stringify(inv));markBoardPower('extra');left=Math.min(12,left+1);$("msg").textContent="Intento extra activado.";render()};
 
-$("userevelar").onclick=()=>{const inv=invGet();if(!inv.revelar){$("msg").textContent="No tienes Revelar elegida. Está en la tienda por ♪300.";return}if(over||F[sel])return;const opts=B.cells[sel].filter(si=>!used.has(si));if(!opts.length)return;inv.revelar--;localStorage.setItem('fxf-inv',JSON.stringify(inv));const si=opts.sort((a,b)=>rarity(b,sel)-rarity(a,sel))[0];F[sel]={si,pct:pct(B,sel,si)};used.add(si);beep('ok');$("msg").textContent="Casilla revelada: "+S[si].t;if(F.every(done))over=true;checkEnd();render();save();updateInv()};
+$("userevelar").onclick=()=>{const inv=invGet();if(!inv.revelar){$("msg").textContent="No tienes Revelar elegida. Está en la tienda por ♪300.";return}if(over||F[sel])return;const opts=B.cells[sel].filter(si=>!used.has(si));if(!opts.length)return;if(!canUseBoardPower('revelar'))return;inv.revelar--;markBoardPower('revelar');localStorage.setItem('fxf-inv',JSON.stringify(inv));const si=opts.sort((a,b)=>rarity(b,sel)-rarity(a,sel))[0];F[sel]={si,pct:pct(B,sel,si)};used.add(si);beep('ok');$("msg").textContent="Casilla revelada: "+S[si].t;if(F.every(done))over=true;render();save();invBar()};
 
-$("userevelarrnd").onclick=()=>{const inv=invGet();if(!inv['revelar-rnd']){$("msg").textContent="No tienes Revelar aleatoria. Está en la tienda por ♪150.";return}if(over)return;const empties=F.map((f,i)=>done(f)?-1:i).filter(i=>i>=0);if(!empties.length)return;const cell=empties[Math.floor(Math.random()*empties.length)];const opts=B.cells[cell].filter(si=>!used.has(si));if(!opts.length)return;inv['revelar-rnd']--;localStorage.setItem('fxf-inv',JSON.stringify(inv));const si=opts[Math.floor(Math.random()*opts.length)];F[cell]={si,pct:pct(B,cell,si)};used.add(si);beep('ok');if(F.every(done))over=true;$("msg").textContent="Casilla revelada: "+S[si].t;render();save()};
+$("userevelarrnd").onclick=()=>{const inv=invGet();if(!inv['revelar-rnd']){$("msg").textContent="No tienes Revelar aleatoria. Está en la tienda por ♪150.";return}if(over)return;const empties=F.map((f,i)=>done(f)?-1:i).filter(i=>i>=0);if(!empties.length)return;const cell=empties[Math.floor(Math.random()*empties.length)];const opts=B.cells[cell].filter(si=>!used.has(si));if(!opts.length)return;if(!canUseBoardPower('revelar-rnd'))return;inv['revelar-rnd']--;markBoardPower('revelar-rnd');localStorage.setItem('fxf-inv',JSON.stringify(inv));const si=opts[Math.floor(Math.random()*opts.length)];F[cell]={si,pct:pct(B,cell,si)};used.add(si);beep('ok');if(F.every(done))over=true;$("msg").textContent="Casilla revelada: "+S[si].t;render();save()};
 
-$("usedoble").onclick=()=>{const inv=invGet();if(!inv.doble){$("msg").textContent="No tienes Doble notas. Está en Especial por ♪105.";return}inv.doble--;localStorage.setItem('fxf-inv',JSON.stringify(inv));localStorage.setItem('fxf-doble-until',Date.now()+7*60*1000);$("msg").textContent="Doble notas activo por 7 minutos.";render()};
+$("usedoble").onclick=()=>{const inv=invGet();if(!inv.doble){$("msg").textContent="No tienes Doble notas. Está en Especial por ♪105.";return}if(!canUseBoardPower('doble'))return;inv.doble--;markBoardPower('doble');localStorage.setItem('fxf-inv',JSON.stringify(inv));localStorage.setItem('fxf-doble-until',Date.now()+7*60*1000);$("msg").textContent="Doble notas activo por 7 minutos.";render()};
 $("rnd").onclick=()=>start(Math.floor(Math.random()*1e9),"Tablero aleatorio","rnd");
 $("day").onclick=()=>start(20260000+dayNo(),`Tablero #${dayNo()}`,"day");
 
 
 function showMenu(){$("menu").hidden=false;$("game").hidden=true;setCoins(coins())}
 function showGame(){$("menu").hidden=true;$("game").hidden=false;setCoins(coins())}
-function loadSave(k){try{const sv=JSON.parse(localStorage.getItem(k));if(!sv||!sv.seed)return false;start(sv.seed,sv.label,sv.mode);F=sv.F;used=new Set(sv.used);left=sv.left;sel=sv.sel;over=sv.over;rectLeft=sv.rectLeft;counted=!!sv.counted;sentOnline=over;render();if($('q')&&sv.q)$('q').value=sv.q;return true}catch(e){return false}}
+function loadSave(k){try{const sv=JSON.parse(localStorage.getItem(k));if(!sv||!sv.seed)return false;start(sv.seed,sv.label,sv.mode);F=sv.F;used=new Set(sv.used);left=sv.left;sel=sv.sel;over=sv.over;rectLeft=sv.rectLeft;counted=!!sv.counted;boardPowers=Array.isArray(sv.boardPowers)?sv.boardPowers:[];sentOnline=over;render();if($('q')&&sv.q)$('q').value=sv.q;return true}catch(e){return false}}
 $("back").onclick=showMenu;
 $("mday").onclick=()=>{showGame();if(!loadSave('fxf-save-day-'+dayNo()))$("day").click()};
 $("mrnd").onclick=()=>{let has=false;try{const sv=JSON.parse(localStorage.getItem('fxf-save-rnd'));has=!!(sv&&sv.seed&&!sv.over)}catch(e){}if(has){openModal('<div class="lab">Partida en curso</div><p>Comenzaste una partida, ¿quieres continuar?</p><p><button class="go" id="cont-rnd" type="button">Sí</button> <button class="sec" id="new-rnd" type="button">Nueva Partida</button></p>')}else{showGame();$("rnd").click()}};
@@ -420,7 +431,11 @@ async function resubmitFromHistory(){try{if(localStorage.getItem('fxf-submitted-
 const LANG={es:{day:'Tablero diario',rnd:'Tablero Aleatorio',arch:'Tableros pasados',hist:'Mis tableros',shop:'🛒 Tienda',set:'⚙ Ajustes',rank:'🏆 Ranking'},en:{day:'Daily board',rnd:'Random board',arch:'Past boards',hist:'My boards',shop:'🛒 Shop',set:'⚙ Settings',rank:'🏆 Ranking'}};
 function applyLang(){const l=localStorage.getItem('fxf-lang')||'es',t=LANG[l];$("mrnd").textContent=t.rnd;$("march").textContent=t.arch;$("mhist").textContent=t.hist;$("mshop").textContent=t.shop;$("mset").textContent=t.set;$("mrank").textContent=t.rank;$("mday").firstChild.textContent=t.day}
 
-function invBar(){const inv=invGet(),el=$("invbar");if(el){el.style.fontSize='16px';el.style.fontWeight='700';el.textContent=`💡 Pistas x${inv.pista||0} · 📅 Año x${inv['pista-ano']||0} · 💿 Álbum x${inv['pista-album']||0} · ➕ Intentos extra x${inv.extra||0} · 👁 Revelar x${(inv.revelar||0)+(inv['revelar-rnd']||0)}`}$("usepista").textContent=`💡 Pista x${inv.pista||0}`;const pa=$("usepistaano");if(pa)pa.textContent=`📅 Pista año x${inv['pista-ano']||0}`;const pb=$("usepistaalbum");if(pb)pb.textContent=`💿 Pista álbum x${inv['pista-album']||0}`;$("useextra").textContent=`➕ Intento extra x${inv.extra||0}`;$("userevelar").textContent=`👁 Revelar elegida x${inv.revelar||0}`;$("userevelarrnd").textContent=`🎲 Revelar aleatoria x${inv['revelar-rnd']||0}`}
+const BOARD_POWERS={pista:['💡','Revelar letra inicial'],'pista-ano':['📅','Pista: año'],'pista-album':['💿','Pista: álbum'],extra:['➕','Intento extra'],revelar:['👁','Revelar elegida'],'revelar-rnd':['🎲','Revelar aleatoria'],doble:['✖️','Doble notas']};
+function boardActivePowers(){const list=[...new Set(boardPowers||[])].filter(k=>BOARD_POWERS[k]);if(Date.now()<+(localStorage.getItem('fxf-doble-until')||0)&&!list.includes('doble'))list.push('doble');return list.slice(0,3)}
+function canUseBoardPower(key){const active=boardActivePowers();if(active.includes(key)||active.length<3)return true;$("msg").textContent='Ya tienes 3 poderes diferentes en uso en este tablero: '+active.map(k=>BOARD_POWERS[k][1]).join(', ')+'. No se gastó.';return false}
+function markBoardPower(key){boardPowers=[...new Set([...(boardPowers||[]),key])].slice(0,3);save();invBar()}
+function invBar(){const inv=invGet(),active=boardActivePowers();document.querySelectorAll('[data-power-count]').forEach(el=>{const k=el.dataset.powerCount;el.textContent='x'+(inv[k]||0)+(active.includes(k)?' · En uso':'')});document.querySelectorAll('[data-power-card]').forEach(el=>el.classList.toggle('active',active.includes(el.dataset.powerCard)));const bar=$("boardactive");if(bar)bar.innerHTML='<div class="patitle">⚡ Poderes en uso ('+active.length+'/3)</div>'+(active.length?'<div class="pachips">'+active.map(k=>'<span class="pachip">'+BOARD_POWERS[k][0]+' '+BOARD_POWERS[k][1]+'</span>').join('')+'</div>':'<div class="panone">Ninguno todavía. Puedes combinar hasta 3 diferentes.</div>')}
 const _render=render;render=function(){_render();invBar()};
 
 document.addEventListener('click',e=>{const tb=e.target.closest('[data-tab]');if(tb){$("mshop").onclick(tb.dataset.tab);return}const um=e.target.closest('[data-use-marco]');if(um){localStorage.setItem('fxf-marco',um.dataset.useMarco);$('mshop').onclick('marcos');return}const ut=e.target.closest('[data-use-theme]');if(ut){localStorage.setItem('fxf-theme',ut.dataset.useTheme);applyCos();$("mshop").onclick('colores');return}const inf=e.target.closest('[data-info]');if(inf){const D={tema:'Cambia el color del juego a turquesa. Se guarda.','tema-morado':'Cambia el color del juego a morado. Se guarda.','tema-verde':'Cambia el color del juego a verde. Se guarda.','tema-rosa':'Cambia el color del juego a rosa. Se guarda.','tema-azul':'Cambia el color del juego a azul. Se guarda.',pista:'Revela la letra inicial. Se gasta al usarla.','pista-letra-aleatoria':'Revela letras al azar en minijuegos: máximo 3 y nunca más del 50% del título; si es corto, revela menos. Se gasta al usarla.',extra:'En partida, suma un intento. Se gasta al usarlo.',revelar:'Rellena la casilla que elijas con la canción válida más rara.','revelar-rnd':'Rellena una casilla vacía al azar con una canción válida.',platino:'El vinilo del menú y del inicio se ve platino. Cosmético de prestigio.','extra-board':'Un tablero adicional que también da notas al completarlo.','marco-bronce':'Marco bronce para tu nombre en el ranking.','marco-plata':'Marco plata para tu nombre en el ranking.','marco-oro':'Marco oro para tu nombre en el ranking.','marco-diamante':'Marco diamante para tu nombre en el ranking.','tema-degradado':'Tema degradado naranja a rosa. Se guarda.','pista-ano':'Dice el año de una canción válida de la casilla.','pista-album':'Dice el álbum de una canción válida, si tiene álbum.','pista-feat':'Dice si hay alguien más en el feat y quién.',cambio:'Mueve una respuesta ya puesta a otra casilla.',congelar:'Tu rareza no sube en la siguiente respuesta.','saltar-cancion':'Poder exclusivo de minijuegos: solo se puede usar en Adivina la canción, Completa la letra, Álbum o sencillo y Ahorcado musical. Cambia la canción actual por otra sin perder tu racha. Se gasta al usarlo; no sirve en el tablero principal.','marco-neon':'Marco neón brillante para el ranking.',diamante:'Vinilo diamante, el máximo para presumir.',titulo:'Título Leyenda del feat junto a tu nombre en el ranking.','escudo-racha':'Un día sin jugar no rompe tu racha.',doble:'Doble notas durante 7 minutos, en diario o aleatorio. Límite 2 en inventario.',oro:'El vinilo del menú y del inicio se ve dorado en vez de naranja. Cosmético, no da ventaja, es para presumir.'};openModal('<div class="lab">Qué es</div><p>'+(D[inf.dataset.info]||'Artículo de la tienda.')+'</p><p><button class="sec" id="backshop2" type="button">Volver a la tienda</button></p>');return}if(e.target.id==='backshop2')$("mshop").onclick()});
@@ -627,7 +642,8 @@ const MINI_TIPS=[
   'Las opciones no dicen “Remix”.',
   'En Completa, las opciones concuerdan con la frase.',
   'Revelar aleatoria nunca pasa del 50%.',
-  'Si sales de la página, pierdes la ronda.'
+  'Si sales de la página, pierdes la ronda.',
+  'Puedes combinar hasta 3 poderes diferentes.'
 ];
 let miniTipIdx=Math.floor(Math.random()*MINI_TIPS.length);
 function miniTipsHTML(){return '<button class="minitips" id="minitips" type="button" aria-label="Consejos, toca para cambiar"><b>💡 Consejos</b><span id="minitiptext">'+miniEsc(MINI_TIPS[miniTipIdx])+'</span><em>Toca para otro consejo ›</em></button>'}
@@ -643,7 +659,8 @@ function miniNotice(text){
 }
 function miniRestorePowerMsg(m){
   const pm=document.getElementById('minipowermsg');
-  if(pm&&m.powerMsg&&/^(📅|💿|💡|🔤)/.test(m.powerMsg))pm.textContent=m.powerMsg;
+  const msgs=Array.isArray(m.powerMsgs)?m.powerMsgs:(m.powerMsg?[m.powerMsg]:[]);
+  if(pm&&msgs.length)pm.textContent=msgs.join('\n');
 }
 function miniStreakWarn(){
   const st=miniStreakGet(),next=miniNextCheckpoint(st.current);
@@ -704,15 +721,30 @@ function showMiniGames(){
 }
 /* Con ?racha=N abre directo Mini Juegos para ver el color del fuego. */
 if(MINI_STREAK_PREVIEW!==null)showMiniGames();
+const MINI_POWERS={ano:['📅','Pista año','pista-ano'],album:['💿','Pista álbum','pista-album'],letra:['💡','Revelar letra inicial','pista'],'letra-aleatoria':['🔤','Revelar letra aleatoria','pista-letra-aleatoria'],saltar:['⏭','Saltar canción','saltar-cancion']};
+function miniActivePowersInner(used){
+  const active=[...new Set(used||[])].filter(k=>MINI_POWERS[k]&&k!=='saltar').slice(0,3);
+  return '<div class="patitle">⚡ Poderes en uso ('+active.length+'/3)</div>'
+    +(active.length?'<div class="pachips">'+active.map(k=>'<span class="pachip">'+MINI_POWERS[k][0]+' '+MINI_POWERS[k][1]+'</span>').join('')+'</div>'
+      :'<div class="panone">Ninguno todavía. Puedes combinar hasta 3 diferentes.</div>');
+}
 function miniPowerButtons(m){
   const inv=invGet(),used=m.usedPowers||[];
-  const btn=(key,icon,label,count)=>'<button class="sec" data-mini-power="'+key+'" type="button" '+(used.includes(key)?'disabled':'')+'>'+icon+' '+label+' x'+(count||0)+'</button>';
-  return '<div class="lab">Poderes</div><div class="minipowers">'
-    +btn('ano','📅','Pista año',inv['pista-ano'])
-    +btn('album','💿','Pista álbum',inv['pista-album'])
-    +btn('letra','💡','Revelar letra inicial',inv.pista)
-    +btn('letra-aleatoria','🔤','Revelar letra aleatoria',inv['pista-letra-aleatoria'])
-    +'</div><p id="minipowermsg"></p>';
+  const card=key=>{
+    const meta=MINI_POWERS[key],isUsed=used.includes(key);
+    const btn=key==='saltar'
+      ?'<button class="sec" id="miniskip" type="button">Usar</button>'
+      :'<button class="sec" data-mini-power="'+key+'" type="button" '+(isUsed?'disabled':'')+'>'+(isUsed?'En uso':'Usar')+'</button>';
+    return '<div class="powercard'+(isUsed?' active':'')+'" data-mini-power-card="'+key+'"><div class="pico" aria-hidden="true">'+meta[0]+'</div><div class="pname">'+meta[1]+'</div><div class="pcount" data-mini-power-count="'+key+'">x'+(inv[meta[2]]||0)+(isUsed?' · En uso':'')+'</div>'+btn+'</div>';
+  };
+  const keys=m.game==='album'?['saltar']:['ano','album','letra','letra-aleatoria','saltar'];
+  const activeInner=m.game==='album'
+    ?'<div class="patitle">⚡ Poderes en uso (0/3)</div><div class="panone">En este minijuego el poder es Saltar canción.</div>'
+    :miniActivePowersInner(used);
+  return '<div class="lab">Poderes</div>'
+    +'<div class="poweractive" id="miniactivepowers" aria-live="polite">'+activeInner+'</div>'
+    +'<div class="powergrid">'+keys.map(card).join('')+'</div>'
+    +'<p id="minipowermsg"></p>';
 }
 
 const MINI_REWARD={facil:10,medio:25,dificil:50};
@@ -776,8 +808,8 @@ function miniOptionsHTML(options,label){
   return '<div class="lab">'+label+'</div><div class="minioptions">'+[...new Set(options.map(o=>miniTitle(o)))].map(o=>'<button class="sec" data-mini-opt="'+miniEsc(o)+'" type="button">'+miniEsc(o)+'</button>').join('')+'</div>';
 }
 function miniSkipShopHTML(){
-  const inv=invGet();
-  return '<p class="miniskiprow"><button class="sec" id="miniskip" type="button">⏭ Saltar canción x'+(inv['saltar-cancion']||0)+'</button></p>';
+  /* Saltar canción ya es una tarjeta más en Poderes. */
+  return '';
 }
 function miniSaveState(m){try{localStorage.setItem('fxf-mini',JSON.stringify(m))}catch(e){}}
 function miniActiveState(){try{const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');return m&&m.active&&['adivina','completa','album','ahorcado'].includes(m.game)?m:null}catch(e){return null}}
@@ -1171,7 +1203,7 @@ function startAlbum(diff,artistIdx,avoidTitle){
   const state={game:'album',title:song.t,artists:song.a.map(i=>A[i]),artistIdx:artistIdx==null?null:artistIdx,diff,ly:song.ly||'',alb:song.alb,yr:song.yr||'',isSingle,popTier:miniPopTier(song,pool),draft:'',usedPowers:[],lives:1,maxLives:1,active:true};
   localStorage.setItem('fxf-mini',JSON.stringify(state));
   const hint=diff==='facil'?'<p>Pista: salió en '+(song.yr||'año no registrado')+'.</p>':diff==='medio'?'<p>Artistas: '+miniEsc(state.artists.join(', '))+'</p>':'<p>Sin pistas. Tú decides.</p>';
-  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">ÁLBUM O SENCILLO · '+diff.toUpperCase()+' · Premio <span id="miniprize">♪'+miniPrize(state)+'</span>'+'</div>'+miniLivesHTML(state,1)+'<section class="miniquestion"><p>¿<b>'+miniEsc(miniTitle(song.t))+'</b> de '+miniEsc(state.artists.join(', '))+' salió en álbum o fue sencillo?</p>'+hint+'</section><div class="minioptions"><button class="pri" data-album-answer="album" type="button">💿 Álbum</button><button class="pri" data-album-answer="sencillo" type="button">🎵 Sencillo</button></div>'+miniSkipShopHTML()+miniTipsHTML());
+  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">ÁLBUM O SENCILLO · '+diff.toUpperCase()+' · Premio <span id="miniprize">♪'+miniPrize(state)+'</span>'+'</div>'+miniLivesHTML(state,1)+'<section class="miniquestion"><p>¿<b>'+miniEsc(miniTitle(song.t))+'</b> de '+miniEsc(state.artists.join(', '))+' salió en álbum o fue sencillo?</p>'+hint+'</section>'+miniPowerButtons(state)+'<div class="minioptions"><button class="pri" data-album-answer="album" type="button">💿 Álbum</button><button class="pri" data-album-answer="sencillo" type="button">🎵 Sencillo</button></div>'+miniSkipShopHTML()+miniTipsHTML());
 }
 /* El juego multijugador queda reservado hasta que exista multijugador: sin entrada activa en Mini Juegos. */
 function whoInitials(name){return name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()}
@@ -1267,6 +1299,7 @@ if(pw){
   const label=kind==='ano'?'Pista año':kind==='album'?'Pista álbum':kind==='letra-aleatoria'?'Revelar letra aleatoria':'Revelar letra inicial';
   m.usedPowers=m.usedPowers||[];
   if(m.usedPowers.includes(kind)){miniNotice('Ya usaste '+label+'.');return}
+  if(m.usedPowers.length>=3){miniNotice('Ya tienes 3 poderes diferentes en uso. No se gastó.');return}
   const inv=invGet();
   if(!inv[key]){miniNotice('No tienes '+label+'.');return}
   let text='';
@@ -1290,10 +1323,16 @@ if(pw){
     }else text='💡 Letra inicial: empieza con “'+positions[0][0].toUpperCase()+'”.';
   }
   inv[key]--;localStorage.setItem('fxf-inv',JSON.stringify(inv));
-  m.usedPowers.push(kind);localStorage.setItem('fxf-mini',JSON.stringify(m));
+  m.usedPowers.push(kind);
+  m.powerMsgs=[...(Array.isArray(m.powerMsgs)?m.powerMsgs:(m.powerMsg?[m.powerMsg]:[])),text];
+  m.powerMsg=m.powerMsgs.join('\n');
+  localStorage.setItem('fxf-mini',JSON.stringify(m));
   pw.disabled=true;
-  pw.textContent=pw.textContent.replace(/x\d+$/,'x'+(inv[key]||0));
-  if(msg)msg.textContent=text;
+  pw.textContent='En uso';
+  const cardEl=pw.closest('[data-mini-power-card]');if(cardEl)cardEl.classList.add('active');
+  const countEl=document.querySelector('[data-mini-power-count="'+kind+'"]');if(countEl)countEl.textContent='x'+(inv[key]||0)+' · En uso';
+  const activeBar=document.getElementById('miniactivepowers');if(activeBar)activeBar.innerHTML=miniActivePowersInner(m.usedPowers);
+  if(msg)msg.textContent=m.powerMsgs.join('\n');
   if(typeof invBar==='function')invBar();
   return;
 }
@@ -1370,7 +1409,7 @@ function renderMiniState(m){
   const draft=miniEsc(m.draft||'');
   if(m.game==='album'){
     const hint=m.diff==='facil'?'<p>Pista: salió en '+(m.yr||'año no registrado')+'.</p>':m.diff==='medio'?'<p>Artistas: '+miniEsc((m.artists||[]).join(', '))+'</p>':'<p>Sin pistas. Tú decides.</p>';
-    renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">ÁLBUM O SENCILLO · '+String(m.diff||'medio').toUpperCase()+' · Premio <span id="miniprize">♪'+miniPrize(m)+'</span>'+'</div>'+miniLivesHTML(m,1)+'<section class="miniquestion"><p>¿<b>'+miniEsc(miniTitle(m.title))+'</b> de '+miniEsc((m.artists||[]).join(', '))+' salió en álbum o fue sencillo?</p>'+hint+'</section><div class="minioptions"><button class="pri" data-album-answer="album" type="button">💿 Álbum</button><button class="pri" data-album-answer="sencillo" type="button">🎵 Sencillo</button></div>'+miniSkipShopHTML()+miniTipsHTML());
+    renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">ÁLBUM O SENCILLO · '+String(m.diff||'medio').toUpperCase()+' · Premio <span id="miniprize">♪'+miniPrize(m)+'</span>'+'</div>'+miniLivesHTML(m,1)+'<section class="miniquestion"><p>¿<b>'+miniEsc(miniTitle(m.title))+'</b> de '+miniEsc((m.artists||[]).join(', '))+' salió en álbum o fue sencillo?</p>'+hint+'</section>'+miniPowerButtons(m)+'<div class="minioptions"><button class="pri" data-album-answer="album" type="button">💿 Álbum</button><button class="pri" data-album-answer="sencillo" type="button">🎵 Sencillo</button></div>'+miniSkipShopHTML()+miniTipsHTML());
     return;
   }
   if(m.game==='completa'){
@@ -1445,7 +1484,7 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('[data-mini-power]'))return;
   setTimeout(()=>{
     const m=miniActiveState();const msg=document.getElementById('minipowermsg');
-    if(m&&msg&&msg.textContent){m.powerMsg=msg.textContent;miniSaveState(m)}
+    if(m&&msg&&msg.textContent){m.powerMsg=msg.textContent;m.powerMsgs=msg.textContent.split('\n').filter(Boolean);miniSaveState(m)}
   },0);
 },true);
 </script>
