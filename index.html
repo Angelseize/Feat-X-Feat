@@ -219,6 +219,34 @@ html,body{overflow-x:hidden;max-width:100%}
 .chatbox p.sys{background:none;color:var(--mut);max-width:100%;text-align:center}
 .whorow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin:10px 0}
 .whorow select,.whorow input{width:100%;padding:12px;border-radius:10px;font-size:16px;min-width:0}
+/* Adivina quién ordenado (boceto Angel): título, tú vs ?, chat en medio,
+   escribir abajo del chat y tablero después. */
+.who-head{text-align:center;margin:2px 0 10px}
+.who-head h1{font-size:clamp(52px,16vw,76px);line-height:.88;margin:4px 0 8px}
+.who-head .lab{color:var(--hot)}
+.who-vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.who-person{min-height:158px;border:1px solid var(--line);border-radius:16px;background:#1e1b17;padding:14px 10px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;overflow-wrap:anywhere}
+.who-person .ini{position:relative;overflow:hidden;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;color:#141210;font-size:22px;font-weight:900;border:2px solid rgba(255,255,255,.35)}
+.who-person .ini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top}
+.who-person .who-q{font:400 84px/.9 "Instrument Serif",Georgia,serif;color:var(--mut)}
+.who-person b{font-size:17px;line-height:1.2}
+.who-person small{color:var(--mut);font-weight:700}
+.who-status{border:1px solid var(--line);border-radius:16px;background:var(--sur);padding:12px 14px;margin:12px 0}
+.who-status p{margin:7px 0}
+.who-chatpanel{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#100e0c;margin:12px 0}
+.who-chathead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid var(--line);background:#171513}
+.who-chatpanel .chatbox{border:0;border-radius:0;max-height:270px}
+.who-write{border-top:1px solid var(--line);background:#171513;padding:10px}
+.who-write .whorow{margin:0}
+.who-write-actions{display:flex;justify-content:flex-end;margin-top:8px}
+.who-section{margin:18px 0}
+.who-boardhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:4px}
+.who-boardhead .lab{color:var(--hot)}
+.who-boardhead span{color:var(--mut);font-size:13px;font-weight:700;text-align:right}
+details.who-questions{border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:12px 0;background:var(--sur)}
+details.who-questions summary{font-size:12px}
+details.who-questions .whoquick{margin-top:12px}
+@media(max-width:380px){.who-person{min-height:142px;padding:12px 7px}.who-person .ini{width:72px;height:72px}.who-person .who-q{font-size:72px}}
 .reward{color:var(--hot);font-weight:800;font-size:20px}
  /* mini streak flame */
 .streakwrap{display:flex;align-items:center;gap:14px;margin:14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#1e1b17,#141210)}
@@ -1465,6 +1493,13 @@ const WHO_TRAITS=[
 function whoCreditsHTML(){return '<details class="whocredits"><summary>Créditos de fotos (Wikimedia Commons, licencias libres)</summary>'+WHO_ARTISTS.map((n,i)=>{const ph=WHO_PHOTOS[i];return ph?'<div>'+miniEsc(n)+': <a href="'+ph.page+'" target="_blank" rel="noopener">'+miniEsc(ph.credit)+'</a> · '+miniEsc(ph.license)+'</div>':'<div>'+miniEsc(n)+': iniciales (sin foto libre verificada)</div>'}).join('')+'</details>'}
 function whoAvatarHTML(name,i){const ph=WHO_PHOTOS[i];return '<div class="ini" data-who-avatar="'+i+'" role="img" aria-label="Foto de '+miniEsc(name)+'" style="background:'+WHO_COLORS[i%WHO_COLORS.length]+'"><span>'+whoInitials(name)+'</span>'+(ph?'<img src="'+ph.src+'" alt="" loading="eager" decoding="async" fetchpriority="high" referrerpolicy="strict-origin-when-cross-origin" onload="this.dataset.ok=1" onerror="this.remove()">':'')+'</div>'}
 function whoSongCount(i){return S.filter(x=>(x.a||[]).includes(i)).length}
+function whoPersonHTML(label,name,idx,sub){
+  const has=Number.isInteger(idx)&&idx>=0&&idx<WHO_ARTISTS.length;
+  return '<section class="who-person" aria-label="'+miniEsc(label)+': '+miniEsc(name)+'"><div class="lab">'+miniEsc(label)+'</div>'
+    +(has?whoAvatarHTML(WHO_ARTISTS[idx],idx):'<div class="who-q" aria-hidden="true">?</div>')
+    +'<b>'+miniEsc(name)+'</b>'+(sub?'<small>'+miniEsc(sub)+'</small>':'')+'</section>';
+}
+function whoTitleHTML(sub){return '<header class="who-head"><div class="lab">🕵️ '+miniEsc(sub)+'</div><h1>Adivina<br>quién</h1></header>'}
 function whoQuestionOptions(){
   let h='<option value="">Pregunta sí/no…</option>';
   h+='<optgroup label="Colaboración registrada en la base…">'+WHO_ARTISTS.map((n,i)=>'<option value="collab:'+i+'">¿Tiene una colaboración registrada en la base con '+miniEsc(n)+'?</option>').join('')+'</optgroup>';
@@ -1508,17 +1543,22 @@ function renderWho(m){
   const remaining=WHO_ARTISTS.length-m.eliminated.length;
   const cards=WHO_ARTISTS.map((name,i)=>'<button class="who-card'+(m.eliminated.includes(i)?' elim':'')+'" data-who-card="'+i+'" type="button" aria-pressed="'+m.eliminated.includes(i)+'">'+whoAvatarHTML(name,i)+miniEsc(name)+'<small>'+(m.eliminated.includes(i)?'Eliminado · toca para revivir':'Toca para eliminar')+'</small></button>').join('');
   const chat=m.chat.map(x=>'<p class="'+(x.who==='Tú'?'me':x.who==='Sistema'?'sys':'')+'"><b>'+miniEsc(x.who)+':</b> '+miniEsc(x.text)+'</p>').join('');
+  const questionsOpen=!!document.querySelector('.who-questions[open]');
   const guessOpts='<option value="">Elige al artista secreto…</option>'+WHO_ARTISTS.map((name,i)=>m.eliminated.includes(i)?'':'<option value="'+i+'">'+miniEsc(name)+'</option>').join('');
-  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniStreakHTML()
-    +'<div class="lab">🕵️ ADIVINA QUIÉN · ♪50 · LOCAL</div>'
-    +'<p>Tablero de 30 artistas de reggaetón actual. Quedan <b>'+remaining+'</b> candidatos · Preguntas: <b>'+(m.questions||0)+'</b>. Pregunta por su música o por su apariencia: los rasgos son compartidos por varios, así que cada respuesta descarta un grupo, no a una sola persona. En multijugador cada quien tendrá su secreto y este mismo tablero; por ahora juegas local contra el rival simulado.</p>'
-    +'<div class="who-grid">'+cards+'</div>'
-    +'<div class="lab">Chat — haz tus preguntas</div><div class="chatbox" id="whochat">'+chat+'</div>'
-    +'<p>Preguntas predeterminadas (sí/no), si quieres usar esas. Tu rival las responde manualmente:</p><div class="whoquick">'+WHO_TRAITS.map(t=>'<button class="sec" data-who-quick="trait:'+t.key+'" type="button">'+miniEsc(t.q)+'</button>').join('')+'<button class="sec" data-who-quick="album" type="button">¿Tiene álbum?</button><button class="sec" data-who-quick="single" type="button">¿Tiene sencillos?</button><button class="sec" data-who-quick="recent" type="button">¿Canciones desde 2020?</button><button class="sec" data-who-quick="old" type="button">¿Canciones de 2010 o antes?</button><button class="sec" data-who-quick="many" type="button">¿Más de 40 en la base?</button><button class="sec" data-who-quick="lyric" type="button">¿Estrofa registrada?</button></div>'
-    +'<div class="whorow"><select id="whoask" aria-label="Pregunta sí o no">'+whoQuestionOptions()+'</select><button class="sec" id="whoaskbtn" type="button">Preguntar</button></div>'
-    +'<div class="whorow"><select id="whoguesssel" aria-label="Adivinar artista">'+guessOpts+'</select><button class="pri" id="whoguess" type="button">Adivinar</button></div>'
-    +'<div class="whorow"><input id="whoin" placeholder="Escribe tu pregunta en el chat…" autocomplete="off"><button class="sec" id="whosend" type="button">Enviar</button></div>'
-    +whoCreditsHTML()+'<p><button class="sec" id="whorestart" type="button">↻ Nueva partida local</button></p>');
+  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'
+    +whoTitleHTML('Local · ♪50')
+    +'<div class="who-vs">'+whoPersonHTML('Tu tablero','Tú',null,remaining+' candidatos · '+(m.questions||0)+' preguntas')
+      +whoPersonHTML('Personaje secreto','? Rival',null,'Adivina quién es')+'</div>'
+    +'<section class="who-chatpanel" aria-label="Chat de la partida"><div class="who-chathead"><span class="lab">Chat</span><span>Pregunta sí o no</span></div>'
+      +'<div class="chatbox" id="whochat">'+chat+'</div>'
+      +'<div class="who-write"><div class="whorow"><input id="whoin" placeholder="Escribir…" autocomplete="off" aria-label="Escribir en el chat"><button class="pri" id="whosend" type="button" aria-label="Enviar">➤</button></div></div></section>'
+    + '<details class="who-questions"'+(questionsOpen?' open':'')+'><summary>Preguntas predeterminadas</summary>'
+      +'<p>Si quieres usar esas, toca una. También puedes escribir tu pregunta en el chat.</p><div class="whoquick">'+WHO_TRAITS.map(t=>'<button class="sec" data-who-quick="trait:'+t.key+'" type="button">'+miniEsc(t.q)+'</button>').join('')+'<button class="sec" data-who-quick="album" type="button">¿Tiene álbum?</button><button class="sec" data-who-quick="single" type="button">¿Tiene sencillos?</button><button class="sec" data-who-quick="recent" type="button">¿Canciones desde 2020?</button><button class="sec" data-who-quick="old" type="button">¿Canciones de 2010 o antes?</button><button class="sec" data-who-quick="many" type="button">¿Más de 40 en la base?</button><button class="sec" data-who-quick="lyric" type="button">¿Estrofa registrada?</button></div>'
+      +'<div class="whorow"><select id="whoask" aria-label="Pregunta sí o no">'+whoQuestionOptions()+'</select><button class="sec" id="whoaskbtn" type="button">Preguntar</button></div></details>'
+    +'<section class="who-section" aria-label="Tu tablero"><div class="who-boardhead"><span class="lab">Tu tablero</span><span>Quedan '+remaining+' candidatos</span></div>'
+      +'<p>Toca una tarjeta para eliminar o revivir un candidato.</p><div class="who-grid">'+cards+'</div>'
+      +'<div class="whorow"><select id="whoguesssel" aria-label="Adivinar artista">'+guessOpts+'</select><button class="pri" id="whoguess" type="button">Adivinar</button></div></section>'
+    +miniStreakHTML()+whoCreditsHTML()+'<p><button class="sec" id="whorestart" type="button">↻ Nueva partida local</button></p>');
   const cb=document.getElementById('whochat');if(cb)cb.scrollTop=cb.scrollHeight;
 }
 /* Publicado en Mini Juegos como local jugable; ?local=quien sigue abriendo
@@ -2279,6 +2319,7 @@ function renderOnline(){
   const draft=prevChat?prevChat.value:'';
   const prevGuess=document.getElementById('whoon-guesssel');
   const guessVal=prevGuess?prevGuess.value:'';
+  const questionsOpen=!!document.querySelector('.who-questions[open]');
   const scrollY=window.scrollY;
   const elim=me.elim||[];
   const remaining=WHO_ARTISTS.length-elim.length;
@@ -2332,13 +2373,25 @@ function renderOnline(){
       +(pendingMine&&st.pending.answered&&!st.pending.timeout?'<p>Ya te respondió. Elimina candidatos o adivina antes de que se acabe el tiempo; el turno pasará solo.</p>':'')
       +(pendingMine&&!st.pending.answered?'<p>Esperando que tu rival responda sí o no manualmente…</p>':'');
   }
-  renderMini('<p><button class="txt" id="whoon-home" type="button">← Mini Juegos</button></p>'+miniStreakHTML()
-    +'<div class="lab">🕵️ ADIVINA QUIÉN · ONLINE 1 VS 1 · ♪50</div>'+head
-    +'<p>Quedan <b>'+remaining+'</b> candidatos en tu tablero · Tus preguntas: <b>'+(me.q||0)+'</b>. Pregunta por apariencia o música: cada respuesta descarta un grupo.</p>'
-    +'<div class="who-grid">'+cards+'</div>'
-    +'<div class="lab">Chat de la partida</div><div class="chatbox" id="whoonchat">'+chat+'</div>'
+  const rivalIdx=st.phase==='done'&&opp&&validSecret(opp.secret)?opp.secret:null;
+  const rivalName=rivalIdx==null?'? Rival':WHO_ARTISTS[rivalIdx];
+  renderMini('<p><button class="txt" id="whoon-home" type="button">← Mini Juegos</button></p>'
+    +whoTitleHTML('Online 1 vs 1 · ♪50 · Sala '+cur.room)
+    +'<div class="who-vs">'
+      +whoPersonHTML('Tu personaje',validSecret(me.secret)?secretName:'Sin elegir',validSecret(me.secret)?me.secret:null,'(Tú) '+me.name)
+      +whoPersonHTML(st.phase==='done'?'Personaje rival':'Personaje secreto',rivalName,rivalIdx,'(Rival) '+(opp?opp.name:'esperando rival'))
+    +'</div>'
+    +'<section class="who-status" aria-label="Estado de la partida">'+head+'</section>'
+    +'<section class="who-chatpanel" aria-label="Chat de la partida"><div class="who-chathead"><span class="lab">Chat</span><span>'+(st.phase==='playing'?(myTurn?'Tu turno':'Turno de '+(opp?opp.name:'tu rival')):'Partida')+'</span></div>'
+      +'<div class="chatbox" id="whoonchat">'+chat+'</div>'
+      +(st.phase==='playing'
+        ?'<div class="who-write"><div class="whorow"><input id="whoon-in" placeholder="Escribir pregunta sí/no…" autocomplete="off" aria-label="Escribir en el chat" value="'+esc(draft)+'">'
+          +'<button class="pri" id="whoon-askfree" type="button" aria-label="Preguntar" '+(canAsk?'':'disabled')+'>➤</button></div>'
+          +'<div class="who-write-actions"><button class="sec" id="whoon-send" type="button">Enviar solo como mensaje</button></div></div>'
+        :'')
+    +'</section>'
     +(st.phase==='playing'
-      ?'<p>Preguntas predeterminadas (sí/no), si quieres usar esas:</p><div class="whoquick">'
+      ?'<details class="who-questions"'+(questionsOpen?' open':'')+'><summary>Preguntas predeterminadas</summary><p>Si quieres usar esas, toca una:</p><div class="whoquick">'
         +WHO_TRAITS.map(t=>'<button class="sec" data-whoon-quick="trait:'+t.key+'" type="button" '+(canAsk?'':'disabled')+'>'+esc(t.q)+'</button>').join('')
         +'<button class="sec" data-whoon-quick="album" type="button" '+(canAsk?'':'disabled')+'>¿Tiene álbum?</button>'
         +'<button class="sec" data-whoon-quick="single" type="button" '+(canAsk?'':'disabled')+'>¿Tiene sencillos?</button>'
@@ -2347,16 +2400,18 @@ function renderOnline(){
         +'<button class="sec" data-whoon-quick="many" type="button" '+(canAsk?'':'disabled')+'>¿Más de 40 en la base?</button>'
         +'<button class="sec" data-whoon-quick="lyric" type="button" '+(canAsk?'':'disabled')+'>¿Estrofa registrada?</button></div>'
         +'<div class="whorow"><select id="whoon-ask" aria-label="Pregunta sí o no" '+(canAsk?'':'disabled')+'>'+whoQuestionOptions()+'</select>'
-        +'<button class="sec" id="whoon-askbtn" type="button" '+(canAsk?'':'disabled')+'>Preguntar</button></div>'
-        +'<div class="whorow"><input id="whoon-in" placeholder="Pregunta libre sí/no o mensaje…" autocomplete="off" value="'+esc(draft)+'">'
-        +'<button class="sec" id="whoon-askfree" type="button" '+(canAsk?'':'disabled')+'>Preguntar</button></div>'
-        +'<p><button class="sec" id="whoon-send" type="button">Enviar mensaje al chat</button></p>'
-        +'<div class="whorow"><select id="whoon-guesssel" aria-label="Adivinar artista" '+(canGuess?'':'disabled')+'>'+guessOpts+'</select>'
-        +'<button class="pri" id="whoon-guess" type="button" '+(canGuess?'':'disabled')+'>Adivinar</button></div>'
-        +'<p><button class="sec" id="whoon-surrender" type="button">🏳️ Rendirme</button> '
-        +'<button class="sec" id="whoon-exit" type="button">Salir (la sala queda)</button></p>'
+        +'<button class="sec" id="whoon-askbtn" type="button" '+(canAsk?'':'disabled')+'>Preguntar</button></div></details>'
       :'')
-    +whoCreditsHTML());
+    +'<section class="who-section" aria-label="Tu tablero"><div class="who-boardhead"><span class="lab">Tu tablero</span><span>Quedan '+remaining+' candidatos · '+(me.q||0)+' preguntas</span></div>'
+      +'<p>Toca una tarjeta para eliminar o revivir un candidato.</p><div class="who-grid">'+cards+'</div>'
+      +(st.phase==='playing'
+        ?'<div class="whorow"><select id="whoon-guesssel" aria-label="Adivinar artista" '+(canGuess?'':'disabled')+'>'+guessOpts+'</select>'
+          +'<button class="pri" id="whoon-guess" type="button" '+(canGuess?'':'disabled')+'>Adivinar</button></div>'
+          +'<p><button class="sec" id="whoon-surrender" type="button">🏳️ Rendirme</button> '
+          +'<button class="sec" id="whoon-exit" type="button">Salir (la sala queda)</button></p>'
+        :'')
+    +'</section>'
+    +miniStreakHTML()+whoCreditsHTML());
   const cb=document.getElementById('whoonchat');if(cb)cb.scrollTop=cb.scrollHeight;
   window.scrollTo(0,scrollY);
 }
