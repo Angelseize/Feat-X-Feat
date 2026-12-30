@@ -203,7 +203,20 @@ html,body{overflow-x:hidden;max-width:100%}
 #mininotice{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:140;width:min(calc(100% - 32px),420px);background:var(--sur);border:1px solid var(--hot);border-radius:14px;box-shadow:5px 5px 0 var(--hot);padding:14px 44px 14px 16px;color:var(--ink);font-weight:700;line-height:1.35}
 #mininotice button{position:absolute;top:6px;right:8px;border:0;background:none;color:var(--ink);font-size:24px;line-height:1;cursor:pointer;padding:4px}
 @media(max-width:380px){.minitop{grid-template-columns:76px minmax(0,1fr)}.minibalance button{font-size:16px}.minibalance>span b{font-size:24px}}
-.who-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}.who-card{min-height:104px;border:1px solid var(--line);border-radius:14px;background:#1e1b17;color:var(--ink);padding:10px 6px;font-weight:700}.who-card .ini{width:52px;height:52px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;background:var(--hot);color:#141210;font-size:20px}.who-card.elim{opacity:.32;filter:grayscale(1);text-decoration:line-through}.chatbox{border:1px solid var(--line);border-radius:14px;padding:12px;max-height:220px;overflow:auto;background:#100e0c}.chatbox p{margin:6px 0}.reward{color:var(--hot);font-weight:800;font-size:20px}
+.who-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0}
+.who-card{position:relative;min-height:112px;border:1px solid var(--line);border-radius:14px;background:#1e1b17;color:var(--ink);padding:10px 6px;font-weight:700;cursor:pointer}
+.who-card .ini{width:54px;height:54px;margin:0 auto 8px;border-radius:50%;display:grid;place-items:center;color:#141210;font-size:20px;font-weight:900;border:2px solid rgba(255,255,255,.35)}
+.who-card small{display:block;margin-top:4px;color:var(--mut);font-weight:600}
+.who-card.elim{opacity:.32;filter:grayscale(1)}
+.who-card.elim .ini{position:relative}
+.who-card.elim::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;font-size:54px;color:var(--hot);font-weight:900}
+.chatbox{border:1px solid var(--line);border-radius:14px;padding:12px;max-height:240px;overflow:auto;background:#100e0c}
+.chatbox p{margin:6px 0;padding:8px 10px;border-radius:12px;background:#1e1b17;max-width:88%}
+.chatbox p.me{margin-left:auto;background:var(--hot);color:#141210}
+.chatbox p.sys{background:none;color:var(--mut);max-width:100%;text-align:center}
+.whorow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin:10px 0}
+.whorow select,.whorow input{width:100%;padding:12px;border-radius:10px;font-size:16px;min-width:0}
+.reward{color:var(--hot);font-weight:800;font-size:20px}
  /* mini streak flame */
 .streakwrap{display:flex;align-items:center;gap:14px;margin:14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#1e1b17,#141210)}
 .flame{position:relative;flex:0 0 auto;width:64px;height:78px;display:grid;place-items:center;filter:drop-shadow(0 0 14px var(--flame,#ff5a36));animation:flameDance .55s ease-in-out infinite alternate;transform-origin:50% 90%}
@@ -420,7 +433,7 @@ $("snd").onclick=()=>{soundOn=!soundOn;try{localStorage.setItem('fxf-sound',soun
 
 const playerName=()=>localStorage.getItem('fxf-name')||'';
 async function submitScore(){const name=playerName();if(!name){localStorage.setItem('fxf-pending-score',JSON.stringify({board_seed:B.seed,mode,score:Math.round(score()),filled:F.filter(done).length}));return}try{await fetch(SB.url+"/rest/v1/scores",{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({board_seed:20260000+dayNo(),mode:'day',name,score:Math.round(score()),filled:F.filter(done).length})})}catch(e){}}
-async function showRank(){const b=$("rankbox");b.hidden=false;b.innerHTML='<div class="lab">Ranking de hoy</div><p>Cargando…</p>';try{const seed=20260000+dayNo();const r=await fetch(SB.url+"/rest/v1/scores?board_seed=eq."+seed+"&mode=eq.day&select=name,score,filled&order=score.asc&limit=50",{headers:{apikey:SB.key,Authorization:"Bearer "+SB.key}});const d=await r.json();const best={};(Array.isArray(d)?d:[]).forEach(x=>{if(!best[x.name]||x.score<best[x.name].score)best[x.name]=x});const list=Object.values(best).sort((a,b2)=>a.score-b2.score).slice(0,20);b.innerHTML='<div class="lab">Ranking de hoy · Tablero #'+dayNo()+'</div>'+(list.length?list.map((x,i)=>`<p>${i+1}. <b>${x.name===playerName()?({'marco-bronce':'🥉 ','marco-plata':'🥈 ','marco-oro':'🥇 ','marco-diamante':'💎 '}[localStorage.getItem('fxf-marco')]||''):''}${x.name.replace(/[<>&]/g,'')}</b> · ${x.score} · ${x.filled}/9</p>`).join(''):'<p>Todavía nadie. Termina el tablero de hoy con tu cuenta y sé el primero.</p>')}catch(e){b.innerHTML='<div class="lab">Ranking de hoy</div><p>No se pudo cargar.</p>'}}
+async function showRank(){const b=$("rankbox");b.hidden=false;b.innerHTML='<div class="lab">Ranking de hoy</div><p>Cargando…</p>';try{const seed=20260000+dayNo();const r=await fetch(SB.url+"/rest/v1/scores?board_seed=eq."+seed+"&mode=eq.day&select=name,score,filled&order=score.asc&limit=50",{headers:{apikey:SB.key,Authorization:"Bearer "+SB.key}});const d=await r.json();const dispName=n=>{const t=String(n||'').replace(/\s*\(FXF-[A-Z0-9]{6}\)\s*$/i,'').trim();return(!t||/^FXF-[A-Z0-9]{6}$/i.test(t)||t==='Sin nombre')?'Jugador sin nombre':t};const best={};(Array.isArray(d)?d:[]).forEach(x=>{const dn=dispName(x.name);if(!best[dn]||x.score<best[dn].score)best[dn]={...x,name:dn}});const list=Object.values(best).sort((a,b2)=>a.score-b2.score).slice(0,20);b.innerHTML='<div class="lab">Ranking de hoy · Tablero #'+dayNo()+'</div>'+(list.length?list.map((x,i)=>`<p>${i+1}. <b>${x.name===playerName()?({'marco-bronce':'🥉 ','marco-plata':'🥈 ','marco-oro':'🥇 ','marco-diamante':'💎 '}[localStorage.getItem('fxf-marco')]||''):''}${x.name.replace(/[<>&]/g,'')}</b> · ${x.score} · ${x.filled}/9</p>`).join(''):'<p>Todavía nadie. Termina el tablero de hoy con tu nombre y sé el primero.</p>')}catch(e){b.innerHTML='<div class="lab">Ranking de hoy</div><p>No se pudo cargar.</p>'}}
 $("rank").onclick=showRank;
 const acctBtn=()=>{$("acct").textContent=playerName()?("Cuenta: "+playerName()):"Cuenta"};acctBtn();
 $("acct").onclick=()=>{openModal('<div class="lab">Tu nombre</div><p><input id="namein" value="'+(playerName()||'')+'" placeholder="Tu nombre" style="width:100%;padding:12px;border-radius:10px;font-size:18px"></p><p><button class="pri" id="namesave" type="button">Guardar</button></p>')};
@@ -547,7 +560,7 @@ setInterval(()=>{const b=document.getElementById('menubal');if(b)b.textContent=c
 /* own modal inputs */
 document.addEventListener('click',e=>{
 if(e.target.id==='setname'){e.stopImmediatePropagation();openModal('<div class="lab">Tu nombre</div><p><input id="namein" value="'+(playerName()||'')+'" placeholder="Tu nombre" style="width:100%;padding:12px;border-radius:10px;font-size:18px"></p><p><button class="pri" id="namesave" type="button">Guardar</button></p>');return}
-if(e.target.id==='namesave'){const v=document.getElementById('namein').value.trim().slice(0,24);if(v){localStorage.setItem('fxf-name',v);if(typeof acctBtn==='function')acctBtn();if(typeof greet==='function')greet();if(typeof submitPending==='function')submitPending();if(typeof resubmitFromHistory==='function')resubmitFromHistory();openModal('<div class="lab">Nombre guardado ✓</div><p>'+v+'</p>')}return}
+if(e.target.id==='namesave'){const v=document.getElementById('namein').value.trim().slice(0,24);if(v){localStorage.setItem('fxf-name',v);try{const code=localStorage.getItem('fxf-mycode');if(code&&typeof SB!=='undefined')fetch(SB.url+'/rest/v1/players',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify({code,name:v})}).catch(()=>{})}catch(err){}if(typeof acctBtn==='function')acctBtn();if(typeof greet==='function')greet();if(typeof submitPending==='function')submitPending();if(typeof resubmitFromHistory==='function')resubmitFromHistory();openModal('<div class="lab">Nombre guardado ✓</div><p>'+v.replace(/[<>&]/g,'')+'</p><p style="color:var(--mut)">Así te verán tus amigos y en el ranking.</p>')}return}
 if(e.target.id==='codebtn'||e.target.id==='pluscode'||e.target.id==='pluscode2'){e.stopImmediatePropagation();openModal('<div class="lab">Canjear código</div><p><input id="codein" placeholder="Código" style="width:100%;padding:12px;border-radius:10px;font-size:18px;text-transform:uppercase"></p><p><button class="pri" id="coderedeem" type="button">Canjear</button></p>');return}
 if(e.target.id==='coderedeem'){const c=document.getElementById('codein').value.trim().toUpperCase();const C={'FEAT100':100,'DIARIO250':250,'VINILO500':500,'ANGEL1000':1000,'676767':10000,'ANGELMUSE10M':10000000,'FEAT50':50,'FEAT75':75,'FEAT150':150,'FEAT200':200,'FEAT300':300,'FEAT400':400,'FEAT600':600,'FEAT750':750,'FEAT900':900,'FEAT1200':1200,'VINILO150':150,'VINILO250':250,'VINILO750':750,'DIARIO100':100,'DIARIO500':500,'ANGEL250':250,'ANGEL500':500,'ANGEL2000':2000,'REGGAETON500':500,'LEYENDA1000':1000};const used=JSON.parse(localStorage.getItem('fxf-codes')||'[]');if(used.includes(c))openModal('<div class="lab">Código ya canjeado</div>');else if(C[c]){used.push(c);localStorage.setItem('fxf-codes',JSON.stringify(used));setCoins(coins()+C[c]);openModal('<div class="lab">¡Código canjeado! ✓</div><p>+♪'+C[c]+' · Saldo ♪'+coins()+'</p>')}else openModal('<div class="lab">Código no válido</div>');return}
 },true);
@@ -555,7 +568,7 @@ if(e.target.id==='coderedeem'){const c=document.getElementById('codein').value.t
 /* friends */
 if(!localStorage.getItem('fxf-mycode'))localStorage.setItem('fxf-mycode','FXF-'+Math.random().toString(36).slice(2,8).toUpperCase());
 document.addEventListener('click',e=>{
-if(e.target.id==='friendsbtn'){let friends=[];try{friends=JSON.parse(localStorage.getItem('fxf-friends')||'[]')}catch(err){friends=[]}friends=(Array.isArray(friends)?friends:[]).filter(f=>/\(FXF-[A-Z0-9]{6}\)$/.test(String(f).trim()));localStorage.setItem('fxf-friends',JSON.stringify(friends));openModal('<div class="lab">Amigos</div><p><button class="pri" id="invitebtn" type="button">🎁 Invita un amigo · ♪250 para ambos</button></p><p>Tu código: <b>'+localStorage.getItem('fxf-mycode')+'</b></p><p><input id="friendin" placeholder="Código de amigo FXF-XXXXXX" style="width:100%;padding:12px;border-radius:10px;font-size:16px;text-transform:uppercase"></p><p><button class="pri" id="friendadd" type="button">Agregar amigo</button></p>'+(friends.length?friends.map(f=>'<p>👥 '+f+'</p>').join(''):'<p>Todavía no tienes amigos agregados.</p>'));return}
+if(e.target.id==='friendsbtn'){let friends=[];try{friends=JSON.parse(localStorage.getItem('fxf-friends')||'[]')}catch(err){friends=[]}friends=(Array.isArray(friends)?friends:[]).filter(f=>/\(FXF-[A-Z0-9]{6}\)$/.test(String(f).trim()));localStorage.setItem('fxf-friends',JSON.stringify(friends));const escN=x=>String(x==null?'':x).replace(/[<>&"]/g,'');const dispF=f=>escN(String(f).replace(/\s*\(FXF-[A-Z0-9]{6}\)\s*$/i,'').trim()||'Sin nombre');const meName=(typeof playerName==='function'&&playerName())||'';try{const code=localStorage.getItem('fxf-mycode');if(code&&meName&&typeof SB!=='undefined')fetch(SB.url+'/rest/v1/players',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates'},body:JSON.stringify({code,name:meName})}).catch(()=>{})}catch(err){}openModal('<div class="lab">Amigos</div><p><button class="pri" id="invitebtn" type="button">🎁 Invita un amigo · ♪250 para ambos</button></p><p>Tú: <b>'+escN(meName||'Sin nombre')+'</b>'+(meName?'':' · pon tu nombre en Ajustes para que te encuentren')+'</p><p><input id="friendin" placeholder="Nombre de tu amigo" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="friendadd" type="button">Agregar amigo</button></p>'+(friends.length?friends.map(f=>'<p>👥 <b>'+dispF(f)+'</b></p>').join(''):'<p>Todavía no tienes amigos agregados.</p>'));return}
 },true);
 const _ms=$("mset").onclick;$("mset").onclick=()=>{_ms();const b=$("modalbody");if(b&&!document.getElementById('friendsbtn'))b.insertAdjacentHTML('beforeend','<p><button class="sec" id="friendsbtn" type="button">👥 Amigos</button></p>')};
 </script><script>
@@ -564,7 +577,11 @@ const _ms=$("mset").onclick;$("mset").onclick=()=>{_ms();const b=$("modalbody");
 </script><script>
 /* friend lookup */
 document.addEventListener('click',async e=>{
-if(e.target.id==='friendadd'){e.stopImmediatePropagation();const v=document.getElementById('friendin').value.trim().toUpperCase();if(!v){openModal('<div class="lab">Escribe un código</div><p>El campo está vacío. Pega el código de tu amigo, por ejemplo FXF-ABC123.</p>');return}if(!/^FXF-[A-Z0-9]{6}$/.test(v)){openModal('<div class="lab">Código no válido</div><p>Debe verse así: FXF-ABC123. No se agregó nadie.</p>');return}if(v===localStorage.getItem('fxf-mycode')){openModal('<div class="lab">Ese es tu código</div><p>No puedes agregarte a ti mismo.</p>');return}try{const r=await fetch(SB.url+'/rest/v1/players?code=eq.'+encodeURIComponent(v)+'&select=code,name',{headers:{apikey:SB.key,Authorization:'Bearer '+SB.key}});const d=await r.json();if(Array.isArray(d)&&d.length){const friends=JSON.parse(localStorage.getItem('fxf-friends')||'[]');const label=d[0].name+' ('+d[0].code+')';if(!friends.includes(label))friends.push(label);localStorage.setItem('fxf-friends',JSON.stringify(friends));openModal('<div class="lab">Amigo agregado ✓</div><p>'+label+'</p>')}else openModal('<div class="lab">No encontré ese código</div><p>Revisa que esté bien escrito y que tu amigo ya haya abierto el juego.</p>')}catch(err){openModal('<div class="lab">Sin conexión</div>')}return}
+const escF=x=>String(x==null?'':x).replace(/[<>&"]/g,'');
+const saveFriend=(name,code)=>{const friends=JSON.parse(localStorage.getItem('fxf-friends')||'[]');const label=(name||'Sin nombre')+' ('+code+')';const clean=(Array.isArray(friends)?friends:[]).filter(f=>!String(f).endsWith('('+code+')'));clean.push(label);localStorage.setItem('fxf-friends',JSON.stringify(clean));openModal('<div class="lab">Amigo agregado ✓</div><p>👥 <b>'+escF(name||'Sin nombre')+'</b></p>')};
+const pickF=e.target.closest&&e.target.closest('[data-friend-pick]');
+if(pickF){e.stopImmediatePropagation();saveFriend(pickF.dataset.friendName,pickF.dataset.friendPick);return}
+if(e.target.id==='friendadd'){e.stopImmediatePropagation();const raw=document.getElementById('friendin').value.trim();if(!raw){openModal('<div class="lab">Escribe un nombre</div><p>El campo está vacío. Escribe el nombre de tu amigo tal como lo puso en el juego.</p>');return}const myc=localStorage.getItem('fxf-mycode');const asCode=raw.toUpperCase();try{let d=[];if(/^FXF-[A-Z0-9]{6}$/.test(asCode)){const r=await fetch(SB.url+'/rest/v1/players?code=eq.'+encodeURIComponent(asCode)+'&select=code,name',{headers:{apikey:SB.key,Authorization:'Bearer '+SB.key}});d=await r.json()}else{const q=raw.replace(/[%_,()]/g,' ');const r=await fetch(SB.url+'/rest/v1/players?name=ilike.'+encodeURIComponent('*'+q+'*')+'&select=code,name&limit=10',{headers:{apikey:SB.key,Authorization:'Bearer '+SB.key}});d=await r.json()}d=(Array.isArray(d)?d:[]).filter(x=>x&&x.code&&x.code!==myc);if(d.length===1){saveFriend(d[0].name,d[0].code)}else if(d.length>1){openModal('<div class="lab">¿Cuál es tu amigo?</div><p>Hay varios con un nombre parecido. Elige el suyo:</p>'+d.map(x=>'<p><button class="sec" data-friend-pick="'+escF(x.code)+'" data-friend-name="'+escF(x.name||'Sin nombre')+'" type="button">👥 '+escF(x.name||'Sin nombre')+'</button></p>').join(''))}else openModal('<div class="lab">No encontré ese nombre</div><p>Revisa que esté bien escrito y que tu amigo ya haya abierto el juego y puesto su nombre.</p>')}catch(err){openModal('<div class="lab">Sin conexión</div><p>No se pudo buscar a tu amigo. Inténtalo de nuevo con internet.</p>')}return}
 },true);
 </script><script>
 /* anti cheat */
@@ -719,7 +736,7 @@ const MINI_LOST_MSG='Se ha perdido tu partida porque saliste de la página :( Pa
 function miniLoseActiveRound(){
   try{
     const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');
-    if(!m||!m.active||!['adivina','completa','album','ahorcado'].includes(m.game))return false;
+    if(!m||!m.active||!['adivina','completa','album','ahorcado','quien'].includes(m.game))return false;
     localStorage.removeItem('fxf-mini');
     const st=miniStreakGet();miniStreakSet({current:st.saved,saved:st.saved});
     localStorage.setItem('fxf-mini-lost','1');
@@ -940,7 +957,7 @@ function miniSkipShopHTML(){
   return '';
 }
 function miniSaveState(m){try{localStorage.setItem('fxf-mini',JSON.stringify(m))}catch(e){}}
-function miniActiveState(){try{const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');return m&&m.active&&['adivina','completa','album','ahorcado'].includes(m.game)?m:null}catch(e){return null}}
+function miniActiveState(){try{const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');return m&&m.active&&['adivina','completa','album','ahorcado','quien'].includes(m.game)?m:null}catch(e){return null}}
 
 function miniLivesHTML(m,total){total=total||3;const lives=Math.max(0,Math.min(total,m.lives==null?total:m.lives));return '<div class="minilives'+(total>3?' many':'')+'"><span class="lab">Vidas</span>'+Array.from({length:total},(_,i)=>'<span class="minilife'+(i<lives?'':' lost')+'" data-minilife="'+i+'">'+VINYL+'</span>').join('')+'<b>'+lives+'/'+total+'</b></div><p id="minilivemsg" style="color:var(--hot);font-weight:800"></p>'}
 function miniHangNormChar(c){return c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
@@ -1335,17 +1352,66 @@ function startAlbum(diff,artistIdx,avoidTitle){
 }
 /* El juego multijugador queda reservado hasta que exista multijugador: sin entrada activa en Mini Juegos. */
 function whoInitials(name){return name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()}
+const WHO_COLORS=['#ff5a36','#ffb03a','#ffd23a','#7bd88a','#3ac6ff','#7a7bff','#c65bff','#ff5ba8','#ff7a59','#4ade80','#38bdf8','#a78bfa','#f472b6','#facc15','#34d399','#60a5fa','#fb7185','#e879f9'];
+function whoAvatarHTML(name,i){return '<div class="ini" data-who-avatar="'+i+'" role="img" aria-label="Foto de '+miniEsc(name)+'" style="background:'+WHO_COLORS[i%WHO_COLORS.length]+'">'+whoInitials(name)+'</div>'}
+function whoSongCount(i){return S.filter(x=>(x.a||[]).includes(i)).length}
+function whoQuestionOptions(){
+  let h='<option value="">Pregunta sí/no…</option>';
+  h+='<optgroup label="¿Ha colaborado con…?">'+A.map((n,i)=>'<option value="collab:'+i+'">¿Ha colaborado con '+miniEsc(n)+'?</option>').join('')+'</optgroup>';
+  const letters=[...new Set(A.map(n=>n[0].toUpperCase()))].sort();
+  h+='<optgroup label="Su nombre…">'+letters.map(l=>'<option value="initial:'+l+'">¿Su nombre empieza con '+l+'?</option>').join('')+'</optgroup>';
+  h+='<optgroup label="Su música en la base">'
+    +'<option value="album">¿Tiene canciones en un álbum?</option>'
+    +'<option value="single">¿Tiene sencillos?</option>'
+    +'<option value="recent">¿Tiene canciones de 2020 en adelante?</option>'
+    +'<option value="old">¿Tiene canciones de 2010 o antes?</option>'
+    +'<option value="many">¿Tiene más de 40 canciones en la base?</option>'
+    +'<option value="lyric">¿Tiene canciones con estrofa registrada?</option></optgroup>';
+  return h;
+}
+function whoAsk(m,value){
+  const secret=m.secret,songs=S.filter(x=>(x.a||[]).includes(secret));
+  if(value.startsWith('collab:')){const other=Number(value.slice(7));return {q:'¿Ha colaborado con '+A[other]+'?',yes:other!==secret&&songs.some(x=>x.a.includes(other))}}
+  if(value.startsWith('initial:')){const l=value.slice(8);return {q:'¿Su nombre empieza con '+l+'?',yes:A[secret][0].toUpperCase()===l}}
+  const map={
+    album:['¿Tiene canciones en un álbum?',songs.some(x=>x.alb&&!/^sencillo/i.test(x.alb))],
+    single:['¿Tiene sencillos?',songs.some(x=>/^sencillo/i.test(x.alb||''))],
+    recent:['¿Tiene canciones de 2020 en adelante?',songs.some(x=>x.yr>=2020)],
+    old:['¿Tiene canciones de 2010 o antes?',songs.some(x=>x.yr&&x.yr<=2010)],
+    many:['¿Tiene más de 40 canciones en la base?',songs.length>40],
+    lyric:['¿Tiene canciones con estrofa registrada?',songs.some(x=>x.ly)]
+  };
+  const r=map[value];return r?{q:r[0],yes:!!r[1]}:null;
+}
 function startWho(){
   const secret=Math.floor(Math.random()*A.length);
-  const state={game:'quien',diff:'dificil',secret,eliminated:[],chat:[{who:'Sistema',text:'Elegí un artista secreto. Pregunta en el chat, elimina candidatos tocando su tarjeta y adivina cuando estés seguro.'}],active:true};
+  const state={game:'quien',diff:'dificil',secret,eliminated:[],questions:0,wrongGuesses:0,
+    chat:[{who:'Sistema',text:'Elegí un artista secreto. Pregunta sí/no en el chat, toca tarjetas para eliminar candidatos y adivina cuando estés seguro.'}],
+    active:true};
   localStorage.setItem('fxf-mini',JSON.stringify(state));renderWho(state);
 }
 function renderWho(m){
-  const cards=A.map((name,i)=>'<button class="who-card'+(m.eliminated.includes(i)?' elim':'')+'" data-who-card="'+i+'" type="button"><div class="ini">'+whoInitials(name)+'</div>'+miniEsc(name)+'<br><small>'+(m.eliminated.includes(i)?'Eliminado':'Toca para eliminar')+'</small></button>').join('');
-  const chat=m.chat.map(x=>'<p><b>'+miniEsc(x.who)+':</b> '+miniEsc(x.text)+'</p>').join('');
-  const opts=A.map((name,i)=>'<option value="'+i+'">'+miniEsc(name)+'</option>').join('');
-  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniStreakHTML()+'<div class="lab">🕵️ ADIVINA QUIÉN · ♪50</div><p>Tablero de los 18 artistas. En multijugador cada quien tendrá su secreto y este mismo tablero; por ahora es diseño local con chat simulado.</p><div class="who-grid">'+cards+'</div><div class="lab">Chat</div><div class="chatbox" id="whochat">'+chat+'</div><p><select id="whoask" style="width:100%;padding:12px;border-radius:10px;font-size:16px"><option value="">Preguntar: ¿ha colaborado con…?</option>'+opts+'</select></p><p><button class="sec" id="whoaskbtn" type="button">Preguntar sí/no</button></p><p><input id="whoin" placeholder="Escribe en el chat o tu adivinanza" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="sec" id="whosend" type="button">Enviar chat</button> <button class="pri" id="whoguess" type="button">Adivinar artista</button></p>');
+  m.eliminated=m.eliminated||[];m.chat=m.chat||[];
+  const remaining=A.length-m.eliminated.length;
+  const cards=A.map((name,i)=>'<button class="who-card'+(m.eliminated.includes(i)?' elim':'')+'" data-who-card="'+i+'" type="button" aria-pressed="'+m.eliminated.includes(i)+'">'+whoAvatarHTML(name,i)+miniEsc(name)+'<small>'+(m.eliminated.includes(i)?'Eliminado · toca para revivir':'Toca para eliminar')+'</small></button>').join('');
+  const chat=m.chat.map(x=>'<p class="'+(x.who==='Tú'?'me':x.who==='Sistema'?'sys':'')+'"><b>'+miniEsc(x.who)+':</b> '+miniEsc(x.text)+'</p>').join('');
+  const guessOpts='<option value="">Elige al artista secreto…</option>'+A.map((name,i)=>m.eliminated.includes(i)?'':'<option value="'+i+'">'+miniEsc(name)+'</option>').join('');
+  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniStreakHTML()
+    +'<div class="lab">🕵️ ADIVINA QUIÉN · ♪50 · LOCAL</div>'
+    +'<p>Tablero de los 18 artistas. Quedan <b>'+remaining+'</b> candidatos · Preguntas: <b>'+(m.questions||0)+'</b>. En multijugador cada quien tendrá su secreto y este mismo tablero; por ahora juegas local contra el rival simulado.</p>'
+    +'<div class="who-grid">'+cards+'</div>'
+    +'<div class="lab">Chat sí/no</div><div class="chatbox" id="whochat">'+chat+'</div>'
+    +'<div class="whorow"><select id="whoask" aria-label="Pregunta sí o no">'+whoQuestionOptions()+'</select><button class="sec" id="whoaskbtn" type="button">Preguntar</button></div>'
+    +'<div class="whorow"><select id="whoguesssel" aria-label="Adivinar artista">'+guessOpts+'</select><button class="pri" id="whoguess" type="button">Adivinar</button></div>'
+    +'<div class="whorow"><input id="whoin" placeholder="Escribe en el chat…" autocomplete="off"><button class="sec" id="whosend" type="button">Enviar</button></div>'
+    +'<p><button class="sec" id="whorestart" type="button">↻ Nueva partida local</button></p>');
+  const cb=document.getElementById('whochat');if(cb)cb.scrollTop=cb.scrollHeight;
 }
+/* Local listo pero NO publicado en Mini Juegos hasta multijugador:
+   se abre solo con ?local=quien (vista previa) o window.FXFWhoLocal.start(). */
+window.FXFWhoLocal={start:startWho,render:renderWho};
+try{const _wq=new URLSearchParams(location.search);if(_wq.get('local')==='quien'||_wq.get('quien')==='local')setTimeout(()=>startWho(),0)}catch(e){}
+
 function startMini(diff,artistIdx,avoidTitle){
   const pool=S.filter(x=>x.ly&&(artistIdx==null||x.a.includes(artistIdx)));
   if(!pool.length){renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><div class="lab">Sin canciones con letra</div><p>Este artista todavía no tiene una estrofa registrada. Elige otro.</p><p><button class="pri" id="mini1" type="button">Volver</button></p>');return}
@@ -1373,7 +1439,7 @@ if(e.target.closest('#mininoticex')){const n=document.getElementById('mininotice
 if(e.target.closest('#minitips')){miniTipIdx=(miniTipIdx+1)%MINI_TIPS.length;const t=document.getElementById('minitiptext');if(t)t.textContent=MINI_TIPS[miniTipIdx];return}
 if(e.target.closest('#streak-continue')){const w=document.getElementById('streakwarn');if(w)w.hidden=true;return}
 if(e.target.closest('#streak-exit')){const st=miniStreakGet();miniStreakSet({current:st.saved,saved:st.saved});const w=document.getElementById('streakwarn');if(w)w.hidden=true;const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');m.active=false;localStorage.setItem('fxf-mini',JSON.stringify(m));showMiniGames();return}
-if(e.target.closest('#streak-next')){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');const g=m.game||'adivina';if(g==='ahorcado')startAhorcado(m.diff||'medio',m.artistIdx==null?null:Number(m.artistIdx));else if(g==='completa')startCompleta(m.diff||'medio',m.artistIdx==null?null:Number(m.artistIdx));else if(g==='album')startAlbum(m.diff||'medio',m.artistIdx==null?null:Number(m.artistIdx));else if(g==='quien')showMiniGames();else startMini(m.diff||'medio',m.artistIdx==null?null:Number(m.artistIdx));return}
+if(e.target.closest('#streak-next')){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');const g=m.game||'adivina';if(g==='ahorcado')startAhorcado(m.diff||'medio',m.artistIdx==null?null:Number(m.artistIdx));else if(g==='completa')startCompleta(m.diff||'medio',m.artistIdx==null?null:Number(m.artistIdx));else if(g==='album')startAlbum(m.diff||'medio',m.artistIdx==null?null:Number(m.artistIdx));else if(g==='quien')startWho();else startMini(m.diff||'medio',m.artistIdx==null?null:Number(m.artistIdx));return}
 if(e.target.closest('#streak-lose')){const st=miniStreakGet();miniStreakSet({current:st.saved,saved:st.saved});showMiniGames();return}
 if(e.target.closest('#minihome')){
   const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');
@@ -1390,7 +1456,7 @@ if(e.target.closest('#miniwin-back')){miniWinStep2();return}
 if(e.target.closest('#miniwin-no')){const p=miniWinPending;miniWinPending=null;if(p&&!p.isCheckpoint){const st=miniStreakGet();miniStreakSet({current:st.saved,saved:st.saved})}showMiniGames();return}
 const nd=e.target.closest('[data-next-diff]');
 if(nd){miniWinPending=null;const diff=nd.dataset.nextDiff,game=nd.dataset.nextGame;const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');
- if(game==='quien'){showMiniGames();return}
+ if(game==='quien'){startWho();return}
  if(diff==='medio'){if(game==='completa')startCompleta('medio',null);else if(game==='album')startAlbum('medio',null);else if(game==='ahorcado')startAhorcado('medio',null);else startMini('medio',null);return}
  if(game==='adivina'&&m.artistIdx!=null){startMini(diff,Number(m.artistIdx));return}
  if(game==='completa'&&m.artistIdx!=null){startCompleta(diff,Number(m.artistIdx));return}
@@ -1409,10 +1475,11 @@ if(co){document.getElementById('miniin').value=co.dataset.completeOpt;document.g
 const aa=e.target.closest('[data-album-answer]');
 if(aa){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');if(!m.active)return;const ok=(aa.dataset.albumAnswer==='sencillo')===!!m.isSingle;const ans=miniEsc(miniTitle(m.title))+' — '+miniEsc((m.artists||[]).join(', '))+': '+(m.isSingle?'sencillo':'álbum “'+miniEsc(m.alb)+'”');m.active=false;if(ok){localStorage.setItem('fxf-mini',JSON.stringify(m));miniWinScreen(m,ans);return}m.lives=0;localStorage.setItem('fxf-mini',JSON.stringify(m));const lifeEl=document.querySelector('[data-minilife="0"]'),rect=lifeEl?lifeEl.getBoundingClientRect():null;if(lifeEl)lifeEl.classList.add('lost');const b=lifeEl&&lifeEl.parentElement.querySelector('b');if(b)b.textContent='0/1';const lm=document.getElementById('minilivemsg');if(lm)lm.textContent='Se rompió tu vinilo. Premio ahora ♪0.';const pz=document.getElementById('miniprize');if(pz)pz.textContent='♪0';document.querySelectorAll('[data-album-answer]').forEach(x=>x.disabled=true);if(rect&&typeof breakVinyl==='function'){breakVinyl(rect);setTimeout(()=>miniLoseScreen(m,ans),2100)}else miniLoseScreen(m,ans);return}
 const wc=e.target.closest('[data-who-card]');
-if(wc){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');const i=Number(wc.dataset.whoCard);m.eliminated=m.eliminated.includes(i)?m.eliminated.filter(x=>x!==i):[...m.eliminated,i];localStorage.setItem('fxf-mini',JSON.stringify(m));renderWho(m);return}
-if(e.target.closest('#whoaskbtn')){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');const sel=document.getElementById('whoask');if(sel.value==='')return;const other=Number(sel.value);const yes=S.some(x=>x.a.includes(m.secret)&&x.a.includes(other));m.chat.push({who:'Tú',text:'¿Ha colaborado con '+A[other]+'?'},{who:'Rival',text:yes?'Sí.':'No.'});localStorage.setItem('fxf-mini',JSON.stringify(m));renderWho(m);return}
-if(e.target.closest('#whosend')){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');const v=document.getElementById('whoin').value.trim();if(!v)return;m.chat.push({who:'Tú',text:v},{who:'Rival',text:'Va, pregunta sí/no o elimina candidatos.'});localStorage.setItem('fxf-mini',JSON.stringify(m));renderWho(m);return}
-if(e.target.closest('#whoguess')){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');const v=document.getElementById('whoin').value;const ok=miniAnswerOk(v,A[m.secret],true);m.active=false;localStorage.setItem('fxf-mini',JSON.stringify(m));ok?miniWinScreen(m,'Era '+miniEsc(A[m.secret])):miniLoseScreen(m,'Era '+miniEsc(A[m.secret]));return}
+if(wc){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');if(m.game!=='quien'||!m.active)return;const i=Number(wc.dataset.whoCard);m.eliminated=m.eliminated||[];m.eliminated=m.eliminated.includes(i)?m.eliminated.filter(x=>x!==i):[...m.eliminated,i];localStorage.setItem('fxf-mini',JSON.stringify(m));renderWho(m);return}
+if(e.target.closest('#whorestart')){startWho();return}
+if(e.target.closest('#whoaskbtn')){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');if(m.game!=='quien'||!m.active)return;const sel=document.getElementById('whoask');if(!sel||sel.value==='')return;const r=whoAsk(m,sel.value);if(!r)return;m.questions=(m.questions||0)+1;m.chat=m.chat||[];m.chat.push({who:'Tú',text:r.q},{who:'Rival',text:r.yes?'Sí.':'No.'});localStorage.setItem('fxf-mini',JSON.stringify(m));renderWho(m);return}
+if(e.target.closest('#whosend')){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');if(m.game!=='quien'||!m.active)return;const inp=document.getElementById('whoin');const v=inp?inp.value.trim():'';if(!v)return;m.chat=m.chat||[];m.chat.push({who:'Tú',text:v},{who:'Rival',text:v.includes('?')?'Pregúntame sí/no con el selector y te respondo.':'Va. Pregunta sí/no, elimina candidatos o adivina.'});localStorage.setItem('fxf-mini',JSON.stringify(m));renderWho(m);return}
+if(e.target.closest('#whoguess')){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');if(m.game!=='quien'||!m.active)return;const sel=document.getElementById('whoguesssel');const inp=document.getElementById('whoin');let guessIdx=sel&&sel.value!==''?Number(sel.value):A.findIndex(n=>miniAnswerOk(inp?inp.value:'',n,true));if(guessIdx<0){m.chat=m.chat||[];m.chat.push({who:'Sistema',text:'Elige un artista del selector para adivinar.'});localStorage.setItem('fxf-mini',JSON.stringify(m));renderWho(m);return}if(guessIdx===m.secret){m.active=false;localStorage.setItem('fxf-mini',JSON.stringify(m));miniWinScreen(m,'Era '+miniEsc(A[m.secret])+' · '+(m.questions||0)+' preguntas')}else{m.wrongGuesses=(m.wrongGuesses||0)+1;m.eliminated=[...new Set([...(m.eliminated||[]),guessIdx])];m.chat=m.chat||[];m.chat.push({who:'Tú',text:'¿Es '+A[guessIdx]+'?'},{who:'Rival',text:'No. Ese queda eliminado, sigue preguntando.'});localStorage.setItem('fxf-mini',JSON.stringify(m));renderWho(m)}return}
 if(e.target.closest('#minibtn')){showMiniGames();return}
 if(e.target.closest('#mini1')){showMiniEntry('adivina');return}
 const d=e.target.closest('[data-diff]');
@@ -1502,7 +1569,7 @@ window.addEventListener('beforeunload',e=>{const st=miniStreakGet();const m=JSON
 const _ms3=$("mset").onclick;$("mset").onclick=()=>{_ms3();const b=$("modalbody");if(b&&!document.getElementById('minibtn'))b.insertAdjacentHTML('beforeend','<p><button class="sec" id="minibtn" type="button">🎮 Mini Juegos</button></p>')};
 </script><script>
 document.addEventListener('click',e=>{
-if(e.target.id==='mfriends'){openModal('<div class="lab">👥 Amigos</div><p><button class="pri" id="invitebtn" type="button">🎁 Invita un amigo · ♪250 para ambos</button></p><p><button class="sec" id="friendsbtn" type="button">Agregar amigo</button></p><p><button class="sec" id="vsbtn" type="button">⚔️ Jugar partida 1 vs 1</button></p>');return}
+if(e.target.id==='mfriends'){const meName=(typeof playerName==='function'&&playerName())||'';openModal('<div class="lab">👥 Amigos</div>'+(meName?'<p>Tú: <b>'+meName.replace(/[<>&"]/g,'')+'</b></p>':'<p>Pon tu nombre en Ajustes para que tus amigos te encuentren por nombre.</p>')+'<p><button class="pri" id="invitebtn" type="button">🎁 Invita un amigo · ♪250 para ambos</button></p><p><button class="sec" id="friendsbtn" type="button">Agregar amigo</button></p><p><button class="sec" id="vsbtn" type="button">⚔️ Jugar partida 1 vs 1</button></p>');return}
 },true);
 </script><script>
 /* mini screen */
@@ -1539,6 +1606,7 @@ function openInGameShop(){
 }
 function renderMiniState(m){
   if(!m||!m.active){showMiniGames();return}
+  if(m.game==='quien'){renderWho(m);return}
   if(m.game==='ahorcado'){renderAhorcado(m);return}
   const draft=miniEsc(m.draft||'');
   if(m.game==='album'){
@@ -1655,7 +1723,9 @@ async function ledgerRows(mode,inviter){return sbGet('/rest/v1/scores?mode=eq.'+
 function distinctInvitees(rows,inviter){const out=new Set();rows.forEach(r=>{const n=String(r&&r.name||'');if(n.startsWith(inviter+'>')){const guest=n.slice(inviter.length+1);if(validCode(guest)&&guest!==inviter)out.add(guest)}});return [...out]}
 function cleanInviteParam(){try{const u=new URL(location.href);['invita','invite','ref'].forEach(k=>u.searchParams.delete(k));history.replaceState(null,'',u.pathname+(u.searchParams.toString()?'?'+u.searchParams.toString():'')+u.hash)}catch(e){}}
 async function registerMe(){await sbPost('/rest/v1/players',{code:myCode(),name:(typeof playerName==='function'&&playerName())||localStorage.getItem('fxf-name')||'Sin nombre'},'resolution=merge-duplicates')}
-function addFriendLabel(name,code){try{const friends=JSON.parse(localStorage.getItem('fxf-friends')||'[]');const label=(name||'Sin nombre')+' ('+code+')';if(Array.isArray(friends)&&!friends.includes(label)){friends.push(label);localStorage.setItem('fxf-friends',JSON.stringify(friends))}}catch(e){}}
+function addFriendLabel(name,code){try{const friends=JSON.parse(localStorage.getItem('fxf-friends')||'[]');const label=(name||'Sin nombre')+' ('+code+')';const clean=(Array.isArray(friends)?friends:[]).filter(f=>!String(f).endsWith('('+code+')'));clean.push(label);localStorage.setItem('fxf-friends',JSON.stringify(clean))}catch(e){}}
+async function playerNameFor(code){try{const d=await sbGet('/rest/v1/players?code=eq.'+encodeURIComponent(code)+'&select=code,name');return(d[0]&&d[0].name&&d[0].name!=='Sin nombre')?d[0].name:''}catch(e){return ''}}
+async function playerNamesFor(codes){const out={};const list=[...new Set((codes||[]).filter(validCode))];if(!list.length)return out;try{const d=await sbGet('/rest/v1/players?code=in.('+list.map(encodeURIComponent).join(',')+')&select=code,name');d.forEach(x=>{if(x&&x.code)out[x.code]=(x.name&&x.name!=='Sin nombre')?x.name:'Sin nombre'})}catch(e){}return out}
 async function syncPendingInvite(inviter){
   const me=myCode();
   try{await sbGet('/rest/v1/players?code=eq.'+encodeURIComponent(inviter)+'&select=code,name')}catch(e){}
@@ -1665,14 +1735,23 @@ async function syncPendingInvite(inviter){
   localStorage.removeItem('fxf-invite-pending');return true;
 }
 async function redeemInvite(raw){
-  const inviter=String(raw||'').trim().toUpperCase(),me=myCode();
-  if(!validCode(inviter)){openModal('<div class="lab">Código no válido</div><p>Debe verse así: FXF-ABC123.</p>');return false}
-  if(inviter===me){openModal('<div class="lab">Ese es tu código</div><p>No puedes invitarte a ti mismo.</p>');cleanInviteParam();return false}
+  let inviter=String(raw||'').trim().toUpperCase();const me=myCode();
+  if(!validCode(inviter)){
+    const q=String(raw||'').trim().replace(/[%_,()]/g,' ');
+    if(!q){openModal('<div class="lab">Escribe un nombre</div><p>Escribe el nombre de quien te invitó, o abre su link de invitación.</p>');return false}
+    let d=[];try{d=await sbGet('/rest/v1/players?name=ilike.'+encodeURIComponent('*'+q+'*')+'&select=code,name&limit=10')}catch(e){d=[]}
+    d=d.filter(x=>x&&validCode(x.code)&&x.code!==me);
+    if(d.length===1)inviter=d[0].code;
+    else if(d.length>1){openModal('<div class="lab">¿Quién te invitó?</div><p>Hay varios con un nombre parecido. Elige a tu amigo:</p>'+d.map(x=>'<p><button class="sec" data-invite-pick="'+esc(x.code)+'" type="button">👥 '+esc(x.name||'Sin nombre')+'</button></p>').join(''));return false}
+    else{openModal('<div class="lab">No encontré ese nombre</div><p>Revisa el nombre de quien te invitó, o abre su link de invitación.</p>');return false}
+  }
+  if(inviter===me){openModal('<div class="lab">Esa es tu invitación</div><p>No puedes invitarte a ti mismo.</p>');cleanInviteParam();return false}
   const already=localStorage.getItem('fxf-invited-by');
-  if(already===inviter&&localStorage.getItem('fxf-invite-pending')===inviter){try{await syncPendingInvite(inviter);openModal('<div class="lab">Invitación registrada ✓</div><p>Tu amigo ya puede recibir sus ♪'+REWARD+' al abrir el juego.</p>')}catch(e){openModal('<div class="lab">Invitación pendiente</div><p>Tu premio ya quedó en este dispositivo; falta sincronizar el de tu amigo.</p>')}cleanInviteParam();return false}
-  if(already){openModal('<div class="lab">Invitación ya registrada</div><p>Solo cuenta la primera invitación que registraste ('+esc(already)+'). No se duplicó el premio.</p>');cleanInviteParam();return false}
+  if(already===inviter&&localStorage.getItem('fxf-invite-pending')===inviter){const nm=localStorage.getItem('fxf-invited-by-name')||await playerNameFor(inviter);try{await syncPendingInvite(inviter);openModal('<div class="lab">Invitación registrada ✓</div><p>'+(nm?esc(nm):'Tu amigo')+' ya puede recibir sus ♪'+REWARD+' al abrir el juego.</p>')}catch(e){openModal('<div class="lab">Invitación pendiente</div><p>Tu premio ya quedó en este dispositivo; falta sincronizar el de '+(nm?esc(nm):'tu amigo')+'.</p>')}cleanInviteParam();return false}
+  if(already){const nm=localStorage.getItem('fxf-invited-by-name')||await playerNameFor(already);openModal('<div class="lab">Invitación ya registrada</div><p>Solo cuenta la primera invitación que registraste'+(nm?', la de <b>'+esc(nm)+'</b>':'')+'. No se duplicó el premio.</p>');cleanInviteParam();return false}
   try{
     let found=[];try{found=await sbGet('/rest/v1/players?code=eq.'+encodeURIComponent(inviter)+'&select=code,name')}catch(e){found=[]}
+    const inviterName=(found[0]&&found[0].name&&found[0].name!=='Sin nombre')?found[0].name:'';
     let ledgerOk=false,alreadyCounted=false;
     try{
       await registerMe();
@@ -1681,9 +1760,10 @@ async function redeemInvite(raw){
       else{await sbPost('/rest/v1/scores',{board_seed:0,mode:'invite',name:pair(inviter,me),score:REWARD,filled:1});ledgerOk=true}
     }catch(e){}
     localStorage.setItem('fxf-invited-by',inviter);
+    if(inviterName)localStorage.setItem('fxf-invited-by-name',inviterName);
     if(ledgerOk||alreadyCounted)localStorage.removeItem('fxf-invite-pending');else localStorage.setItem('fxf-invite-pending',inviter);
-    cleanInviteParam();addFriendLabel(found[0]&&found[0].name,inviter);setCoins(coins()+REWARD);
-    openModal('<div class="lab">🎁 ¡Invitación registrada!</div><p><b>+♪'+REWARD+'</b> para ti. '+(ledgerOk||alreadyCounted?'Tu amigo recibe sus ♪'+REWARD+' al abrir el juego.':'El premio de tu amigo quedó pendiente de sincronizar y lo recibirá al abrir el juego después de que se registre.')+'</p><p>Saldo: ♪'+coins()+'</p>');
+    cleanInviteParam();addFriendLabel(inviterName,inviter);setCoins(coins()+REWARD);
+    openModal('<div class="lab">🎁 ¡Invitación registrada!</div><p><b>+♪'+REWARD+'</b> para ti. '+(ledgerOk||alreadyCounted?(inviterName?esc(inviterName):'Tu amigo')+' recibe sus ♪'+REWARD+' al abrir el juego.':'El premio de '+(inviterName?esc(inviterName):'tu amigo')+' quedó pendiente de sincronizar y lo recibirá al abrir el juego después de que se registre.')+'</p><p>Saldo: ♪'+coins()+'</p>');
     return true;
   }catch(e){localStorage.setItem('fxf-invite-pending',inviter);openModal('<div class="lab">Invitación pendiente</div><p>Tu invitación quedó guardada en este dispositivo y se intentará registrar en línea cuando vuelvas a abrir el juego.</p>');return false}
 }
@@ -1699,36 +1779,44 @@ async function claimInvites(announce){
       claimed.add(guest);paid++;
     }
     localStorage.setItem('fxf-invite-claimed',JSON.stringify([...claimed]));
-    if(paid){setCoins(coins()+paid*REWARD);if(announce)openModal('<div class="lab">🎁 ¡Amigo registrado!</div><p><b>+♪'+(paid*REWARD)+'</b> por '+(paid===1?'tu amigo invitado':paid+' amigos invitados')+'.</p><p>Saldo: ♪'+coins()+'</p>')}
-    return {registered:registered.length,claimed:claimed.size,pending:Math.max(0,registered.length-claimed.size),paid};
+    const names=await playerNamesFor(registered);
+    const registeredNames=registered.map(c=>names[c]||'Sin nombre');
+    const paidNames=pending.map(c=>names[c]||'Sin nombre');
+    pending.forEach(c=>addFriendLabel(names[c],c));
+    if(paid){setCoins(coins()+paid*REWARD);if(announce)openModal('<div class="lab">🎁 ¡Amigo registrado!</div><p><b>+♪'+(paid*REWARD)+'</b> por '+esc(paidNames.join(', '))+'.</p><p>Saldo: ♪'+coins()+'</p>')}
+    return {registered:registered.length,registeredNames,claimed:claimed.size,pending:Math.max(0,registered.length-claimed.size),paid};
   }catch(e){return {error:e&&e.status?e.status:'red',registered:0,claimed:0,pending:0,paid:0}}
 }
 async function refreshInviteStatus(){
   const el=document.getElementById('invitestatus');if(!el)return;
   const st=await claimInvites(false);const el2=document.getElementById('invitestatus');if(!el2)return;
-  el2.textContent=(st&&!st.error)?('Amigos registrados con tu link: '+st.registered+' · Premios cobrados: '+st.claimed+(st.pending?' · Pendientes: '+st.pending:'')):'El registro en línea todavía no responde; tu link sigue listo para compartir y los premios se revisan al abrir el juego.';
+  el2.textContent=(st&&!st.error)?('Amigos registrados con tu link: '+(st.registeredNames&&st.registeredNames.length?st.registeredNames.join(', '):'todavía ninguno')+' · Premios cobrados: '+st.claimed+(st.pending?' · Pendientes: '+st.pending:'')):'El registro en línea todavía no responde; tu link sigue listo para compartir y los premios se revisan al abrir el juego.';
 }
 function showInvite(){
-  const link=inviteLink(),invitedBy=localStorage.getItem('fxf-invited-by');
+  const link=inviteLink(),invitedBy=localStorage.getItem('fxf-invited-by'),invitedByName=localStorage.getItem('fxf-invited-by-name')||'';
+  const meName=(typeof playerName==='function'&&playerName())||localStorage.getItem('fxf-name')||'';
   openModal('<div class="lab">🎁 Invita un amigo</div>'
   +'<p style="font-size:20px"><b>♪'+REWARD+' para tu amigo y ♪'+REWARD+' para ti</b></p>'
   +'<p>Comparte tu link. Cuando tu amigo lo abra y se registre, ambos reciben sus notas. Puedes invitar amigos distintos sin límite; el mismo amigo solo cuenta una vez.</p>'
   +'<p><input id="invitelink" readonly value="'+esc(link)+'" style="width:100%;padding:12px;border-radius:10px;font-size:14px"></p>'
-  +'<p>Tu código: <b>'+esc(myCode())+'</b></p>'
+  +'<p>Invitas como <b>'+esc(meName||'Sin nombre')+'</b>'+(meName?'':' · pon tu nombre en Ajustes para que te reconozcan')+'</p>'
   +'<p><button class="pri" id="inviteshare" type="button">Compartir invitación</button></p>'
   +'<p><button class="sec" id="invitecopy" type="button">Copiar link</button> <button class="sec" id="inviteclaim" type="button">Revisar premios</button></p>'
   +'<p id="invitestatus" style="color:var(--mut)">Revisando amigos registrados…</p>'
-  +(invitedBy?'<p style="color:var(--mut)">Ya registraste la invitación de '+esc(invitedBy)+'.</p>':'<p style="margin-top:18px"><b>¿Te invitaron?</b></p><p><input id="invitein" placeholder="Código de quien te invitó FXF-XXXXXX" style="width:100%;padding:12px;border-radius:10px;font-size:16px;text-transform:uppercase"></p><p><button class="sec" id="inviteredeem" type="button">Registrar invitación</button></p>')
+  +(invitedBy?'<p style="color:var(--mut)">Ya registraste la invitación de <b id="invitedbyname">'+esc(invitedByName||'un amigo')+'</b>.</p>':'<p style="margin-top:18px"><b>¿Te invitaron?</b></p><p><input id="invitein" placeholder="Nombre de quien te invitó" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="sec" id="inviteredeem" type="button">Registrar invitación</button></p>')
   +'<p style="color:var(--mut);font-size:13px">La invitación se registra en línea; el saldo de notas vive en cada dispositivo.</p>');
   refreshInviteStatus();
+  if(invitedBy&&!invitedByName)playerNameFor(invitedBy).then(nm=>{if(nm){localStorage.setItem('fxf-invited-by-name',nm);const el=document.getElementById('invitedbyname');if(el)el.textContent=nm}}).catch(()=>{});
 }
 document.addEventListener('click',async e=>{
   const id=e.target&&e.target.id;
   if(id==='invitebtn'){e.stopImmediatePropagation();showInvite();return}
-  if(id==='inviteshare'){e.stopImmediatePropagation();const txt='🎁 Te invito a Feat x Feat. Abre mi link, regístrate y nos dan ♪'+REWARD+' notas a cada uno: '+inviteLink();try{if(navigator.share)await navigator.share({title:'Feat x Feat',text:txt,url:inviteLink()});else{await navigator.clipboard.writeText(txt);const el=document.getElementById('invitestatus');if(el)el.textContent='Invitación copiada. Pégala donde quieras.'}}catch(err){}return}
-  if(id==='invitecopy'){e.stopImmediatePropagation();const input=document.getElementById('invitelink');try{await navigator.clipboard.writeText(inviteLink())}catch(err){if(input){input.select();document.execCommand&&document.execCommand('copy')}}const el=document.getElementById('invitestatus');if(el)el.textContent='Link copiado: '+inviteLink();return}
+  if(id==='inviteshare'){e.stopImmediatePropagation();const meName=(typeof playerName==='function'&&playerName())||localStorage.getItem('fxf-name')||'';const txt='🎁 '+(meName?'Soy '+meName+'. ':'')+'Te invito a Feat x Feat. Abre mi link, regístrate y nos dan ♪'+REWARD+' notas a cada uno: '+inviteLink();try{if(navigator.share)await navigator.share({title:'Feat x Feat',text:txt,url:inviteLink()});else{await navigator.clipboard.writeText(txt);const el=document.getElementById('invitestatus');if(el)el.textContent='Invitación copiada. Pégala donde quieras.'}}catch(err){}return}
+  if(id==='invitecopy'){e.stopImmediatePropagation();const input=document.getElementById('invitelink');try{await navigator.clipboard.writeText(inviteLink())}catch(err){if(input){input.select();document.execCommand&&document.execCommand('copy')}}const el=document.getElementById('invitestatus');if(el)el.textContent='Link copiado. Compártelo con tu amigo.';return}
   if(id==='inviteclaim'){e.stopImmediatePropagation();const st=await claimInvites(true);if(st&&!st.error&&!st.paid)showInvite();else if(st&&st.error)openModal('<div class="lab">Premios pendientes</div><p>El registro en línea todavía no responde. Vuelve a abrir el juego para revisar tus premios.</p>');return}
   if(id==='inviteredeem'){e.stopImmediatePropagation();const input=document.getElementById('invitein');await redeemInvite(input?input.value:'');return}
+  const ipick=e.target.closest&&e.target.closest('[data-invite-pick]');
+  if(ipick){e.stopImmediatePropagation();await redeemInvite(ipick.dataset.invitePick);return}
 },true);
 (async()=>{
   myCode();try{await registerMe()}catch(e){}
