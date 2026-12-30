@@ -247,6 +247,26 @@ details.who-questions{border:1px solid var(--line);border-radius:16px;padding:12
 details.who-questions summary{font-size:12px}
 details.who-questions .whoquick{margin-top:12px}
 @media(max-width:380px){.who-person{min-height:142px;padding:12px 7px}.who-person .ini{width:72px;height:72px}.who-person .who-q{font-size:72px}}
+button.who-person{width:100%;font:inherit;color:var(--ink);cursor:pointer}
+button.who-person:hover{border-color:var(--hot)}
+button.who-person:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
+.who-board-hint{color:var(--hot)!important}
+.who-board[hidden]{display:none!important}
+.who-board{animation:whoBoardIn .22s ease-out}
+@keyframes whoBoardIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* Intro VS: rival entra desde la derecha y tú desde la izquierda;
+   pausa quieta de 1.5s y salidas cruzadas (rival izquierda, tú derecha). */
+.who-vs-intro{position:fixed;inset:0;z-index:180;overflow:hidden;background:rgba(6,5,4,.88);display:grid;grid-template-rows:1fr auto 1fr;align-items:stretch;padding:max(18px,env(safe-area-inset-top,0px)) 0 max(18px,env(safe-area-inset-bottom,0px))}
+.who-vs-side{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:24px clamp(20px,7vw,72px);color:#141210;will-change:transform}
+.who-vs-side small{font-size:13px;font-weight:900;letter-spacing:.16em;text-transform:uppercase}
+.who-vs-side b{font-size:clamp(42px,13vw,92px);line-height:.95;overflow-wrap:anywhere}
+.who-vs-rival{background:#d7df23;text-align:right;align-items:flex-end;clip-path:polygon(4% 0,100% 0,100% 100%,0 88%);animation:whoVsRival 2.5s cubic-bezier(.22,.8,.24,1) both}
+.who-vs-you{background:#00a6a6;clip-path:polygon(0 0,100% 12%,96% 100%,0 100%);animation:whoVsYou 2.5s cubic-bezier(.22,.8,.24,1) both}
+.who-vs-word{align-self:center;justify-self:center;position:relative;z-index:2;margin:-34px 0;font:900 clamp(64px,20vw,132px)/.9 "DM Sans",sans-serif;color:var(--ink);text-shadow:5px 5px 0 var(--hot);animation:whoVsWord 2.5s ease both}
+@keyframes whoVsRival{0%{transform:translateX(112%)}20%,80%{transform:translateX(0)}100%{transform:translateX(-112%)}}
+@keyframes whoVsYou{0%{transform:translateX(-112%)}20%,80%{transform:translateX(0)}100%{transform:translateX(112%)}}
+@keyframes whoVsWord{0%,12%{opacity:0;transform:scale(.65) rotate(-5deg)}20%,80%{opacity:1;transform:scale(1) rotate(-2deg)}100%{opacity:0;transform:scale(1.18) rotate(2deg)}}
+@media(prefers-reduced-motion:reduce){.who-vs-side,.who-vs-word{animation-duration:1.5s}.who-vs-rival,.who-vs-you{transform:none}.who-board{animation:none}}
 .reward{color:var(--hot);font-weight:800;font-size:20px}
  /* mini streak flame */
 .streakwrap{display:flex;align-items:center;gap:14px;margin:14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,#1e1b17,#141210)}
@@ -1493,11 +1513,38 @@ const WHO_TRAITS=[
 function whoCreditsHTML(){return '<details class="whocredits"><summary>Créditos de fotos (Wikimedia Commons, licencias libres)</summary>'+WHO_ARTISTS.map((n,i)=>{const ph=WHO_PHOTOS[i];return ph?'<div>'+miniEsc(n)+': <a href="'+ph.page+'" target="_blank" rel="noopener">'+miniEsc(ph.credit)+'</a> · '+miniEsc(ph.license)+'</div>':'<div>'+miniEsc(n)+': iniciales (sin foto libre verificada)</div>'}).join('')+'</details>'}
 function whoAvatarHTML(name,i){const ph=WHO_PHOTOS[i];return '<div class="ini" data-who-avatar="'+i+'" role="img" aria-label="Foto de '+miniEsc(name)+'" style="background:'+WHO_COLORS[i%WHO_COLORS.length]+'"><span>'+whoInitials(name)+'</span>'+(ph?'<img src="'+ph.src+'" alt="" loading="eager" decoding="async" fetchpriority="high" referrerpolicy="strict-origin-when-cross-origin" onload="this.dataset.ok=1" onerror="this.remove()">':'')+'</div>'}
 function whoSongCount(i){return S.filter(x=>(x.a||[]).includes(i)).length}
-function whoPersonHTML(label,name,idx,sub){
+let whoBoardOpen=false;
+function whoPersonHTML(label,name,idx,sub,opts){
   const has=Number.isInteger(idx)&&idx>=0&&idx<WHO_ARTISTS.length;
-  return '<section class="who-person" aria-label="'+miniEsc(label)+': '+miniEsc(name)+'"><div class="lab">'+miniEsc(label)+'</div>'
+  opts=opts||{};
+  const inner='<div class="lab">'+miniEsc(label)+'</div>'
     +(has?whoAvatarHTML(WHO_ARTISTS[idx],idx):'<div class="who-q" aria-hidden="true">?</div>')
-    +'<b>'+miniEsc(name)+'</b>'+(sub?'<small>'+miniEsc(sub)+'</small>':'')+'</section>';
+    +'<b>'+miniEsc(name)+'</b>'+(sub?'<small>'+miniEsc(sub)+'</small>':'')
+    +(opts.toggle?'<small class="who-board-hint">'+(opts.open?'Toca para ocultar tu tablero':'Toca la foto del rival para ver tu tablero')+'</small>':'');
+  if(opts.toggle){
+    const attr=opts.toggle==='online'?'data-whoon-board-toggle':'data-who-board-toggle';
+    return '<button class="who-person who-rival-toggle" '+attr+'="1" type="button" aria-expanded="'+(!!opts.open)+'" aria-controls="'+(opts.toggle==='online'?'whoon-board':'who-board')+'" aria-label="'+miniEsc(label)+': '+miniEsc(name)+'. '+(opts.open?'Ocultar':'Mostrar')+' tu tablero para eliminar candidatos">'+inner+'</button>';
+  }
+  return '<section class="who-person" aria-label="'+miniEsc(label)+': '+miniEsc(name)+'">'+inner+'</section>';
+}
+function showWhoVsIntro(myName,rivalName,key){
+  try{
+    const seenKey='fxf-who-vs-seen-'+key;
+    if(key&&localStorage.getItem(seenKey))return false;
+    if(key)localStorage.setItem(seenKey,'1');
+  }catch(e){}
+  const old=document.getElementById('who-vs-intro');if(old)old.remove();
+  const el=document.createElement('div');
+  el.id='who-vs-intro';el.className='who-vs-intro';el.setAttribute('role','status');
+  el.setAttribute('aria-label','Partida: '+myName+' contra '+rivalName);
+  el.innerHTML='<div class="who-vs-side who-vs-rival"><small>Nombre rival</small><b></b></div>'
+    +'<div class="who-vs-word" aria-hidden="true">VS</div>'
+    +'<div class="who-vs-side who-vs-you"><small>Tu nombre</small><b></b></div>';
+  el.querySelector('.who-vs-rival b').textContent=rivalName||'Rival';
+  el.querySelector('.who-vs-you b').textContent=myName||'Tú';
+  document.body.appendChild(el);
+  setTimeout(()=>{if(el.parentNode)el.remove()},2550);
+  return true;
 }
 function whoTitleHTML(sub){return '<header class="who-head"><div class="lab">🕵️ '+miniEsc(sub)+'</div><h1>Adivina<br>quién</h1></header>'}
 function whoQuestionOptions(){
@@ -1536,7 +1583,7 @@ function startWho(){
   const state={game:'quien',diff:'dificil',secret,eliminated:[],questions:0,wrongGuesses:0,
     chat:[{who:'Sistema',text:'Elegí un artista secreto. Pregunta sí/no por su apariencia o su música, toca tarjetas para eliminar candidatos y adivina cuando estés seguro.'}],
     active:true};
-  localStorage.setItem('fxf-mini',JSON.stringify(state));renderWho(state);
+  whoBoardOpen=false;localStorage.setItem('fxf-mini',JSON.stringify(state));renderWho(state);showWhoVsIntro('Tú','Rival',null);
 }
 function renderWho(m){
   m.eliminated=m.eliminated||[];m.chat=m.chat||[];
@@ -1548,14 +1595,14 @@ function renderWho(m){
   renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'
     +whoTitleHTML('Local · ♪50')
     +'<div class="who-vs">'+whoPersonHTML('Tu tablero','Tú',null,remaining+' candidatos · '+(m.questions||0)+' preguntas')
-      +whoPersonHTML('Personaje secreto','? Rival',null,'Adivina quién es')+'</div>'
+      +whoPersonHTML('Personaje secreto','? Rival',null,'Adivina quién es',{toggle:'local',open:whoBoardOpen})+'</div>'
     +'<section class="who-chatpanel" aria-label="Chat de la partida"><div class="who-chathead"><span class="lab">Chat</span><span>Pregunta sí o no</span></div>'
       +'<div class="chatbox" id="whochat">'+chat+'</div>'
       +'<div class="who-write"><div class="whorow"><input id="whoin" placeholder="Escribir…" autocomplete="off" aria-label="Escribir en el chat"><button class="pri" id="whosend" type="button" aria-label="Enviar">➤</button></div></div></section>'
     + '<details class="who-questions"'+(questionsOpen?' open':'')+'><summary>Preguntas predeterminadas</summary>'
       +'<p>Si quieres usar esas, toca una. También puedes escribir tu pregunta en el chat.</p><div class="whoquick">'+WHO_TRAITS.map(t=>'<button class="sec" data-who-quick="trait:'+t.key+'" type="button">'+miniEsc(t.q)+'</button>').join('')+'<button class="sec" data-who-quick="album" type="button">¿Tiene álbum?</button><button class="sec" data-who-quick="single" type="button">¿Tiene sencillos?</button><button class="sec" data-who-quick="recent" type="button">¿Canciones desde 2020?</button><button class="sec" data-who-quick="old" type="button">¿Canciones de 2010 o antes?</button><button class="sec" data-who-quick="many" type="button">¿Más de 40 en la base?</button><button class="sec" data-who-quick="lyric" type="button">¿Estrofa registrada?</button></div>'
       +'<div class="whorow"><select id="whoask" aria-label="Pregunta sí o no">'+whoQuestionOptions()+'</select><button class="sec" id="whoaskbtn" type="button">Preguntar</button></div></details>'
-    +'<section class="who-section" aria-label="Tu tablero"><div class="who-boardhead"><span class="lab">Tu tablero</span><span>Quedan '+remaining+' candidatos</span></div>'
+    +'<section class="who-section who-board" id="who-board" aria-label="Tu tablero"'+(whoBoardOpen?'':' hidden')+'><div class="who-boardhead"><span class="lab">Tu tablero</span><span>Quedan '+remaining+' candidatos</span></div>'
       +'<p>Toca una tarjeta para eliminar o revivir un candidato.</p><div class="who-grid">'+cards+'</div>'
       +'<div class="whorow"><select id="whoguesssel" aria-label="Adivinar artista">'+guessOpts+'</select><button class="pri" id="whoguess" type="button">Adivinar</button></div></section>'
     +miniStreakHTML()+whoCreditsHTML()+'<p><button class="sec" id="whorestart" type="button">↻ Nueva partida local</button></p>');
@@ -1632,6 +1679,8 @@ const co=e.target.closest('[data-complete-opt]');
 if(co){document.getElementById('miniin').value=co.dataset.completeOpt;document.getElementById('minicheck').click();return}
 const aa=e.target.closest('[data-album-answer]');
 if(aa){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');if(!m.active)return;const ok=(aa.dataset.albumAnswer==='sencillo')===!!m.isSingle;const ans=miniEsc(miniTitle(m.title))+' — '+miniEsc((m.artists||[]).join(', '))+': '+(m.isSingle?'sencillo':'álbum “'+miniEsc(m.alb)+'”');m.active=false;if(ok){localStorage.setItem('fxf-mini',JSON.stringify(m));miniWinScreen(m,ans);return}m.lives=0;localStorage.setItem('fxf-mini',JSON.stringify(m));const lifeEl=document.querySelector('[data-minilife="0"]'),rect=lifeEl?lifeEl.getBoundingClientRect():null;if(lifeEl)lifeEl.classList.add('lost');const b=lifeEl&&lifeEl.parentElement.querySelector('b');if(b)b.textContent='0/1';const lm=document.getElementById('minilivemsg');if(lm)lm.textContent='Se rompió tu vinilo. Premio ahora ♪0.';const pz=document.getElementById('miniprize');if(pz)pz.textContent='♪0';document.querySelectorAll('[data-album-answer]').forEach(x=>x.disabled=true);if(rect&&typeof breakVinyl==='function'){breakVinyl(rect);setTimeout(()=>miniLoseScreen(m,ans),2100)}else miniLoseScreen(m,ans);return}
+const wbt=e.target.closest('[data-who-board-toggle]');
+if(wbt){whoBoardOpen=!whoBoardOpen;const b=document.getElementById('who-board');if(b)b.hidden=!whoBoardOpen;wbt.setAttribute('aria-expanded',String(whoBoardOpen));const h=wbt.querySelector('.who-board-hint');if(h)h.textContent=whoBoardOpen?'Toca para ocultar tu tablero':'Toca la foto del rival para ver tu tablero';if(whoBoardOpen&&b)b.scrollIntoView({behavior:'smooth',block:'start'});return}
 const wc=e.target.closest('[data-who-card]');
 if(wc){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');if(m.game!=='quien'||!m.active)return;const i=Number(wc.dataset.whoCard);m.eliminated=m.eliminated||[];m.eliminated=m.eliminated.includes(i)?m.eliminated.filter(x=>x!==i):[...m.eliminated,i];localStorage.setItem('fxf-mini',JSON.stringify(m));renderWho(m);return}
 if(e.target.closest('#whorestart')){startWho();return}
@@ -2013,7 +2062,7 @@ const randSecret=()=>Math.floor(Math.random()*WHO_ARTISTS.length);
 const roomCode=()=>{let s='';while(s.length<6)s+=Math.random().toString(36).slice(2);return 'WQ-'+s.slice(0,6).toUpperCase()};
 const nowS=()=>Math.floor(Date.now()/1000);
 let cur=null; /* {room,role,state,json} */
-let pollTimer=null,busy=false,creating=false;
+let pollTimer=null,busy=false,creating=false,whoOnBoardOpen=false,whoOnBoardKey='';
 
 const TURN_SECONDS=45,ANSWER_SECONDS=30,DECIDE_SECONDS=20;
 const validSecret=i=>Number.isInteger(i)&&i>=0&&i<WHO_ARTISTS.length;
@@ -2026,9 +2075,9 @@ function newState(host,target){
 function pushChat(st,from,name,text){st.chat.push({from,name,text:String(text).slice(0,240),ts:nowS()});if(st.chat.length>90)st.chat=st.chat.slice(-90)}
 const oppOf=r=>r==='host'?'guest':'host';
 function setDeadline(st,kind,seconds){st.deadlineKind=kind;st.deadline=nowS()+seconds}
-function startTurn(st,role){
+function startTurn(st,role,extraSeconds){
   st.turn=role;st.pending=null;st.turnNo=(st.turnNo||0)+1;
-  setDeadline(st,'turn',TURN_SECONDS);
+  setDeadline(st,'turn',TURN_SECONDS+(extraSeconds||0));
 }
 function ensureDeadline(st){
   if(st.phase!=='playing'||st.deadline)return false;
@@ -2071,7 +2120,7 @@ function actChoose(st,role,i){
   if(first)pushChat(st,'sys','Sistema',st[role].name+' ya eligió su personaje.');
   if(st.phase==='choosing'&&st.guest&&st.ready.host&&st.ready.guest){
     st.phase='playing';st.winner=null;
-    startTurn(st,st.turn||'host');
+    startTurn(st,st.turn||'host',3); /* margen para la intro VS de 2.5s */
     pushChat(st,'sys','Sistema','¡A jugar! Empieza '+st[st.turn].name+'. Tiene '+TURN_SECONDS+' segundos para preguntar o adivinar.');
   }
   return null;
@@ -2315,6 +2364,8 @@ function awardIfWon(st,role){
 function renderOnline(){
   if(!cur)return;
   const st=cur.state,role=cur.role,me=st[role],opp=st[oppOf(role)];
+  const boardKey=cur.room+':'+(st.round||1);
+  if(boardKey!==whoOnBoardKey){whoOnBoardKey=boardKey;whoOnBoardOpen=false}
   const prevChat=document.getElementById('whoon-in');
   const draft=prevChat?prevChat.value:'';
   const prevGuess=document.getElementById('whoon-guesssel');
@@ -2358,7 +2409,7 @@ function renderOnline(){
       +'<p><button class="pri" id="whoon-rematch" type="button">↻ Revancha</button> '
       +'<button class="sec" id="whoon-exit" type="button">Salir</button></p>';
   }else{
-    const secs=st.deadline?Math.max(0,st.deadline-nowS()):TURN_SECONDS;
+    const secs=st.deadline?Math.min(TURN_SECONDS,Math.max(0,st.deadline-nowS())):TURN_SECONDS;
     const timerLabel=pendingOpp?'Responde sí o no manualmente'
       :pendingMine&&!st.pending.answered?'Tu rival responde manualmente'
       :pendingMine&&st.pending.answered?'Elimina candidatos o adivina'
@@ -2379,7 +2430,8 @@ function renderOnline(){
     +whoTitleHTML('Online 1 vs 1 · ♪50 · Sala '+cur.room)
     +'<div class="who-vs">'
       +whoPersonHTML('Tu personaje',validSecret(me.secret)?secretName:'Sin elegir',validSecret(me.secret)?me.secret:null,'(Tú) '+me.name)
-      +whoPersonHTML(st.phase==='done'?'Personaje rival':'Personaje secreto',rivalName,rivalIdx,'(Rival) '+(opp?opp.name:'esperando rival'))
+      +whoPersonHTML(st.phase==='done'?'Personaje rival':'Personaje secreto',rivalName,rivalIdx,'(Rival) '+(opp?opp.name:'esperando rival'),
+        (st.phase==='playing'||st.phase==='done')?{toggle:'online',open:whoOnBoardOpen}:null)
     +'</div>'
     +'<section class="who-status" aria-label="Estado de la partida">'+head+'</section>'
     +'<section class="who-chatpanel" aria-label="Chat de la partida"><div class="who-chathead"><span class="lab">Chat</span><span>'+(st.phase==='playing'?(myTurn?'Tu turno':'Turno de '+(opp?opp.name:'tu rival')):'Partida')+'</span></div>'
@@ -2402,7 +2454,7 @@ function renderOnline(){
         +'<div class="whorow"><select id="whoon-ask" aria-label="Pregunta sí o no" '+(canAsk?'':'disabled')+'>'+whoQuestionOptions()+'</select>'
         +'<button class="sec" id="whoon-askbtn" type="button" '+(canAsk?'':'disabled')+'>Preguntar</button></div></details>'
       :'')
-    +'<section class="who-section" aria-label="Tu tablero"><div class="who-boardhead"><span class="lab">Tu tablero</span><span>Quedan '+remaining+' candidatos · '+(me.q||0)+' preguntas</span></div>'
+    +'<section class="who-section who-board" id="whoon-board" aria-label="Tu tablero"'+(whoOnBoardOpen?'':' hidden')+'><div class="who-boardhead"><span class="lab">Tu tablero</span><span>Quedan '+remaining+' candidatos · '+(me.q||0)+' preguntas</span></div>'
       +'<p>Toca una tarjeta para eliminar o revivir un candidato.</p><div class="who-grid">'+cards+'</div>'
       +(st.phase==='playing'
         ?'<div class="whorow"><select id="whoon-guesssel" aria-label="Adivinar artista" '+(canGuess?'':'disabled')+'>'+guessOpts+'</select>'
@@ -2414,6 +2466,7 @@ function renderOnline(){
     +miniStreakHTML()+whoCreditsHTML());
   const cb=document.getElementById('whoonchat');if(cb)cb.scrollTop=cb.scrollHeight;
   window.scrollTo(0,scrollY);
+  if(st.phase==='playing'&&opp&&typeof showWhoVsIntro==='function')showWhoVsIntro(me.name,opp.name,'online-'+cur.room+'-'+(st.round||1));
 }
 let timerTimer=null,timeoutKey='';
 function tickTimer(){
@@ -2426,7 +2479,7 @@ function tickTimer(){
     return;
   }
   const remainMs=st.deadline*1000-Date.now();
-  const secs=Math.max(0,Math.ceil(remainMs/1000));
+  const secs=Math.min(TURN_SECONDS,Math.max(0,Math.ceil(remainMs/1000)));
   const el=document.getElementById('whoon-timer');
   if(el){
     el.textContent='⏱️ 0:'+String(secs).padStart(2,'0');
@@ -2660,6 +2713,8 @@ document.addEventListener('click',async e=>{
     const modal=document.getElementById('modal');if(modal)modal.hidden=true;return;
   }
   if(!cur)return;
+  const boardToggle=t.closest&&t.closest('[data-whoon-board-toggle]');
+  if(boardToggle){whoOnBoardOpen=!whoOnBoardOpen;const b=document.getElementById('whoon-board');if(b)b.hidden=!whoOnBoardOpen;boardToggle.setAttribute('aria-expanded',String(whoOnBoardOpen));const h=boardToggle.querySelector('.who-board-hint');if(h)h.textContent=whoOnBoardOpen?'Toca para ocultar tu tablero':'Toca la foto del rival para ver tu tablero';if(whoOnBoardOpen&&b)b.scrollIntoView({behavior:'smooth',block:'start'});return}
   const card=t.closest&&t.closest('[data-whoon-card]');
   if(card){await act((st,role)=>actElim(st,role,Number(card.dataset.whoonCard)));return}
   const quick=t.closest&&t.closest('[data-whoon-quick]');
