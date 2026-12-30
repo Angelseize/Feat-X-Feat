@@ -201,7 +201,7 @@ html,body{overflow-x:hidden;max-width:100%}
 .streakwarn{position:fixed;inset:0;z-index:120;background:rgba(6,5,4,.86);display:flex;align-items:center;justify-content:center;padding:18px}
 .streakwarn .box{max-width:420px;width:100%;background:var(--sur);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:6px 6px 0 var(--hot)}
 
-.minilives{display:flex;gap:10px;align-items:center;margin:10px 0}.minilife{width:42px;height:42px;display:inline-block}.minilife svg{width:100%;height:100%}.minilife.lost{opacity:.18;filter:grayscale(1)}
+.minilives{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}.minilives.many{gap:7px}.minilives.many .minilife{width:34px;height:34px}.minilife{width:42px;height:42px;display:inline-block}.minilife svg{width:100%;height:100%}.minilife.lost{opacity:.18;filter:grayscale(1)}
 .hangword{font:700 clamp(24px,7vw,38px)/1.35 "DM Sans",sans-serif;letter-spacing:.08em;text-align:center;margin:18px 0;overflow-wrap:anywhere}.hangkeys{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin:14px 0}.hangkeys button{padding:11px 0;font-weight:800}.hangkeys button:disabled{opacity:.28}.hangstage{font-size:54px;text-align:center}.hangerrors{text-align:center;color:var(--hot);font-weight:800}
 </style>
 </head>
@@ -620,10 +620,10 @@ const MINI_TIPS=[
   'Fácil: canciones más conocidas.',
   'Difícil: canciones menos conocidas.',
   'En Adivina tienes 3 vinilos de vida.',
-  'En Ahorcado puedes fallar 6 letras.',
+  'En Ahorcado tienes 6 vinilos de vida.',
   'Las opciones no dicen “Remix”.',
   'Revelar aleatoria nunca pasa del 50%.',
-  'Tu partida se guarda sola.'
+  'Si sales de la página, pierdes la ronda.'
 ];
 let miniTipIdx=Math.floor(Math.random()*MINI_TIPS.length);
 function miniTipsHTML(){return '<button class="minitips" id="minitips" type="button" aria-label="Consejos, toca para cambiar"><b>💡 Consejos</b><span id="minitiptext">'+miniEsc(MINI_TIPS[miniTipIdx])+'</span><em>Toca para otro consejo ›</em></button>'}
@@ -650,6 +650,35 @@ function miniStreakWarn(){
   w.innerHTML='<div class="box">'+miniStreakHTML('Checkpoint siguiente: '+(next||'—')+'.')+'<div class="lab">⚠️ ¿Salir y perder tu racha?</div><p>Si te sales ahora perderás tu racha de <b>'+st.current+'</b> y volverás a tu checkpoint guardado de <b>'+st.saved+'</b>.</p><p>'+(next?'Juega hasta llegar a <b>'+next+'</b> para guardar tu racha en ese checkpoint.':'')+'</p><p><button class="pri" id="streak-continue" type="button">Seguir jugando hasta el checkpoint'+(next?' '+next:'')+'</button></p><p><button class="sec" id="streak-exit" type="button">Salir y perder mi racha</button></p></div>';
   return true;
 }
+/* Anti-trampa minijuegos: salir de la página (cambiar de app o pestaña, cerrar o
+   recargar) pierde la ronda activa; no se autoguarda para ir a buscar la respuesta
+   y volver. La racha vuelve al checkpoint guardado y al volver se avisa en Mini Juegos. */
+const MINI_LOST_MSG='Se ha perdido tu partida porque saliste de la página :( Para evitar esto en futuras ocasiones, llega al checkpoint y guarda tu racha.';
+function miniLoseActiveRound(){
+  try{
+    const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');
+    if(!m||!m.active||!['adivina','completa','album','ahorcado'].includes(m.game))return false;
+    localStorage.removeItem('fxf-mini');
+    const st=miniStreakGet();miniStreakSet({current:st.saved,saved:st.saved});
+    localStorage.setItem('fxf-mini-lost','1');
+    return true;
+  }catch(e){return false}
+}
+function miniLostNoticeHTML(){
+  try{
+    if(localStorage.getItem('fxf-mini-lost')!=='1')return '';
+    localStorage.removeItem('fxf-mini-lost');
+  }catch(e){return ''}
+  return '<p role="alert" style="color:var(--hot);font-weight:800">'+MINI_LOST_MSG+'</p>';
+}
+/* Si al cargar quedó una ronda activa de una sesión anterior, esa partida ya se perdió. */
+miniLoseActiveRound();
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)miniLoseActiveRound();
+  else{try{if(localStorage.getItem('fxf-mini-lost')==='1')showMiniGames()}catch(e){}}
+});
+window.addEventListener('pagehide',miniLoseActiveRound);
+window.addEventListener('pageshow',e=>{try{if(e.persisted&&localStorage.getItem('fxf-mini-lost')==='1')showMiniGames()}catch(err){}});
 function renderMini(html){
   const modal=document.getElementById('modal');if(modal)modal.hidden=true;
   const menu=document.getElementById('menu');if(menu)menu.hidden=true;
@@ -660,12 +689,12 @@ function renderMini(html){
 }
 function showMiniGames(){
   const locked=Array.from({length:4},()=>'<button class="minicard locked" type="button" disabled aria-disabled="true"><span class="ico">🔒</span><span>Próximamente</span></button>').join('');
-  const resume=miniActiveState();const resumeHtml=resume?'<p><button class="pri" id="miniresume" type="button">▶ Continuar partida guardada: '+miniEsc(miniTitle(resume.title)||'minijuego')+'</button></p><p style="color:var(--hot);font-weight:700">Tu partida se guardó sola. Puedes salir y volver sin perder la canción.</p>':'';
+  const resume=miniActiveState();const resumeHtml=miniLostNoticeHTML()+(resume?'<p><button class="pri" id="miniresume" type="button">▶ Continuar tu partida</button></p>':'');
   renderMini('<p><button class="txt" id="miniback" type="button">← Menú</button></p><h1>🎮<br>Mini Juegos</h1>'+resumeHtml+'<p class="tag">Gana notas en cada ronda: <b>Fácil ♪10 · Medio ♪25 · Difícil ♪50</b>. Puedes cambiar la dificultad en cada partida para mantener tu racha. En Adivina y Completa: Fácil/Difícil eliges artista; Medio es aleatorio. Fácil usa canciones más conocidas, Difícil las menos conocidas y Medio las intercala.</p>'+miniStreakHTML()+'<div class="minigames">'
   +'<button class="minicard" id="mini1" type="button"><span class="ico">🎤</span><span>Adivina la canción</span><small>Estrofa, título y artista</small></button>'
   +'<button class="minicard" id="mini2" type="button"><span class="ico">✍️</span><span>Completa la letra</span><small>La palabra que falta</small></button>'
   +'<button class="minicard" id="mini3" type="button"><span class="ico">💿</span><span>Álbum o sencillo</span><small>¿Dónde salió la canción?</small></button>'
-  +'<button class="minicard" id="mini4" type="button"><span class="ico">🎼</span><span>Ahorcado musical</span><small>Letra por letra, 6 errores</small></button>'
+  +'<button class="minicard" id="mini4" type="button"><span class="ico">🎼</span><span>Ahorcado musical</span><small>Letra por letra, 6 vinilos</small></button>'
   +locked+'</div>'
   +'<div class="minimulti" aria-disabled="true"><span class="ico">👥</span><span>Primer juego Multijugador Próximamente</span></div>');
 }
@@ -746,10 +775,10 @@ function miniSkipShopHTML(){
 function miniSaveState(m){try{localStorage.setItem('fxf-mini',JSON.stringify(m))}catch(e){}}
 function miniActiveState(){try{const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');return m&&m.active&&['adivina','completa','album','ahorcado'].includes(m.game)?m:null}catch(e){return null}}
 
-function miniLivesHTML(m){const lives=Math.max(0,Math.min(3,m.lives==null?3:m.lives));return '<div class="minilives"><span class="lab">Vidas</span>'+[0,1,2].map(i=>'<span class="minilife'+(i<lives?'':' lost')+'" data-minilife="'+i+'">'+VINYL+'</span>').join('')+'<b>'+lives+'/3</b></div><p id="minilivemsg" style="color:var(--hot);font-weight:800"></p>'}
+function miniLivesHTML(m,total){total=total||3;const lives=Math.max(0,Math.min(total,m.lives==null?total:m.lives));return '<div class="minilives'+(total>3?' many':'')+'"><span class="lab">Vidas</span>'+Array.from({length:total},(_,i)=>'<span class="minilife'+(i<lives?'':' lost')+'" data-minilife="'+i+'">'+VINYL+'</span>').join('')+'<b>'+lives+'/'+total+'</b></div><p id="minilivemsg" style="color:var(--hot);font-weight:800"></p>'}
 function miniHangNormChar(c){return c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
-function renderAhorcado(m){const guessed=m.guessed||[],wrong=m.wrong||0;const word=[...miniTitle(m.title)].map(c=>!/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/.test(c)?(c===' '?'&nbsp;&nbsp;':miniEsc(c)):(guessed.includes(miniHangNormChar(c))?miniEsc(c.toUpperCase()):'_')).join(' ');const keys=[...'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ0123456789'].map(c=>'<button class="sec" data-hang-letter="'+c+'" type="button" '+(guessed.includes(miniHangNormChar(c))?'disabled':'')+'>'+c+'</button>').join('');const artistLine=m.diff==='medio'?'<p>Artista aleatorio: <b>'+miniEsc((m.artists||[]).join(', '))+'</b></p>':'<p>Artista elegido: <b>'+miniEsc(m.chosenArtist||'')+'</b></p>';const clue=m.diff==='facil'&&m.ly?'<p>🎵 Estrofa: “'+miniEsc(m.ly)+'”</p>':'';renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">AHORCADO MUSICAL · '+String(m.diff||'medio').toUpperCase()+' · ♪'+(MINI_REWARD[m.diff]||25)+'</div>'+'<section class="miniquestion">'+artistLine+clue+'<div class="hangstage">'+['🎵','🎶','🎼','🎧','💿','💥','💥'][Math.min(6,wrong)]+'</div><div class="hangerrors">Errores: '+wrong+'/6</div><div class="hangword">'+word+'</div></section>'+miniPowerButtons(m)+'<div class="hangkeys">'+keys+'</div>'+miniSkipShopHTML()+miniTipsHTML());miniRestorePowerMsg(m)}
-function startAhorcado(diff,artistIdx,avoidTitle){const pool=S.filter(x=>x.ly&&(artistIdx==null||x.a.includes(artistIdx)));if(!pool.length)return;const song=miniPick(pool,diff,avoidTitle);const state={game:'ahorcado',title:miniTitle(song.t),artists:song.a.map(i=>A[i]),artistIndices:song.a,chosenArtist:artistIdx==null?'':A[artistIdx],artistIdx:artistIdx==null?null:artistIdx,diff,ly:song.ly||'',alb:song.alb||'',yr:song.yr||'',guessed:[],wrong:0,draft:'',usedPowers:[],active:true};miniSaveState(state);renderAhorcado(state)}
+function renderAhorcado(m){const guessed=m.guessed||[],wrong=m.wrong||0;const word=[...miniTitle(m.title)].map(c=>!/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/.test(c)?(c===' '?'&nbsp;&nbsp;':miniEsc(c)):(guessed.includes(miniHangNormChar(c))?miniEsc(c.toUpperCase()):'_')).join(' ');const keys=[...'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ0123456789'].map(c=>'<button class="sec" data-hang-letter="'+c+'" type="button" '+(guessed.includes(miniHangNormChar(c))?'disabled':'')+'>'+c+'</button>').join('');const artistLine=m.diff==='medio'?'<p>Artista aleatorio: <b>'+miniEsc((m.artists||[]).join(', '))+'</b></p>':'<p>Artista elegido: <b>'+miniEsc(m.chosenArtist||'')+'</b></p>';const clue=m.diff==='facil'&&m.ly?'<p>🎵 Estrofa: “'+miniEsc(m.ly)+'”</p>':'';renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">AHORCADO MUSICAL · '+String(m.diff||'medio').toUpperCase()+' · ♪'+(MINI_REWARD[m.diff]||25)+'</div>'+miniLivesHTML({lives:6-wrong},6)+'<section class="miniquestion">'+artistLine+clue+'<div class="hangword">'+word+'</div></section>'+miniPowerButtons(m)+'<div class="hangkeys">'+keys+'</div>'+miniSkipShopHTML()+miniTipsHTML());miniRestorePowerMsg(m)}
+function startAhorcado(diff,artistIdx,avoidTitle){const pool=S.filter(x=>x.ly&&(artistIdx==null||x.a.includes(artistIdx)));if(!pool.length)return;const song=miniPick(pool,diff,avoidTitle);const state={game:'ahorcado',title:miniTitle(song.t),artists:song.a.map(i=>A[i]),artistIndices:song.a,chosenArtist:artistIdx==null?'':A[artistIdx],artistIdx:artistIdx==null?null:artistIdx,diff,ly:song.ly||'',alb:song.alb||'',yr:song.yr||'',guessed:[],wrong:0,lives:6,draft:'',usedPowers:[],active:true};miniSaveState(state);renderAhorcado(state)}
 function startCompleta(diff,artistIdx,avoidTitle){
   const pool=S.filter(x=>x.ly&&(artistIdx==null||x.a.includes(artistIdx)));
   const song=miniPick(pool,diff,avoidTitle);
@@ -834,7 +863,7 @@ if(nd){const diff=nd.dataset.nextDiff,game=nd.dataset.nextGame;const m=JSON.pars
  if(game==='album'){startAlbum(diff,m.artistIdx==null?null:Number(m.artistIdx));return}
  miniArtistPicker(game,diff);return}
 if(e.target.closest('#mini2')){renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><h1>✍️<br>Completa la letra</h1>'+miniStreakHTML()+'<p><b>Fácil ♪10:</b> eliges artista, te enseñamos el nombre de la canción y opciones. Lit fácil.</p><p><b>Medio ♪25:</b> artista aleatorio, con título, escribes la palabra.</p><p><b>Difícil ♪50:</b> eliges artista y escribes sin ayuda, sin título.</p><p><button class="sec" data-game-diff="facil" data-game="completa" type="button">Fácil: elige artista</button></p><p><button class="sec" data-game-diff="medio" data-game="completa" type="button">Medio: aleatorio con título</button></p><p><button class="sec" data-game-diff="dificil" data-game="completa" type="button">Difícil: elige artista</button></p>');return}
-if(e.target.closest('#mini4')){renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><h1>🎼<br>Ahorcado musical</h1>'+miniStreakHTML()+'<p>Adivina el título letra por letra. Tienes <b>6 errores</b>.</p><p><b>Fácil ♪10:</b> eliges artista y te damos la estrofa.</p><p><b>Medio ♪25:</b> artista aleatorio y te decimos quién canta.</p><p><b>Difícil ♪50:</b> eliges artista, sin estrofa.</p><p><button class="sec" data-game-diff="facil" data-game="ahorcado" type="button">Fácil: elige artista</button></p><p><button class="sec" data-game-diff="medio" data-game="ahorcado" type="button">Medio: artista aleatorio</button></p><p><button class="sec" data-game-diff="dificil" data-game="ahorcado" type="button">Difícil: elige artista</button></p>');return}
+if(e.target.closest('#mini4')){renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><h1>🎼<br>Ahorcado musical</h1>'+miniStreakHTML()+'<p>Adivina el título letra por letra. Tienes <b>6 vinilos de vida</b>: cada letra que falles rompe uno.</p><p><b>Fácil ♪10:</b> eliges artista y te damos la estrofa.</p><p><b>Medio ♪25:</b> artista aleatorio y te decimos quién canta.</p><p><b>Difícil ♪50:</b> eliges artista, sin estrofa.</p><p><button class="sec" data-game-diff="facil" data-game="ahorcado" type="button">Fácil: elige artista</button></p><p><button class="sec" data-game-diff="medio" data-game="ahorcado" type="button">Medio: artista aleatorio</button></p><p><button class="sec" data-game-diff="dificil" data-game="ahorcado" type="button">Difícil: elige artista</button></p>');return}
 if(e.target.closest('#mini3')){renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p><h1>💿<br>Álbum o sencillo</h1>'+miniStreakHTML()+'<p>Te damos una canción de un artista y decides: ¿salió en álbum o fue sencillo?</p><p><b>Fácil ♪10</b> con año · <b>Medio ♪25</b> con artistas · <b>Difícil ♪50</b> sin pistas.</p><p><button class="sec" data-game-diff="facil" data-game="album" type="button">Fácil ♪10</button></p><p><button class="sec" data-game-diff="medio" data-game="album" type="button">Medio ♪25</button></p><p><button class="sec" data-game-diff="dificil" data-game="album" type="button">Difícil ♪50</button></p>');return}
 const gd=e.target.closest('[data-game-diff]');
 if(gd){const diff=gd.dataset.gameDiff,game=gd.dataset.game;if(diff==='medio'){game==='completa'?startCompleta('medio',null):game==='ahorcado'?startAhorcado('medio',null):startAlbum('medio',null);return}if(game==='album'){startAlbum(diff,null);return}miniArtistPicker(game,diff);return}
@@ -902,7 +931,7 @@ if(pw){
 }
 
 const hangBtn=e.target.closest('[data-hang-letter]');
-if(hangBtn){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');if(m.game!=='ahorcado'||!m.active)return;const letter=miniHangNormChar(hangBtn.dataset.hangLetter);m.guessed=m.guessed||[];if(m.guessed.includes(letter))return;m.guessed.push(letter);const chars=[...miniTitle(m.title)].filter(c=>/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/.test(c));if(!chars.some(c=>miniHangNormChar(c)===letter))m.wrong=(m.wrong||0)+1;const won=chars.every(c=>m.guessed.includes(miniHangNormChar(c)));if(won||m.wrong>=6){m.active=false;miniSaveState(m);const ans=miniEsc(miniTitle(m.title))+' — '+miniEsc((m.artists||[]).join(', '));won?miniWinScreen(m,ans):miniLoseScreen(m,ans);return}miniSaveState(m);renderAhorcado(m);return}
+if(hangBtn){const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');if(m.game!=='ahorcado'||!m.active)return;const letter=miniHangNormChar(hangBtn.dataset.hangLetter);m.guessed=m.guessed||[];if(m.guessed.includes(letter))return;m.guessed.push(letter);const chars=[...miniTitle(m.title)].filter(c=>/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/.test(c));const isWrong=!chars.some(c=>miniHangNormChar(c)===letter);let rect=null;if(isWrong){const lifeEl=document.querySelector('[data-minilife="'+(5-(m.wrong||0))+'"]');rect=lifeEl?lifeEl.getBoundingClientRect():null;m.wrong=(m.wrong||0)+1;m.lives=Math.max(0,6-m.wrong)}const won=chars.every(c=>m.guessed.includes(miniHangNormChar(c)));const ans=miniEsc(miniTitle(m.title))+' — '+miniEsc((m.artists||[]).join(', '));if(won){m.active=false;miniSaveState(m);miniWinScreen(m,ans);return}if(m.wrong>=6){m.active=false;miniSaveState(m);renderAhorcado(m);const lm=document.getElementById('minilivemsg');if(lm)lm.textContent='Se rompió tu último vinilo.';if(rect&&typeof breakVinyl==='function'){breakVinyl(rect);setTimeout(()=>miniLoseScreen(m,ans),2100)}else miniLoseScreen(m,ans);return}miniSaveState(m);renderAhorcado(m);if(isWrong){const lm=document.getElementById('minilivemsg');if(lm)lm.textContent='Esa letra no está. Se rompió un vinilo: te quedan '+m.lives+' vida'+(m.lives===1?'':'s')+'.';if(rect&&typeof breakVinyl==='function')breakVinyl(rect)}return}
 if(e.target.closest('#minicheck')){
   const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');
   const v=document.getElementById('miniin').value;
@@ -937,7 +966,7 @@ if(e.target.closest('#miniback')){const sc=document.getElementById('miniscreen')
 },true);
 </script>
 <script>
-/* Tienda en partida + saltar + opciones + autoguardado (2026-12-29) */
+/* Tienda en partida + saltar + opciones (2026-12-29). Minijuego sin autoguardado al salir. */
 const INGAME_ITEMS=[
   ['pista','💡','Revelar letra inicial',30],['pista-letra-aleatoria','🔤','Revelar letra aleatoria',40,'Máx. 3 letras y nunca más del 50% del título'],['pista-ano','📅','Pista: año',50],['pista-album','💿','Pista: álbum',50],
   ['extra','➕','Intento extra',40],['revelar-rnd','🎲','Revelar aleatoria',150],['revelar','👁','Revelar elegida',300],['doble','✖️','Doble notas',105]
@@ -968,13 +997,13 @@ function renderMiniState(m){
   const draft=miniEsc(m.draft||'');
   if(m.game==='album'){
     const hint=m.diff==='facil'?'<p>Pista: salió en '+(m.yr||'año no registrado')+'.</p>':m.diff==='medio'?'<p>Artistas: '+miniEsc((m.artists||[]).join(', '))+'</p>':'<p>Sin pistas. Tú decides.</p>';
-    renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">ÁLBUM O SENCILLO · '+String(m.diff||'medio').toUpperCase()+' · ♪'+(MINI_REWARD[m.diff]||25)+'</div><span class="minirestored">↩ Partida guardada</span><section class="miniquestion"><p>¿<b>'+miniEsc(miniTitle(m.title))+'</b> de '+miniEsc((m.artists||[]).join(', '))+' salió en álbum o fue sencillo?</p>'+hint+'</section><div class="minioptions"><button class="pri" data-album-answer="album" type="button">💿 Álbum</button><button class="pri" data-album-answer="sencillo" type="button">🎵 Sencillo</button></div>'+miniSkipShopHTML()+miniTipsHTML());
+    renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">ÁLBUM O SENCILLO · '+String(m.diff||'medio').toUpperCase()+' · ♪'+(MINI_REWARD[m.diff]||25)+'</div><section class="miniquestion"><p>¿<b>'+miniEsc(miniTitle(m.title))+'</b> de '+miniEsc((m.artists||[]).join(', '))+' salió en álbum o fue sencillo?</p>'+hint+'</section><div class="minioptions"><button class="pri" data-album-answer="album" type="button">💿 Álbum</button><button class="pri" data-album-answer="sencillo" type="button">🎵 Sencillo</button></div>'+miniSkipShopHTML()+miniTipsHTML());
     return;
   }
   if(m.game==='completa'){
     const shown=m.shown||String(m.ly||'').replace(m.answerWord||'','_____');
     const titleHtml=m.diff==='dificil'?'<p>Sin título de ayuda. Escribe la palabra que falta.</p>':'<p>Canción: <b>'+miniEsc(miniTitle(m.title))+'</b> — '+miniEsc((m.artists||[]).join(', '))+'</p>';
-    renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">COMPLETA LA LETRA · '+String(m.diff||'medio').toUpperCase()+' · ♪'+(MINI_REWARD[m.diff]||25)+'</div><span class="minirestored">↩ Partida guardada</span><section class="miniquestion">'+titleHtml+'<p>🎵 “'+miniEsc(shown)+'”</p></section>'+miniPowerButtons(m)+miniOptionsHTML(m.options||[],'Opciones')+'<p><input id="miniin" value="'+draft+'" placeholder="Palabra que falta" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>'+miniSkipShopHTML()+miniTipsHTML());
+    renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">COMPLETA LA LETRA · '+String(m.diff||'medio').toUpperCase()+' · ♪'+(MINI_REWARD[m.diff]||25)+'</div><section class="miniquestion">'+titleHtml+'<p>🎵 “'+miniEsc(shown)+'”</p></section>'+miniPowerButtons(m)+miniOptionsHTML(m.options||[],'Opciones')+'<p><input id="miniin" value="'+draft+'" placeholder="Palabra que falta" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>'+miniSkipShopHTML()+miniTipsHTML());
     miniRestorePowerMsg(m);
     return;
   }
@@ -983,15 +1012,12 @@ function renderMiniState(m){
   const instruction=m.diff==='medio'?'Te damos el título y la estrofa. Adivina de qué artista es (vale cualquiera de los que cantan en la canción).':'Adivina el título de la canción.';
   const clue=m.diff==='medio'?'<p><b>'+miniEsc(miniTitle(m.title))+'</b></p>':m.diff==='facil'?'<p>'+miniEsc(miniTitle(m.title||'').toUpperCase().replace(/[A-ZÁÉÍÓÚÑ0-9]/g,'_ '))+'</p>':'';
   const placeholder=m.diff==='medio'?'Nombre del artista':'Título de la canción';
-  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">'+heading+'</div><span class="minirestored">↩ Partida guardada</span>'+miniLivesHTML(m)+'<section class="miniquestion"><p>'+instruction+'</p><p>🎵 Estrofa: “'+miniEsc(m.ly||'')+'”</p>'+clue+'</section>'+miniPowerButtons(m)+miniOptionsHTML(m.options||[],m.diff==='medio'?'Opciones de artista':'Opciones de título')+'<p><input id="miniin" value="'+draft+'" placeholder="'+placeholder+'" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>'+miniSkipShopHTML()+miniTipsHTML());
+  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'+miniTopHTML()+'<div class="lab">'+heading+'</div>'+miniLivesHTML(m)+'<section class="miniquestion"><p>'+instruction+'</p><p>🎵 Estrofa: “'+miniEsc(m.ly||'')+'”</p>'+clue+'</section>'+miniPowerButtons(m)+miniOptionsHTML(m.options||[],m.diff==='medio'?'Opciones de artista':'Opciones de título')+'<p><input id="miniin" value="'+draft+'" placeholder="'+placeholder+'" autocomplete="off" style="width:100%;padding:12px;border-radius:10px;font-size:16px"></p><p><button class="pri" id="minicheck" type="button">Comprobar</button></p>'+miniSkipShopHTML()+miniTipsHTML());
   miniRestorePowerMsg(m);
 }
 function autosaveAll(){
+  /* Solo el tablero principal: la ronda de minijuego NO se autoguarda al salir. */
   try{if(typeof B!=='undefined'&&B&&typeof save==='function')save()}catch(e){}
-  try{
-    const m=miniActiveState();const input=document.getElementById('miniin');
-    if(m&&input){m.draft=input.value;miniSaveState(m)}
-  }catch(e){}
 }
 document.addEventListener('input',e=>{
   if(e.target.id==='miniin'){const m=miniActiveState();if(m){m.draft=e.target.value;miniSaveState(m)}}
