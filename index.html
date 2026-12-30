@@ -2310,6 +2310,14 @@ function showWhoEntryOnline(prefill){
     +(last?'<p><button class="sec" id="whoon-rejoin" type="button">↩ Volver a mi sala '+esc(last)+'</button></p>':'')
     +'<div class="lab" style="margin-top:20px">Local</div>'
     +'<div class="minilevels"><div class="minilevelwrap"><button class="minilevel" id="whoplay" type="button"><b>Jugar local</b><small>♪50 · contra el rival simulado</small></button></div></div>');
+  if(last)fetchRoom(last).then(got=>{
+    if(!got||cur||localStorage.getItem('fxf-who-room')!==last||!document.getElementById('whoon-rejoin'))return;
+    const st=got.state,me=myCode();
+    const role=st.host&&st.host.code===me?'host':st.guest&&st.guest.code===me?'guest':null;
+    if(role&&st.phase==='done'&&st.abandonedBy===role){
+      localStorage.removeItem('fxf-who-room');showWhoEntryOnline(prefill);
+    }
+  }).catch(()=>{});
 }
 async function createRoom(target){
   if(creating)return null;
@@ -2358,6 +2366,10 @@ async function joinRoom(room,secret){
       const err=actJoin(st,{code:me,name:myName(),secret:validSecret(secret)?secret:null,vinyl:whoMyVinyl()});
       if(err){notice(err);return false}
       await saveRoom(room,st);role='guest';
+    }
+    if(st.phase==='done'&&st.abandonedBy===role){
+      if(localStorage.getItem('fxf-who-room')===room)localStorage.removeItem('fxf-who-room');
+      notice('Esa partida ya la abandonaste.');showWhoEntryOnline();return false;
     }
     if((st.phase==='waiting'||st.phase==='choosing')&&st[role].vinyl!==whoMyVinyl()){
       st[role].vinyl=whoMyVinyl();await saveRoom(room,st);
@@ -2419,6 +2431,7 @@ async function confirmAbandon(){
   await act((st,r)=>actSurrender(st,r));
   if(cur&&cur.room===room&&cur.state.phase==='done'){
     awardIfWon(cur.state,role); /* guarda el resultado antes de salir */
+    if(localStorage.getItem('fxf-who-room')===room)localStorage.removeItem('fxf-who-room');
     abandonConfirmOpen=false;
     const modal=document.getElementById('modal');if(modal)modal.hidden=true;
     stopPoll();cur=null;showMiniGames();notice('Partida abandonada.');
