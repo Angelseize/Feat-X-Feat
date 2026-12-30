@@ -507,6 +507,64 @@ if(e.target.id==='vsplay'){document.getElementById('modal').hidden=true;$("mday"
 const miniEsc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const miniNorm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
 
+/* Respuesta flexible: no exige el título/artista exacto. */
+const miniDropWords=new Set(['el','la','los','las','un','una','unos','unas','the','a','an','remix','remixed','version','extended','edit','radio','official','oficial','audio','video','lyrics','letra','feat','ft','featuring']);
+function miniWords(t,stripParen){
+  let x=String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/&/g,' y ');
+  if(stripParen)x=x.replace(/\([^)]*\)|\[[^\]]*\]/g,' ');
+  const words=x.replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean);
+  const kept=words.filter(w=>!miniDropWords.has(w)&&!(w.length>=4&&miniEdit(w,'remix')<=1));
+  return kept.length?kept:words;
+}
+function miniFold(x){
+  return x.replace(/ll/g,'y').replace(/qu/g,'k').replace(/c(?=[ei])/g,'s').replace(/z/g,'s').replace(/v/g,'b').replace(/h/g,'').replace(/y/g,'i');
+}
+function miniVariants(t){
+  const out=new Set();
+  [miniWords(t,true),miniWords(t,false)].forEach(words=>{
+    const joined=words.join('');
+    if(!joined)return;
+    out.add(joined);
+    const folded=miniFold(joined);
+    out.add(folded);
+    out.add(folded.replace(/(.)\1+/g,'$1'));
+    out.add(joined.replace(/(.)\1+/g,'$1'));
+  });
+  return [...out];
+}
+function miniEdit(a,b){
+  const m=a.length,n=b.length;
+  if(!m)return n;if(!n)return m;
+  const d=Array.from({length:m+1},(_,i)=>[i,...Array(n).fill(0)]);
+  for(let j=0;j<=n;j++)d[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){
+    const cost=a[i-1]===b[j-1]?0:1;
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+cost);
+    if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1);
+  }
+  return d[m][n];
+}
+function miniClose(a,b){
+  if(a===b)return true;
+  const min=Math.min(a.length,b.length),max=Math.max(a.length,b.length);
+  if(min<4)return false;
+  const dist=miniEdit(a,b);
+  if(max<=7)return dist<=1;
+  if(max<=11)return dist<=2;
+  return dist<=Math.max(3,Math.floor(max*0.2));
+}
+function miniAnswerOk(input,expected,isArtist){
+  if(!String(input||'').trim()||!String(expected||'').trim())return false;
+  const inVars=miniVariants(input),exVars=miniVariants(expected);
+  if(inVars.some(a=>exVars.some(b=>miniClose(a,b))))return true;
+  if(isArtist){
+    const iw=miniWords(input,true),ew=miniWords(expected,true);
+    /* Vale el nombre corto del artista: "Anuel", "Karol", "Rauw", "Balvin"... */
+    if(iw.length===1&&iw[0].length>=4&&ew.some(w=>miniClose(iw[0],w)))return true;
+  }
+  return false;
+}
+
 const MINI_CHECKPOINTS=[5,10,20,30,40,50];
 function miniStreakGet(){try{const x=JSON.parse(localStorage.getItem('fxf-mini-streak')||'{}');return{current:Math.max(0,Number(x.current)||0),saved:Math.max(0,Number(x.saved)||0)}}catch(e){return{current:0,saved:0}}}
 function miniStreakSet(x){localStorage.setItem('fxf-mini-streak',JSON.stringify({current:Math.max(0,x.current||0),saved:Math.max(0,x.saved||0)}));return miniStreakGet()}
@@ -620,9 +678,9 @@ if(pw){
 }
 if(e.target.closest('#minicheck')){
   const m=JSON.parse(localStorage.getItem('fxf-mini')||'{}');
-  const v=miniNorm(document.getElementById('miniin').value);
+  const v=document.getElementById('miniin').value;
   const artists=m.artists||[];
-  const ok=m.diff==='medio'?artists.some(name=>miniNorm(name)===v):v===miniNorm(m.title);
+  const ok=m.diff==='medio'?artists.some(name=>miniAnswerOk(v,name,true)):miniAnswerOk(v,m.title,false);
   const answer=miniEsc(m.title||'')+(artists.length?' — '+miniEsc(artists.join(', ')):'');
   m.active=false;localStorage.setItem('fxf-mini',JSON.stringify(m));
   let st=miniStreakGet();
