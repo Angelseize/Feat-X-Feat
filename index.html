@@ -1514,7 +1514,7 @@ function renderWho(m){
     +'<p>Tablero de 30 artistas de reggaetón actual. Quedan <b>'+remaining+'</b> candidatos · Preguntas: <b>'+(m.questions||0)+'</b>. Pregunta por su música o por su apariencia: los rasgos son compartidos por varios, así que cada respuesta descarta un grupo, no a una sola persona. En multijugador cada quien tendrá su secreto y este mismo tablero; por ahora juegas local contra el rival simulado.</p>'
     +'<div class="who-grid">'+cards+'</div>'
     +'<div class="lab">Chat — haz tus preguntas</div><div class="chatbox" id="whochat">'+chat+'</div>'
-    +'<p>Preguntas predeterminadas (sí/no), si quieres usar esas:</p><div class="whoquick">'+WHO_TRAITS.map(t=>'<button class="sec" data-who-quick="trait:'+t.key+'" type="button">'+miniEsc(t.q)+'</button>').join('')+'<button class="sec" data-who-quick="album" type="button">¿Tiene álbum?</button><button class="sec" data-who-quick="single" type="button">¿Tiene sencillos?</button><button class="sec" data-who-quick="recent" type="button">¿Canciones desde 2020?</button><button class="sec" data-who-quick="old" type="button">¿Canciones de 2010 o antes?</button><button class="sec" data-who-quick="many" type="button">¿Más de 40 en la base?</button><button class="sec" data-who-quick="lyric" type="button">¿Estrofa registrada?</button></div>'
+    +'<p>Preguntas predeterminadas (sí/no), si quieres usar esas. Tu rival las responde manualmente:</p><div class="whoquick">'+WHO_TRAITS.map(t=>'<button class="sec" data-who-quick="trait:'+t.key+'" type="button">'+miniEsc(t.q)+'</button>').join('')+'<button class="sec" data-who-quick="album" type="button">¿Tiene álbum?</button><button class="sec" data-who-quick="single" type="button">¿Tiene sencillos?</button><button class="sec" data-who-quick="recent" type="button">¿Canciones desde 2020?</button><button class="sec" data-who-quick="old" type="button">¿Canciones de 2010 o antes?</button><button class="sec" data-who-quick="many" type="button">¿Más de 40 en la base?</button><button class="sec" data-who-quick="lyric" type="button">¿Estrofa registrada?</button></div>'
     +'<div class="whorow"><select id="whoask" aria-label="Pregunta sí o no">'+whoQuestionOptions()+'</select><button class="sec" id="whoaskbtn" type="button">Preguntar</button></div>'
     +'<div class="whorow"><select id="whoguesssel" aria-label="Adivinar artista">'+guessOpts+'</select><button class="pri" id="whoguess" type="button">Adivinar</button></div>'
     +'<div class="whorow"><input id="whoin" placeholder="Escribe tu pregunta en el chat…" autocomplete="off"><button class="sec" id="whosend" type="button">Enviar</button></div>'
@@ -1955,9 +1955,11 @@ document.addEventListener('click',async e=>{
    Sin tablas nuevas: el estado completo de la sala viaja como JSON en matches.host
    (guest guarda {code,name} del invitado; host_score=versión, guest_score=ganador
    0/1/2, seed=777000+versión). Polling cada 2.5s mientras la pantalla está abierta.
-   Cada quien elige su artista secreto; en tu turno preguntas sí/no (predeterminada
-   con respuesta automática según la base, o libre por chat y tu rival responde Sí/No),
-   eliminas candidatos y adivinas o terminas tu turno. Ganador ♪50 + racha.
+   Cada quien elige y confirma su propio personaje (también en revancha y retos);
+   nadie lo elige por el otro. Turno con tiempo: 45s para preguntar o adivinar,
+   30s para que el rival responda Sí/No manualmente (también en preguntas
+   predeterminadas) y 20s tras la respuesta para eliminar o adivinar; al acabarse
+   el tiempo el turno pasa solo, sin botón de terminar turno. Ganador ♪50 + racha.
    Honesto: sin cuentas, el secreto viaja en la fila de la sala; quien inspeccione
    la red podría verlo. Es juego entre amigos, no torneo con premio real. */
 (function(){
@@ -1973,50 +1975,92 @@ const nowS=()=>Math.floor(Date.now()/1000);
 let cur=null; /* {room,role,state,json} */
 let pollTimer=null,busy=false,creating=false;
 
+const TURN_SECONDS=45,ANSWER_SECONDS=30,DECIDE_SECONDS=20;
+const validSecret=i=>Number.isInteger(i)&&i>=0&&i<WHO_ARTISTS.length;
 function newState(host,target){
-  return {v:1,round:1,phase:'waiting',turn:'host',pending:null,winner:null,target:target||null,created:nowS(),
-    host:{code:host.code,name:host.name,secret:host.secret,elim:[],q:0},guest:null,
+  return {v:1,round:1,phase:'waiting',turn:'host',turnNo:0,pending:null,winner:null,target:target||null,created:nowS(),
+    deadline:null,deadlineKind:null,ready:{host:false,guest:false},
+    host:{code:host.code,name:host.name,secret:validSecret(host.secret)?host.secret:null,elim:[],q:0},guest:null,
     chat:[{from:'sys',name:'Sistema',text:host.name+' creó la sala. Esperando rival…',ts:nowS()}]};
 }
 function pushChat(st,from,name,text){st.chat.push({from,name,text:String(text).slice(0,240),ts:nowS()});if(st.chat.length>90)st.chat=st.chat.slice(-90)}
 const oppOf=r=>r==='host'?'guest':'host';
+function setDeadline(st,kind,seconds){st.deadlineKind=kind;st.deadline=nowS()+seconds}
+function startTurn(st,role){
+  st.turn=role;st.pending=null;st.turnNo=(st.turnNo||0)+1;
+  setDeadline(st,'turn',TURN_SECONDS);
+}
+function ensureDeadline(st){
+  if(st.phase!=='playing'||st.deadline)return false;
+  st.turnNo=st.turnNo||1;
+  if(st.pending&&!st.pending.answered)setDeadline(st,'answer',ANSWER_SECONDS);
+  else if(st.pending&&st.pending.answered)setDeadline(st,'decide',DECIDE_SECONDS);
+  else setDeadline(st,'turn',TURN_SECONDS);
+  return true;
+}
+const expired=st=>st.phase==='playing'&&st.deadline&&nowS()>=st.deadline;
+function whoQuestionText(value){
+  value=String(value||'');
+  if(value.startsWith('collab:')){const other=Number(value.slice(7));return validSecret(other)?'¿Tiene una colaboración registrada en la base con '+WHO_ARTISTS[other]+'?':null}
+  if(value.startsWith('initial:')){const l=value.slice(8);return l?'¿Su nombre empieza con '+l+'?':null}
+  if(value.startsWith('trait:')){const t=WHO_TRAITS.find(x=>x.key===value.slice(6));return t?t.q:null}
+  const map={album:'¿Tiene canciones en un álbum?',single:'¿Tiene sencillos?',recent:'¿Tiene canciones de 2020 en adelante?',old:'¿Tiene canciones de 2010 o antes?',many:'¿Tiene más de 40 canciones en la base?',lyric:'¿Tiene canciones con estrofa registrada?'};
+  return map[value]||null;
+}
 /* --- transiciones puras (probables sin red) --- */
 function actJoin(st,guest){
   if(st.phase!=='waiting'||st.guest)return 'La sala ya está llena o la partida ya empezó.';
   if(guest.code===st.host.code)return 'Esa es tu propia sala.';
-  st.guest={code:guest.code,name:guest.name,secret:guest.secret,elim:[],q:0};
-  st.phase='playing';st.turn='host';st.pending=null;
-  pushChat(st,'sys','Sistema',guest.name+' entró. ¡A jugar! Empieza '+st.host.name+'. Cada quien tiene su artista secreto.');
+  st.guest={code:guest.code,name:guest.name,secret:validSecret(guest.secret)?guest.secret:null,elim:[],q:0};
+  st.ready=st.ready||{host:false,guest:false};
+  st.ready.host=!!(st.ready.host&&validSecret(st.host.secret));
+  st.ready.guest=false;
+  st.phase='choosing';st.turn='host';st.pending=null;st.deadline=null;st.deadlineKind=null;
+  pushChat(st,'sys','Sistema',guest.name+' entró. Cada quien elige y confirma su propio personaje para empezar.');
   return null;
 }
-function actAskPreset(st,role,value){
-  if(st.phase!=='playing')return 'La partida no está en juego.';
-  if(st.turn!==role)return 'No es tu turno.';
-  if(st.pending&&!st.pending.answered)return 'Espera la respuesta de tu rival.';
-  if(st.pending&&st.pending.answered)return 'Ya preguntaste en este turno: elimina, adivina o termina tu turno.';
-  const opp=st[oppOf(role)];if(!opp)return 'Falta tu rival.';
-  const r=whoAsk({secret:opp.secret},value);if(!r)return 'Pregunta no válida.';
-  st[role].q=(st[role].q||0)+1;
-  pushChat(st,role,st[role].name,r.q);
-  pushChat(st,oppOf(role),opp.name,r.yes?'Sí.':'No.');
-  st.pending={from:role,q:r.q,free:false,answered:true,yes:!!r.yes};
+function actChoose(st,role,i){
+  if(!validSecret(i))return 'Elige tu personaje.';
+  if(st.phase==='waiting'){
+    if(role!=='host')return 'Espera a que se cree la sala.';
+  }else if(st.phase!=='choosing')return 'El personaje se elige antes de empezar la ronda.';
+  const first=!(st.ready&&st.ready[role]);
+  st[role].secret=i;
+  st.ready=st.ready||{host:false,guest:false};
+  st.ready[role]=true;
+  if(first)pushChat(st,'sys','Sistema',st[role].name+' ya eligió su personaje.');
+  if(st.phase==='choosing'&&st.guest&&st.ready.host&&st.ready.guest){
+    st.phase='playing';st.winner=null;
+    startTurn(st,st.turn||'host');
+    pushChat(st,'sys','Sistema','¡A jugar! Empieza '+st[st.turn].name+'. Tiene '+TURN_SECONDS+' segundos para preguntar o adivinar.');
+  }
   return null;
 }
-function actAskFree(st,role,text){
+function actAskQuestion(st,role,text,free){
   if(st.phase!=='playing')return 'La partida no está en juego.';
   if(st.turn!==role)return 'No es tu turno.';
-  if(st.pending)return 'Ya preguntaste en este turno: espera la respuesta, elimina, adivina o termina tu turno.';
+  if(expired(st))return 'Se acabó el tiempo de este turno.';
+  if(st.pending)return 'Ya preguntaste en este turno: espera la respuesta manual de tu rival.';
   text=String(text||'').trim();if(!text)return 'Escribe tu pregunta.';
   st[role].q=(st[role].q||0)+1;
   pushChat(st,role,st[role].name,text);
-  st.pending={from:role,q:text,free:true,answered:false};
+  st.pending={from:role,q:text,free:!!free,answered:false};
+  setDeadline(st,'answer',ANSWER_SECONDS);
   return null;
 }
+function actAskPreset(st,role,value){
+  const q=whoQuestionText(value);
+  if(!q)return 'Pregunta no válida.';
+  return actAskQuestion(st,role,q,false);
+}
+function actAskFree(st,role,text){return actAskQuestion(st,role,text,true)}
 function actAnswer(st,role,yes){
   if(st.phase!=='playing'||!st.pending||st.pending.answered)return 'No hay pregunta esperando respuesta.';
-  if(st.pending.from===role)return 'La respuesta la da tu rival.';
+  if(st.pending.from===role)return 'La respuesta la da tu rival, manualmente.';
+  if(expired(st))return 'Se acabó el tiempo para responder.';
   st.pending.answered=true;st.pending.yes=!!yes;
   pushChat(st,role,st[role].name,yes?'Sí.':'No.');
+  setDeadline(st,'decide',DECIDE_SECONDS);
   return null;
 }
 function actChat(st,role,text){
@@ -2029,48 +2073,56 @@ function actElim(st,role,i){
   me.elim=me.elim.includes(i)?me.elim.filter(x=>x!==i):[...me.elim,i];
   return null;
 }
-function actEndTurn(st,role){
-  if(st.phase!=='playing')return 'La partida no está en juego.';
-  if(st.turn!==role)return 'No es tu turno.';
-  if(st.pending&&!st.pending.answered)return 'Espera la respuesta de tu rival.';
-  st.pending=null;st.turn=oppOf(role);
-  pushChat(st,'sys','Sistema','Turno de '+st[st.turn].name+'.');
+function actTimeout(st,role,expectedTurnNo,expectedDeadline){
+  if(st.phase!=='playing')return '__silent__';
+  if(ensureDeadline(st))return null;
+  if(expectedTurnNo!=null&&st.turnNo!==expectedTurnNo)return '__silent__';
+  if(expectedDeadline!=null&&st.deadline!==expectedDeadline)return '__silent__';
+  if(!expired(st))return '__silent__';
+  const current=st.turn,next=oppOf(current);
+  if(st.deadlineKind==='answer'&&st.pending&&!st.pending.answered){
+    const answerer=oppOf(st.pending.from);
+    st.pending={...st.pending,answered:true,yes:null,timeout:true};
+    pushChat(st,'sys','Sistema','⏱️ '+st[answerer].name+' no respondió a tiempo. '+st[current].name+' tiene '+DECIDE_SECONDS+' segundos para eliminar o adivinar.');
+    setDeadline(st,'decide',DECIDE_SECONDS);
+    return null;
+  }
+  pushChat(st,'sys','Sistema','⏱️ Se acabó el tiempo de '+st[current].name+'. Turno de '+st[next].name+'.');
+  startTurn(st,next);
   return null;
 }
 function actGuess(st,role,i){
   if(st.phase!=='playing')return 'La partida no está en juego.';
   if(st.turn!==role)return 'No es tu turno.';
-  if(st.pending&&!st.pending.answered)return 'Espera la respuesta de tu rival.';
+  if(expired(st))return 'Se acabó el tiempo de este turno.';
+  if(st.pending&&!st.pending.answered)return 'Espera la respuesta manual de tu rival.';
   const opp=st[oppOf(role)];if(!opp)return 'Falta tu rival.';
   pushChat(st,role,st[role].name,'¿Es '+WHO_ARTISTS[i]+'?');
   if(i===opp.secret){
-    st.winner=role;st.phase='done';st.pending=null;
+    st.winner=role;st.phase='done';st.pending=null;st.deadline=null;st.deadlineKind=null;
     pushChat(st,'sys','Sistema','🏆 '+st[role].name+' adivinó: era '+WHO_ARTISTS[opp.secret]+'. El secreto de '+st[role].name+' era '+WHO_ARTISTS[st[role].secret]+'.');
   }else{
     st[role].elim=[...new Set([...(st[role].elim||[]),i])];
-    pushChat(st,oppOf(role),opp.name,'No. Ese queda eliminado.');
-    st.pending=null;st.turn=oppOf(role);
+    pushChat(st,'sys','Sistema','No era '+WHO_ARTISTS[i]+'. Ese queda eliminado para '+st[role].name+'.');
+    startTurn(st,oppOf(role));
     pushChat(st,'sys','Sistema','Turno de '+st[st.turn].name+'.');
   }
   return null;
 }
 function actSurrender(st,role){
   if(st.phase!=='playing')return 'La partida no está en juego.';
-  st.winner=oppOf(role);st.phase='done';st.pending=null;
+  st.winner=oppOf(role);st.phase='done';st.pending=null;st.deadline=null;st.deadlineKind=null;
   pushChat(st,'sys','Sistema','🏳️ '+st[role].name+' se rindió. Gana '+st[st.winner].name+'. Secretos: '+st.host.name+' tenía a '+WHO_ARTISTS[st.host.secret]+' y '+st.guest.name+' a '+WHO_ARTISTS[st.guest.secret]+'.');
   return null;
 }
 function actRematch(st,role){
   if(st.phase!=='done'||!st.guest)return 'La revancha va al terminar la partida.';
   const loser=st.winner?oppOf(st.winner):'host';
-  st.round=(st.round||1)+1;st.phase='playing';st.winner=null;st.pending=null;st.turn=loser;
-  ['host','guest'].forEach(r=>{st[r].secret=randSecret();st[r].elim=[];st[r].q=0});
-  pushChat(st,'sys','Sistema','↻ Revancha (ronda '+st.round+'). Secretos nuevos. Empieza '+st[loser].name+'.');
+  st.round=(st.round||1)+1;st.phase='choosing';st.winner=null;st.pending=null;st.turn=loser;
+  st.deadline=null;st.deadlineKind=null;st.ready={host:false,guest:false};
+  ['host','guest'].forEach(r=>{st[r].secret=null;st[r].elim=[];st[r].q=0});
+  pushChat(st,'sys','Sistema','↻ Revancha (ronda '+st.round+'). Cada quien elige su nuevo personaje. Empieza '+st[loser].name+' cuando ambos confirmen.');
   return null;
-}
-function actSetSecret(st,role,i){
-  if(st.phase!=='waiting')return 'El secreto se cambia antes de que entre tu rival.';
-  st[role].secret=i;return null;
 }
 /* --- red --- */
 async function fetchRoom(room){
@@ -2090,12 +2142,17 @@ async function registerMe(){
   try{await sbSend('POST','/rest/v1/players',{code:myCode(),name:myName()||'Sin nombre'},'resolution=merge-duplicates')}catch(e){}
 }
 /* Aplica una acción sobre el estado fresco de la sala y lo guarda. */
-async function act(fn){
+async function act(fn,opts){
   if(!cur||busy)return;busy=true;
   try{
     const got=await fetchRoom(cur.room);
     if(!got){notice('La sala ya no existe.');stopPoll();showWhoEntryOnline();return}
+    const ensured=ensureDeadline(got.state);
     const err=fn(got.state,cur.role);
+    if(err==='__silent__'){
+      cur.state=ensured?await saveRoom(cur.room,got.state):got.state;
+      cur.json=JSON.stringify(cur.state);renderOnline();return;
+    }
     if(err){notice(err);cur.state=got.state;renderOnline();return}
     cur.state=await saveRoom(cur.room,got.state);
     cur.json=JSON.stringify(cur.state);
@@ -2105,8 +2162,10 @@ async function act(fn){
 }
 function notice(t){if(typeof miniNotice==='function')miniNotice(t);else alert(t)}
 function secretOptions(sel){
-  return WHO_ARTISTS.map((n,i)=>'<option value="'+i+'"'+(i===sel?' selected':'')+'>'+esc(n)+'</option>').join('');
+  return '<option value=""'+(validSecret(sel)?'':' selected')+'>Elige tu personaje…</option>'
+    +WHO_ARTISTS.map((n,i)=>'<option value="'+i+'"'+(i===sel?' selected':'')+'>'+esc(n)+'</option>').join('');
 }
+let pendingChallenge=null;
 function needNameHTML(){
   return '<p>Para jugar online pon tu nombre, así tu rival sabe contra quién juega:</p>'
     +'<div class="whorow"><input id="whoon-name" placeholder="Tu nombre" maxlength="24" autocomplete="off"><button class="pri" id="whoon-namesave" type="button">Guardar</button></div>';
@@ -2117,15 +2176,17 @@ function showWhoEntryOnline(prefill){
   renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'
     +'<h1>🕵️<br>Adivina quién</h1>'+miniStreakHTML()
     +'<section class="minihow"><div class="lab">Cómo se juega</div>'
-    +'<p>Hay un artista secreto entre 30. Pregunta sí o no por su apariencia o su música, elimina candidatos en el tablero y adivina cuando estés seguro.</p>'
-    +'<div class="minichips"><span>30 artistas</span><span>Online 1 vs 1</span><span>Chat sí/no</span><span>Ganador ♪50</span></div></section>'
+    +'<p>Cada quien elige su propio personaje entre 30 artistas. En tu turno preguntas sí o no por su apariencia o su música; tu rival responde manualmente, eliminas candidatos y adivinas cuando estés seguro.</p>'
+    +'<div class="minichips"><span>30 artistas</span><span>Online 1 vs 1</span><span>⏱️ '+TURN_SECONDS+'s por turno</span><span>Respuesta manual</span><span>Ganador ♪50</span></div></section>'
     +(myName()?'':'<section class="minihow">'+needNameHTML()+'</section>')
     +'<div class="lab">🌐 Jugar online</div>'
-    +'<p>Tu artista secreto (tu rival debe adivinarlo; tú debes adivinar el suyo):</p>'
-    +'<div class="whorow"><select id="whoon-secret" aria-label="Tu artista secreto">'+secretOptions(randSecret())+'</select>'
-    +'<button class="sec" id="whoon-random" type="button">🎲 Al azar</button></div>'
-    +'<div class="minilevels"><div class="minilevelwrap"><button class="minilevel" id="whoon-create" type="button"><b>Crear sala online</b><small>Te doy un código y link para tu rival</small></button></div></div>'
-    +'<p style="margin-top:16px">¿Te pasaron un código?</p>'
+    +(pendingChallenge?'<p>⚔️ Vas a retar a <b>'+esc(pendingChallenge.name)+'</b>. Primero elige tu personaje; tu rival elegirá el suyo al aceptar.</p>':'')
+    +'<p>Elige <b>tu personaje</b> (tu rival debe adivinarlo; tú debes adivinar el suyo, que él elegirá):</p>'
+    +'<div class="whorow"><select id="whoon-secret" aria-label="Tu personaje">'+secretOptions(null)+'</select>'
+    +'<button class="sec" id="whoon-random" type="button">🎲 Elegir al azar</button></div>'
+    +'<div class="minilevels"><div class="minilevelwrap"><button class="minilevel" id="whoon-create" type="button"><b>'+(pendingChallenge?'Crear sala y retar a '+esc(pendingChallenge.name):'Crear sala online')+'</b><small>Te doy un código y link para tu rival</small></button></div></div>'
+    +(pendingChallenge?'<p><button class="txt" id="whoon-cancelchallenge" type="button">Cancelar reto</button></p>':'')
+    +'<p style="margin-top:16px">¿Te pasaron un código o aceptaste un reto? Elige tu personaje y únete:</p>'
     +'<div class="whorow"><input id="whoon-code" placeholder="Código de sala (WQ-XXXXXX)" value="'+esc(prefill||'')+'" autocomplete="off" style="text-transform:uppercase">'
     +'<button class="pri" id="whoon-join" type="button">Unirme</button></div>'
     +(last?'<p><button class="sec" id="whoon-rejoin" type="button">↩ Volver a mi sala '+esc(last)+'</button></p>':'')
@@ -2136,7 +2197,8 @@ async function createRoom(target){
   if(creating)return null;
   if(!myName()){notice('Primero pon tu nombre.');showWhoEntryOnline();return null}
   const sel=document.getElementById('whoon-secret');
-  const secret=sel?Number(sel.value):randSecret();
+  const secret=sel&&sel.value!==''?Number(sel.value):null;
+  if(!validSecret(secret)){notice('Primero elige tu personaje.');if(!sel)showWhoEntryOnline();return null}
   const room=roomCode();
   const st=newState({code:myCode(),name:myName(),secret},target||null);
   const btn=document.getElementById('whoon-create');
@@ -2154,6 +2216,15 @@ async function createRoom(target){
   try{localStorage.removeItem('fxf-mini')}catch(e){}
   cur={room,role:'host',state:st,json:JSON.stringify(st)};
   renderOnline();startPoll();
+  if(target&&pendingChallenge&&pendingChallenge.code===target){
+    const ch=pendingChallenge;pendingChallenge=null;
+    try{
+      await sbSend('POST','/rest/v1/matches',
+        {id:'CHAL-'+ch.code,seed:nowS(),host:JSON.stringify({from:myCode(),name:myName(),room,ts:nowS()}),guest:ch.code,host_score:0,guest_score:0},
+        'resolution=merge-duplicates');
+      notice('Reto enviado a '+ch.name+'.');
+    }catch(e){notice('Sala creada; el aviso a tu amigo no salió. Pásale el código '+room+'.')}
+  }
   return room;
 }
 async function joinRoom(room,secret){
@@ -2169,7 +2240,8 @@ async function joinRoom(room,secret){
     if(st.host.code===me)role='host';
     else if(st.guest&&st.guest.code===me)role='guest';
     else{
-      const err=actJoin(st,{code:me,name:myName(),secret:secret==null?randSecret():secret});
+      if(!validSecret(secret)){notice('Primero elige tu personaje.');showWhoEntryOnline(room);return false}
+      const err=actJoin(st,{code:me,name:myName(),secret});
       if(err){notice(err);return false}
       await saveRoom(room,st);role='guest';
     }
@@ -2219,26 +2291,45 @@ function renderOnline(){
   const chat=st.chat.map(x=>'<p class="'+(x.from===role?'me':x.from==='sys'?'sys':'')+'"><b>'+esc(x.name)+':</b> '+esc(x.text)+'</p>').join('');
   const guessOpts='<option value="">Elige al artista secreto de tu rival…</option>'+WHO_ARTISTS.map((name,i)=>elim.includes(i)?'':'<option value="'+i+'"'+(String(i)===guessVal?' selected':'')+'>'+esc(name)+'</option>').join('');
   let head='';
+  const secretName=validSecret(me.secret)?WHO_ARTISTS[me.secret]:'sin elegir todavía';
+  const chooseHTML='<p>Elige <b>tu personaje</b>. Nadie lo elige por ti y tu rival no lo ve en pantalla:</p>'
+    +'<div class="whorow"><select id="whoon-secret2" aria-label="Elige tu personaje">'+secretOptions(me.secret)+'</select>'
+    +'<button class="sec" id="whoon-random2" type="button">🎲 Al azar</button>'
+    +'<button class="pri" id="whoon-choose" type="button">Confirmar mi personaje</button></div>';
   if(st.phase==='waiting'){
     head='<p>⏳ Esperando rival en la sala <b>'+esc(cur.room)+'</b>. Pásale el código o el link:</p>'
       +'<p><input id="whoon-link" readonly value="'+esc(roomLink(cur.room))+'" style="width:100%;padding:12px;border-radius:10px;font-size:14px"></p>'
       +'<p><button class="pri" id="whoon-share" type="button">Compartir invitación</button> '
       +'<button class="sec" id="whoon-copy" type="button">Copiar link</button></p>'
-      +'<p>Tu artista secreto: <b>'+esc(WHO_ARTISTS[me.secret])+'</b>. Puedes cambiarlo antes de que entre tu rival:</p>'
-      +'<div class="whorow"><select id="whoon-secret2" aria-label="Cambiar tu artista secreto">'+secretOptions(me.secret)+'</select>'
-      +'<button class="sec" id="whoon-setsecret" type="button">Cambiar</button></div>';
+      +'<p>Tu personaje: <b>'+esc(secretName)+'</b>'+(st.ready&&st.ready[role]?' · ✅ confirmado':' · falta confirmarlo')+'. Tu rival elegirá el suyo al entrar.</p>'
+      +chooseHTML;
+  }else if(st.phase==='choosing'){
+    const myReady=!!(st.ready&&st.ready[role]),oppReady=!!(st.ready&&st.ready[oppOf(role)]);
+    head='<p>⚔️ <b>'+esc(me.name)+'</b> (tú) vs <b>'+esc(opp?opp.name:'…')+'</b> · Sala '+esc(cur.room)+'</p>'
+      +'<p>Cada quien elige su propio personaje. Empieza <b>'+esc(st[st.turn].name)+'</b> cuando ambos confirmen.</p>'
+      +'<p>'+(myReady?'✅ Tú ya elegiste':'⏳ Te falta elegir')+' · '+(oppReady?'✅ Tu rival ya eligió':'⏳ Tu rival está eligiendo')+'</p>'
+      +'<p>Tu personaje: <b>'+esc(secretName)+'</b></p>'+chooseHTML
+      +'<p><button class="sec" id="whoon-exit" type="button">Salir (la sala queda)</button></p>';
   }else if(st.phase==='done'){
     head=awardIfWon(st,role)
       +(st.winner===role?'':'<p class="reward">Perdiste esta ronda. Era '+esc(WHO_ARTISTS[opp?opp.secret:0])+'.</p>')
       +'<p><button class="pri" id="whoon-rematch" type="button">↻ Revancha</button> '
       +'<button class="sec" id="whoon-exit" type="button">Salir</button></p>';
   }else{
+    const secs=st.deadline?Math.max(0,st.deadline-nowS()):TURN_SECONDS;
+    const timerLabel=pendingOpp?'Responde sí o no manualmente'
+      :pendingMine&&!st.pending.answered?'Tu rival responde manualmente'
+      :pendingMine&&st.pending.answered?'Elimina candidatos o adivina'
+      :myTurn?'Tu turno: pregunta o adivina'
+      :'Turno de '+(opp?opp.name:'tu rival');
     head='<p>⚔️ <b>'+esc(me.name)+'</b> (tú) vs <b>'+esc(opp?opp.name:'…')+'</b> · Sala '+esc(cur.room)+'</p>'
-      +'<p>Tu artista secreto: <b>'+esc(WHO_ARTISTS[me.secret])+'</b> (tu rival debe adivinarlo). '
+      +'<p>Tu personaje: <b>'+esc(secretName)+'</b> (tu rival debe adivinarlo). '
       +(myTurn?'🟢 <b>Tu turno.</b>':'⏳ Turno de '+esc(opp?opp.name:'tu rival')+'.')+'</p>'
-      +(pendingOpp?'<p style="font-weight:800">Tu rival pregunta: “'+esc(st.pending.q)+'”</p><p><button class="pri" id="whoon-yes" type="button">Sí</button> <button class="sec" id="whoon-no" type="button">No</button></p>':'')
-      +(pendingMine&&st.pending.answered?'<p>Ya te respondieron. Elimina candidatos, adivina o termina tu turno.</p>':'')
-      +(pendingMine&&!st.pending.answered?'<p>Esperando que tu rival responda sí o no…</p>':'');
+      +'<p style="font-size:20px;font-weight:900"><span id="whoon-timer">⏱️ 0:'+String(secs).padStart(2,'0')+'</span> <small style="font-weight:700">'+esc(timerLabel)+'</small></p>'
+      +(pendingOpp?'<p style="font-weight:800">Tu rival pregunta: “'+esc(st.pending.q)+'”</p><p>Responde tú, manualmente:</p><p><button class="pri" id="whoon-yes" type="button">Sí</button> <button class="sec" id="whoon-no" type="button">No</button></p>':'')
+      +(pendingMine&&st.pending.answered&&st.pending.timeout?'<p>No respondió a tiempo. Elimina candidatos o adivina antes de que se acabe el tiempo; el turno pasará solo.</p>':'')
+      +(pendingMine&&st.pending.answered&&!st.pending.timeout?'<p>Ya te respondió. Elimina candidatos o adivina antes de que se acabe el tiempo; el turno pasará solo.</p>':'')
+      +(pendingMine&&!st.pending.answered?'<p>Esperando que tu rival responda sí o no manualmente…</p>':'');
   }
   renderMini('<p><button class="txt" id="whoon-home" type="button">← Mini Juegos</button></p>'+miniStreakHTML()
     +'<div class="lab">🕵️ ADIVINA QUIÉN · ONLINE 1 VS 1 · ♪50</div>'+head
@@ -2261,16 +2352,42 @@ function renderOnline(){
         +'<p><button class="sec" id="whoon-send" type="button">Enviar mensaje al chat</button></p>'
         +'<div class="whorow"><select id="whoon-guesssel" aria-label="Adivinar artista" '+(canGuess?'':'disabled')+'>'+guessOpts+'</select>'
         +'<button class="pri" id="whoon-guess" type="button" '+(canGuess?'':'disabled')+'>Adivinar</button></div>'
-        +'<p><button class="pri" id="whoon-endturn" type="button" '+(myTurn&&(!st.pending||st.pending.answered)?'':'disabled')+'>Terminar mi turno</button> '
-        +'<button class="sec" id="whoon-surrender" type="button">🏳️ Rendirme</button> '
+        +'<p><button class="sec" id="whoon-surrender" type="button">🏳️ Rendirme</button> '
         +'<button class="sec" id="whoon-exit" type="button">Salir (la sala queda)</button></p>'
       :'')
     +whoCreditsHTML());
   const cb=document.getElementById('whoonchat');if(cb)cb.scrollTop=cb.scrollHeight;
   window.scrollTo(0,scrollY);
 }
+let timerTimer=null,timeoutKey='';
+function tickTimer(){
+  if(!cur)return;
+  const st=cur.state;
+  if(st.phase!=='playing')return;
+  if(!st.deadline){
+    const key=cur.room+':ensure:'+(st.v||0);
+    if(!busy&&timeoutKey!==key){timeoutKey=key;act((s2,role)=>actTimeout(s2,role,null,null))}
+    return;
+  }
+  const remainMs=st.deadline*1000-Date.now();
+  const secs=Math.max(0,Math.ceil(remainMs/1000));
+  const el=document.getElementById('whoon-timer');
+  if(el){
+    el.textContent='⏱️ 0:'+String(secs).padStart(2,'0');
+    el.style.color=secs<=10?'#ff5a36':'';
+  }
+  if(remainMs<=0&&!busy){
+    const key=cur.room+':'+st.turnNo+':'+st.deadline+':'+st.deadlineKind;
+    if(timeoutKey!==key){
+      timeoutKey=key;
+      act((s2,role)=>actTimeout(s2,role,st.turnNo,st.deadline));
+    }
+  }
+}
 function startPoll(){
   stopPoll();
+  tickTimer();
+  timerTimer=setInterval(tickTimer,500);
   pollTimer=setInterval(async()=>{
     if(!cur||busy||document.hidden)return;
     if(!document.getElementById('whoonchat')){stopPoll();return}
@@ -2278,10 +2395,14 @@ function startPoll(){
       const got=await fetchRoom(cur.room);if(!got)return;
       const json=JSON.stringify(got.state);
       if(json!==cur.json){cur.state=got.state;cur.json=json;renderOnline()}
+      tickTimer();
     }catch(e){}
   },2500);
 }
-function stopPoll(){if(pollTimer){clearInterval(pollTimer);pollTimer=null}}
+function stopPoll(){
+  if(pollTimer){clearInterval(pollTimer);pollTimer=null}
+  if(timerTimer){clearInterval(timerTimer);timerTimer=null}
+}
 
 /* --- Amigos: en línea, Retar y chat (matches PRES-/CHAL-/DM-) --- */
 async function heartbeat(){
@@ -2325,14 +2446,9 @@ async function enhanceFriends(){
 }
 async function challengeFriend(code,name){
   if(!myName()){notice('Primero pon tu nombre en Ajustes.');return}
-  const room=await createRoom(code);
-  if(!room)return;
-  try{
-    await sbSend('POST','/rest/v1/matches',
-      {id:'CHAL-'+code,seed:nowS(),host:JSON.stringify({from:myCode(),name:myName(),room,ts:nowS()}),guest:code,host_score:0,guest_score:0},
-      'resolution=merge-duplicates');
-    notice('Reto enviado a '+name+'.');
-  }catch(e){notice('Sala creada; el aviso a tu amigo no salió. Pásale el código '+room+'.')}
+  pendingChallenge={code,name};
+  showWhoEntryOnline();
+  notice('Elige tu personaje para retar a '+name+'.');
 }
 let dmTimer=null;
 function dmId(a,b){return 'DM-'+[a,b].sort().join('-')}
@@ -2389,7 +2505,7 @@ async function checkChallenge(){
     if(Number(localStorage.getItem('fxf-who-chal-seen')||0)>=Number(ch.ts||0))return;
     if(nowS()-Number(ch.ts||0)>3600)return;
     openModal('<div class="lab">⚔️ ¡Te retaron!</div><p><b>'+esc(ch.name||'Un amigo')+'</b> te reta a Adivina quién online. Sala '+esc(ch.room)+'.</p>'
-      +'<p><button class="pri" id="whoon-chal-accept" data-whoon-room="'+esc(ch.room)+'" data-whoon-ts="'+esc(ch.ts)+'" type="button">Aceptar y jugar</button></p>'
+      +'<p><button class="pri" id="whoon-chal-accept" data-whoon-room="'+esc(ch.room)+'" data-whoon-ts="'+esc(ch.ts)+'" type="button">Aceptar y elegir mi personaje</button></p>'
       +'<p><button class="sec" id="whoon-chal-decline" data-whoon-ts="'+esc(ch.ts)+'" type="button">Ahora no</button></p>');
   }catch(e){}
 }
@@ -2401,17 +2517,19 @@ document.addEventListener('click',async e=>{
   const t=(e.target.closest&&e.target.closest('button'))||e.target;
   if(t.id==='whoon-namesave'){
     const v=(document.getElementById('whoon-name')||{}).value||'';
-    if(v.trim()){localStorage.setItem('fxf-name',v.trim().slice(0,24));await registerMe();if(typeof greet==='function')greet();showWhoEntryOnline()}
+    const code=(document.getElementById('whoon-code')||{}).value||'';
+    if(v.trim()){localStorage.setItem('fxf-name',v.trim().slice(0,24));await registerMe();if(typeof greet==='function')greet();showWhoEntryOnline(code)}
     return;
   }
   if(t.id==='whoon-random'){const s=document.getElementById('whoon-secret');if(s)s.value=String(randSecret());return}
-  if(t.id==='whoon-create'){await createRoom(null);return}
+  if(t.id==='whoon-cancelchallenge'){pendingChallenge=null;showWhoEntryOnline();return}
+  if(t.id==='whoon-create'){await createRoom(pendingChallenge?pendingChallenge.code:null);return}
   if(t.id==='whoon-join'){
     const code=(document.getElementById('whoon-code')||{}).value||'';
     const sel=document.getElementById('whoon-secret');
-    await joinRoom(code,sel?Number(sel.value):randSecret());return;
+    await joinRoom(code,sel&&sel.value!==''?Number(sel.value):null);return;
   }
-  if(t.id==='whoon-rejoin'){await joinRoom(localStorage.getItem('fxf-who-room')||'',randSecret());return}
+  if(t.id==='whoon-rejoin'){await joinRoom(localStorage.getItem('fxf-who-room')||'',null);return}
   if(t.id==='whoon-home'||t.id==='whoon-exit'){stopPoll();cur=null;showMiniGames();return}
   if(t.id==='mfriends'||t.id==='friendsbtn'){setTimeout(enhanceFriends,60);return}
   const chal=t.closest&&t.closest('[data-whoon-challenge]');
@@ -2422,7 +2540,8 @@ document.addEventListener('click',async e=>{
   if(t.id==='whoon-chal-accept'){
     localStorage.setItem('fxf-who-chal-seen',t.dataset.whoonTs||String(nowS()));
     const modal=document.getElementById('modal');if(modal)modal.hidden=true;
-    await joinRoom(t.dataset.whoonRoom,randSecret());return;
+    pendingChallenge=null;showWhoEntryOnline(t.dataset.whoonRoom);
+    notice('Elige tu personaje y toca Unirme.');return;
   }
   if(t.id==='whoon-chal-decline'){
     localStorage.setItem('fxf-who-chal-seen',t.dataset.whoonTs||String(nowS()));
@@ -2453,12 +2572,13 @@ document.addEventListener('click',async e=>{
     if(!sel||sel.value===''){notice('Elige un artista para adivinar.');return}
     await act((st,role)=>actGuess(st,role,Number(sel.value)));return;
   }
-  if(t.id==='whoon-endturn'){await act((st,role)=>actEndTurn(st,role));return}
   if(t.id==='whoon-surrender'){await act((st,role)=>actSurrender(st,role));return}
   if(t.id==='whoon-rematch'){await act((st,role)=>actRematch(st,role));return}
-  if(t.id==='whoon-setsecret'){
+  if(t.id==='whoon-random2'){const s2=document.getElementById('whoon-secret2');if(s2)s2.value=String(randSecret());return}
+  if(t.id==='whoon-choose'){
     const sel=document.getElementById('whoon-secret2');
-    if(sel)await act((st,role)=>actSetSecret(st,role,Number(sel.value)));
+    if(!sel||sel.value===''){notice('Elige tu personaje.');return}
+    await act((st,role)=>actChoose(st,role,Number(sel.value)));
     return;
   }
   if(t.id==='whoon-share'||t.id==='whoon-copy'){
@@ -2478,7 +2598,7 @@ document.addEventListener('keydown',e=>{
 /* Entrada actualizada: online primero, local sigue. */
 window.showWhoEntry=showWhoEntryOnline;
 window.FXFWhoOnline={create:createRoom,join:joinRoom,entry:showWhoEntryOnline,challenge:challengeFriend,dm:openDM,
-  _test:{newState,actJoin,actAskPreset,actAskFree,actAnswer,actElim,actEndTurn,actGuess,actSurrender,actRematch,actSetSecret}};
+  _test:{newState,actJoin,actChoose,actAskPreset,actAskFree,actAnswer,actElim,actTimeout,actGuess,actSurrender,actRematch,TURN_SECONDS,ANSWER_SECONDS,DECIDE_SECONDS}};
 heartbeat();setInterval(heartbeat,45000);
 setTimeout(checkChallenge,3500);setInterval(checkChallenge,25000);
 try{
