@@ -3410,5 +3410,205 @@ try{
 }catch(e){}
 })();
 </script>
+<script>
+/* Vincular cuenta de Google (2026-12-30).
+   El proveedor Google debe estar activado en Supabase Auth; mientras no lo
+   esté, el botón avisa en el juego en vez de mandar a una página de error.
+   Al vincular, la identidad del juego (código interno, nombre, ID y marco)
+   queda asociada a la cuenta de Google en matches GOOGLE-<authId>, sin
+   guardar el correo en la base. En otro dispositivo, entrar con la misma
+   cuenta recupera esa identidad. Notas, compras y partidas guardadas siguen
+   en cada dispositivo: todavía no se sincronizan. */
+(function(){
+  var SBX=(typeof SB!=='undefined'&&SB&&SB.url)?SB:{url:'https://wbdweupuzbwaqgscvrcg.supabase.co',key:'sb_publishable_LRrEaQnPNiDOtN68frS1Kw_gwek0BDE'};
+  var SKEY='fxf-google-session';
+  function esc(x){return String(x==null?'':x).replace(/[<>&"]/g,'')}
+  function session(){try{return JSON.parse(localStorage.getItem(SKEY)||'null')}catch(e){return null}}
+  function saveSession(s){try{if(s)localStorage.setItem(SKEY,JSON.stringify(s));else localStorage.removeItem(SKEY)}catch(e){}}
+  function myCode(){var c=(localStorage.getItem('fxf-mycode')||'').toUpperCase();if(!/^FXF-[A-Z0-9]{6}$/.test(c)){c='FXF-'+Math.random().toString(36).slice(2,8).toUpperCase();localStorage.setItem('fxf-mycode',c)}return c}
+  function myName(){return (localStorage.getItem('fxf-name')||'').trim()}
+  function redirectTo(){return /^https?:$/.test(location.protocol)?(location.origin+location.pathname):'https://angelseize.github.io/Feat-X-Feat/'}
+  function parseHash(h){
+    var p=new URLSearchParams(String(h||'').replace(/^#/,''));
+    if(p.get('error')||p.get('error_description'))return{error:p.get('error_description')||p.get('error')};
+    if(p.get('access_token'))return{access_token:p.get('access_token'),refresh_token:p.get('refresh_token')||'',expires_in:Number(p.get('expires_in')||3600)};
+    return null;
+  }
+  function cleanUrl(){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+  function authHeaders(token){return{apikey:SBX.key,Authorization:'Bearer '+(token||SBX.key),'Content-Type':'application/json'}}
+  async function fetchUser(token){
+    var r=await fetch(SBX.url+'/auth/v1/user',{headers:authHeaders(token)});
+    if(!r.ok)throw new Error('user '+r.status);
+    return r.json();
+  }
+  async function refreshIfNeeded(){
+    var s=session();if(!s||!s.refresh_token)return s;
+    if(s.expires_at&&Date.now()<s.expires_at-60000)return s;
+    try{
+      var r=await fetch(SBX.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:authHeaders(),body:JSON.stringify({refresh_token:s.refresh_token})});
+      if(!r.ok){saveSession(null);return null}
+      var d=await r.json();
+      s.access_token=d.access_token;s.refresh_token=d.refresh_token||s.refresh_token;
+      s.expires_at=Date.now()+Number(d.expires_in||3600)*1000;saveSession(s);return s;
+    }catch(e){return s}
+  }
+  function localEstablished(){
+    var friends=[];try{friends=JSON.parse(localStorage.getItem('fxf-friends')||'[]')}catch(e){}
+    return !!(myName()||Number(localStorage.getItem('fxf-uid-num')||0)||(Array.isArray(friends)&&friends.length));
+  }
+  /* Decide qué hacer cuando la cuenta de Google ya apunta a otra identidad. */
+  function decideLink(linked,localCode,established){
+    if(!linked||!linked.code)return 'link-local';
+    if(linked.code===localCode)return 'already';
+    return established?'ask':'adopt';
+  }
+  async function getLinked(authId){
+    var r=await fetch(SBX.url+'/rest/v1/matches?id=eq.'+encodeURIComponent('GOOGLE-'+authId)+'&select=id,host,guest',{headers:authHeaders()});
+    if(!r.ok)return null;
+    var d=await r.json();if(!Array.isArray(d)||!d.length)return null;
+    try{return JSON.parse(d[0].host||'null')}catch(e){return null}
+  }
+  async function writeLinked(user){
+    var body={id:'GOOGLE-'+user.id,seed:Math.floor(Date.now()/1000),guest:myCode(),host_score:0,guest_score:0,
+      host:JSON.stringify({authId:user.id,code:myCode(),name:myName()||'Sin nombre',
+        uid:Number(localStorage.getItem('fxf-uid-num')||0)||null,marco:localStorage.getItem('fxf-marco')||'',
+        updated:Math.floor(Date.now()/1000)})};
+    var r=await fetch(SBX.url+'/rest/v1/matches',{method:'POST',
+      headers:Object.assign(authHeaders(),{Prefer:'resolution=merge-duplicates'}),body:JSON.stringify(body)});
+    if(!r.ok)throw new Error('link '+r.status);
+  }
+  function showLinked(user,extra){
+    if(typeof openModal!=='function')return;
+    openModal('<div class="lab">Cuenta de Google vinculada ✓</div>'
+      +'<p><b>'+esc(myName()||'Sin nombre')+'</b>'+(Number(localStorage.getItem('fxf-uid-num')||0)?' <b>#'+String(Number(localStorage.getItem('fxf-uid-num'))).padStart(2,'0')+'</b>':'')+'</p>'
+      +(user&&user.email?'<p style="color:var(--mut)">'+esc(user.email)+'</p>':'')
+      +'<p>Tu nombre, tu ID y tus amigos quedan asociados a esta cuenta. Si entras con ella en otro dispositivo, recuperas tu identidad.</p>'
+      +'<p style="color:var(--mut)">Tus notas, compras y partidas guardadas siguen en este dispositivo.</p>'
+      +(extra||''));
+  }
+  async function linkFlow(user,wasEstablished){
+    var linked=null;try{linked=await getLinked(user.id)}catch(e){}
+    var decision=decideLink(linked,myCode(),typeof wasEstablished==='boolean'?wasEstablished:localEstablished());
+    if(decision==='adopt'){
+      localStorage.setItem('fxf-mycode',linked.code);
+      if(linked.name&&linked.name!=='Sin nombre')localStorage.setItem('fxf-name',linked.name);
+      if(linked.uid){localStorage.setItem('fxf-uid-num',String(linked.uid));localStorage.setItem('fxf-uid',String(linked.uid).padStart(2,'0'))}
+      if(linked.marco)localStorage.setItem('fxf-marco',linked.marco);
+      localStorage.setItem('fxf-google-just-linked','1');
+      location.reload();return;
+    }
+    if(decision==='ask'){
+      if(typeof openModal==='function')openModal('<div class="lab">Esta cuenta ya tiene una identidad</div>'
+        +'<p>Tu cuenta de Google está vinculada a <b>'+esc(linked.name||'Sin nombre')+'</b>'
+        +(linked.uid?' <b>#'+String(linked.uid).padStart(2,'0')+'</b>':'')+'.</p>'
+        +'<p>En este dispositivo juegas como <b>'+esc(myName()||'Sin nombre')+'</b>. Elige qué identidad quieres usar aquí:</p>'
+        +'<p><button class="pri" id="google-use-linked" type="button">Usar '+esc(linked.name||'la identidad vinculada')+'</button></p>'
+        +'<p><button class="sec" id="google-keep-local" type="button">Vincular mi identidad actual</button></p>'
+        +'<p style="color:var(--mut)">Tus notas y compras de este dispositivo no se mueven.</p>');
+      window.__fxfGooglePending={user:user,linked:linked};
+      return;
+    }
+    try{await writeLinked(user)}catch(e){}
+    showLinked(user);
+  }
+  async function handleCallback(){
+    var parsed=parseHash(location.hash);
+    if(!parsed)return false;
+    cleanUrl();
+    if(parsed.error){
+      if(typeof openModal==='function')openModal('<div class="lab">No se pudo vincular Google</div><p>'+esc(parsed.error)+'</p><p style="color:var(--mut)">Puedes seguir jugando sin cuenta.</p>');
+      return true;
+    }
+    try{
+      var user=await fetchUser(parsed.access_token);
+      var meta=user.user_metadata||{};
+      var s={access_token:parsed.access_token,refresh_token:parsed.refresh_token,
+        expires_at:Date.now()+parsed.expires_in*1000,
+        user:{id:user.id,email:user.email||'',name:meta.full_name||meta.name||''}};
+      saveSession(s);
+      var wasEstablished=localEstablished();
+      if(!myName()&&s.user.name)localStorage.setItem('fxf-name',String(s.user.name).slice(0,24));
+      await linkFlow(s.user,wasEstablished);
+    }catch(e){
+      if(typeof openModal==='function')openModal('<div class="lab">No se pudo vincular Google</div><p>La sesión no se pudo confirmar. Inténtalo de nuevo con internet.</p>');
+    }
+    return true;
+  }
+  async function startGoogle(){
+    var url=SBX.url+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(redirectTo());
+    try{
+      var r=await fetch(url,{redirect:'manual'});
+      if(r.type==='opaqueredirect'||r.status===0){location.href=url;return}
+      var d=null;try{d=await r.json()}catch(e){}
+      if(d&&/not enabled/i.test(d.msg||'')){
+        if(typeof openModal==='function')openModal('<div class="lab">Google todavía no está activado</div>'
+          +'<p>El botón ya quedó listo, pero falta activar el proveedor Google en Supabase para poder vincular tu cuenta.</p>'
+          +'<p style="color:var(--mut)">Mientras tanto puedes seguir jugando sin cuenta; tu nombre, tu ID y tus amigos se quedan guardados en este dispositivo.</p>');
+        return;
+      }
+      location.href=url;
+    }catch(e){
+      if(typeof openModal==='function')openModal('<div class="lab">Sin conexión</div><p>No se pudo contactar a Google. Revisa tu internet e inténtalo de nuevo.</p>');
+    }
+  }
+  async function signOut(){
+    var s=session();
+    try{if(s&&s.access_token)await fetch(SBX.url+'/auth/v1/logout',{method:'POST',headers:authHeaders(s.access_token)})}catch(e){}
+    saveSession(null);
+    if(typeof openModal==='function')openModal('<div class="lab">Sesión de Google cerrada</div><p>Tu identidad del juego se queda en este dispositivo.</p>');
+  }
+  function decorateSettings(){
+    var btn=document.getElementById('googlebtn');
+    if(!btn||btn.dataset.fxfGoogle)return;
+    btn.dataset.fxfGoogle='1';
+    var s=session(),en=localStorage.getItem('fxf-lang')==='en';
+    if(s&&s.user){
+      btn.textContent='✅ '+(en?'Google linked':'Google vinculado')+(s.user.email?': '+s.user.email:'');
+      btn.disabled=true;
+      var p=document.createElement('p');
+      p.innerHTML='<button class="sec" id="googleout" type="button">'+(en?'Sign out of Google':'Cerrar sesión de Google')+'</button>';
+      btn.parentNode.parentNode.insertBefore(p,btn.parentNode.nextSibling);
+    }else{
+      btn.textContent=en?'Link Google account (optional)':'Vincular cuenta de Google (opcional)';
+    }
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    if(t.id==='googlebtn'){e.preventDefault();e.stopPropagation();startGoogle();return}
+    if(t.id==='googleout'){e.preventDefault();e.stopPropagation();signOut();return}
+    if(t.id==='google-use-linked'||t.id==='google-keep-local'){
+      e.preventDefault();e.stopPropagation();
+      var pend=window.__fxfGooglePending;if(!pend)return;
+      if(t.id==='google-use-linked'){
+        localStorage.setItem('fxf-mycode',pend.linked.code);
+        if(pend.linked.name&&pend.linked.name!=='Sin nombre')localStorage.setItem('fxf-name',pend.linked.name);
+        if(pend.linked.uid){localStorage.setItem('fxf-uid-num',String(pend.linked.uid));localStorage.setItem('fxf-uid',String(pend.linked.uid).padStart(2,'0'))}
+        if(pend.linked.marco)localStorage.setItem('fxf-marco',pend.linked.marco);
+        localStorage.setItem('fxf-google-just-linked','1');
+        location.reload();
+      }else{
+        writeLinked(pend.user).then(function(){showLinked(pend.user)}).catch(function(){showLinked(pend.user)});
+      }
+      window.__fxfGooglePending=null;
+    }
+  },true);
+  try{
+    var body=document.getElementById('modalbody');
+    if(body&&window.MutationObserver)new MutationObserver(decorateSettings).observe(body,{childList:true});
+  }catch(e){}
+  (async function(){
+    var handled=await handleCallback();
+    if(!handled){
+      await refreshIfNeeded();
+      if(localStorage.getItem('fxf-google-just-linked')){
+        localStorage.removeItem('fxf-google-just-linked');
+        var s=session();showLinked(s&&s.user);
+      }
+    }
+    decorateSettings();
+  })();
+  window.FXFGoogle={session:session,start:startGoogle,signOut:signOut,_test:{parseHash:parseHash,decideLink:decideLink}};
+})();
+</script>
 </body>
 </html>
