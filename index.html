@@ -566,13 +566,17 @@ function miniAnswerOk(input,expected,isArtist){
 }
 
 const MINI_CHECKPOINTS=[5,10,20,30,40,50];
-function miniStreakGet(){try{const x=JSON.parse(localStorage.getItem('fxf-mini-streak')||'{}');return{current:Math.max(0,Number(x.current)||0),saved:Math.max(0,Number(x.saved)||0)}}catch(e){return{current:0,saved:0}}}
-function miniStreakSet(x){localStorage.setItem('fxf-mini-streak',JSON.stringify({current:Math.max(0,x.current||0),saved:Math.max(0,x.saved||0)}));return miniStreakGet()}
+/* ?racha=N: vista previa del fueguito (ej. ?racha=10, 20, 30, 40, 50).
+   Solo vive en memoria: no toca la racha real guardada en localStorage. */
+const MINI_STREAK_PREVIEW=(()=>{try{const raw=new URLSearchParams(location.search).get('racha');if(raw===null||!/^\d+$/.test(raw.trim()))return null;return Math.min(999,parseInt(raw,10))}catch(e){return null}})();
+let miniStreakPreviewState=MINI_STREAK_PREVIEW===null?null:{current:MINI_STREAK_PREVIEW,saved:[...MINI_CHECKPOINTS].filter(c=>c<=MINI_STREAK_PREVIEW).pop()||0};
+function miniStreakGet(){if(miniStreakPreviewState)return{...miniStreakPreviewState};try{const x=JSON.parse(localStorage.getItem('fxf-mini-streak')||'{}');return{current:Math.max(0,Number(x.current)||0),saved:Math.max(0,Number(x.saved)||0)}}catch(e){return{current:0,saved:0}}}
+function miniStreakSet(x){if(miniStreakPreviewState){miniStreakPreviewState={current:Math.max(0,x.current||0),saved:Math.max(0,x.saved||0)};return miniStreakGet()}localStorage.setItem('fxf-mini-streak',JSON.stringify({current:Math.max(0,x.current||0),saved:Math.max(0,x.saved||0)}));return miniStreakGet()}
 function miniNextCheckpoint(n){return MINI_CHECKPOINTS.find(c=>c>n)||null}
 function miniFlameColor(n){return n>=50?'#35d461':n>=40?'#62c7ff':n>=30?'#ff2d2d':n>=20?'#a855f7':n>=10?'#ffd21f':'#ff5a36'}
 function miniStreakHTML(note){
   const st=miniStreakGet(),next=miniNextCheckpoint(st.current);
-  const detail=note||(st.current>st.saved
+  const detail=note||(MINI_STREAK_PREVIEW!==null?'Vista previa con ?racha='+MINI_STREAK_PREVIEW+'. Tu racha real no se tocó.':st.current>st.saved
     ?'Sin guardar todavía. '+(next?'Llega a '+next+' para guardar tu racha.':'')
     :st.saved?'Racha guardada en '+st.saved+'. Sigue para hacerla crecer.':'Gana una ronda para prender tu racha.');
   return '<div class="streakwrap" aria-label="Racha de '+st.current+' ganadas"><div class="flame'+(st.current?'':' off')+'" style="--flame:'+miniFlameColor(st.current)+'"><b>'+st.current+'</b></div><div class="streaktxt">'+(st.current?'🔥 Racha de '+st.current+' ganada'+(st.current===1?'':'s'):'Tu fueguito está apagado')+'<small>'+miniEsc(detail)+'</small></div></div>';
@@ -598,6 +602,8 @@ function showMiniGames(){
   const locked=Array.from({length:4},()=>'<button class="minicard locked" type="button" disabled aria-disabled="true"><span class="ico">🔒</span><span>Próximamente</span></button>').join('');
   renderMini('<p><button class="txt" id="miniback" type="button">← Menú</button></p><h1>🎮<br>Mini Juegos</h1><p class="tag">Elige un juego. En Adivina la canción: en <b>Fácil</b> y <b>Difícil</b> escoges el artista y solo salen canciones suyas con estrofa; en <b>Medio</b> no escoges, el artista sale aleatorio y tú adivinas de quién es. Puedes usar tus poderes de pista año, pista álbum y letra inicial si los tienes en tu inventario.</p>'+miniStreakHTML()+'<div class="minigames"><button class="minicard" id="mini1" type="button"><span class="ico">🎤</span><span>Adivina la canción</span><small>Estrofa, título y artista</small></button>'+locked+'</div>');
 }
+/* Con ?racha=N abre directo Mini Juegos para ver el color del fuego. */
+if(MINI_STREAK_PREVIEW!==null)showMiniGames();
 function miniPowerButtons(m){
   const inv=invGet(),used=m.usedPowers||[];
   const btn=(key,icon,label,count)=>'<button class="sec" data-mini-power="'+key+'" type="button" '+(used.includes(key)?'disabled':'')+'>'+icon+' '+label+' x'+(count||0)+'</button>';
