@@ -1968,10 +1968,10 @@ async function sbSend(method,p,body,prefer){const r=await fetch(SB.url+p,{method
 function myCode(){let c=(localStorage.getItem('fxf-mycode')||'').toUpperCase();if(!/^FXF-[A-Z0-9]{6}$/.test(c)){c='FXF-'+Math.random().toString(36).slice(2,8).toUpperCase();localStorage.setItem('fxf-mycode',c)}return c}
 const myName=()=>((typeof playerName==='function'&&playerName())||localStorage.getItem('fxf-name')||'').trim();
 const randSecret=()=>Math.floor(Math.random()*WHO_ARTISTS.length);
-const roomCode=()=>'WQ-'+Math.random().toString(36).slice(2,8).toUpperCase();
+const roomCode=()=>{let s='';while(s.length<6)s+=Math.random().toString(36).slice(2);return 'WQ-'+s.slice(0,6).toUpperCase()};
 const nowS=()=>Math.floor(Date.now()/1000);
 let cur=null; /* {room,role,state,json} */
-let pollTimer=null,busy=false;
+let pollTimer=null,busy=false,creating=false;
 
 function newState(host,target){
   return {v:1,round:1,phase:'waiting',turn:'host',pending:null,winner:null,target:target||null,created:nowS(),
@@ -2133,15 +2133,23 @@ function showWhoEntryOnline(prefill){
     +'<div class="minilevels"><div class="minilevelwrap"><button class="minilevel" id="whoplay" type="button"><b>Jugar local</b><small>♪50 · contra el rival simulado</small></button></div></div>');
 }
 async function createRoom(target){
+  if(creating)return null;
   if(!myName()){notice('Primero pon tu nombre.');showWhoEntryOnline();return null}
   const sel=document.getElementById('whoon-secret');
   const secret=sel?Number(sel.value):randSecret();
   const room=roomCode();
   const st=newState({code:myCode(),name:myName(),secret},target||null);
+  const btn=document.getElementById('whoon-create');
+  const btnHTML=btn?btn.innerHTML:'';
+  creating=true;
+  if(btn){btn.disabled=true;btn.innerHTML='<b>Creando sala…</b><small>Un momento</small>'}
   try{
     await registerMe();
     await sbSend('POST','/rest/v1/matches',{id:room,seed:777001,host:JSON.stringify(st),guest:null,host_score:1,guest_score:0});
-  }catch(e){notice('Sin conexión. No se pudo crear la sala.');return null}
+  }catch(e){
+    if(btn&&btn.isConnected){btn.disabled=false;btn.innerHTML=btnHTML}
+    notice('Sin conexión. No se pudo crear la sala.');return null;
+  }finally{creating=false}
   localStorage.setItem('fxf-who-room',room);
   try{localStorage.removeItem('fxf-mini')}catch(e){}
   cur={room,role:'host',state:st,json:JSON.stringify(st)};
@@ -2388,7 +2396,9 @@ async function checkChallenge(){
 
 /* --- eventos --- */
 document.addEventListener('click',async e=>{
-  const t=e.target;
+  /* El botón trae <b>/<small> adentro: tocar el texto hace e.target=<b>,
+     sin id. Se resuelve al botón padre para que todo el botón responda. */
+  const t=(e.target.closest&&e.target.closest('button'))||e.target;
   if(t.id==='whoon-namesave'){
     const v=(document.getElementById('whoon-name')||{}).value||'';
     if(v.trim()){localStorage.setItem('fxf-name',v.trim().slice(0,24));await registerMe();if(typeof greet==='function')greet();showWhoEntryOnline()}
