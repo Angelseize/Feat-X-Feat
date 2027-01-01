@@ -386,6 +386,31 @@ button.who-person:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
 .fxf-marco-picks{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .fxf-marco-picks button{border:1px solid var(--line);background:var(--sur2);color:var(--ink);border-radius:999px;padding:9px 13px;font-weight:700}
 .fxf-marco-picks button.on{border-color:var(--hot);color:var(--hot)}
+/* Mentiroso y Cuánto conoces a... online */
+.og-config,.og-note{overflow-wrap:break-word}
+.og-note{color:var(--mut);font-size:14px;line-height:1.45}
+.og-field{display:block;margin:12px 0}.og-field span{display:block;font-weight:800;margin-bottom:6px}
+.og-field select,.og-field input{width:100%;max-width:100%;padding:12px;border-radius:10px;font-size:16px}
+.og-checks{display:grid;gap:8px;margin:12px 0}.og-checks label{display:flex;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;background:#1e1b17;font-weight:700;overflow-wrap:anywhere}
+.og-checks input{width:20px;height:20px;flex:0 0 auto}
+.og-scoreboard{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:stretch;margin:16px 0}
+.og-player{border:1px solid var(--line);border-radius:14px;padding:12px;background:linear-gradient(180deg,#1e1b17,#141210);min-width:0;overflow-wrap:anywhere}
+.og-player.me{border-color:var(--hot);box-shadow:3px 3px 0 var(--hot)}
+.og-player b{display:block;font-size:17px;line-height:1.2}.og-player small{display:block;color:var(--mut);margin-top:6px}
+.og-vs{display:flex;align-items:center;font-weight:900;color:var(--hot)}
+.og-lives{display:flex;flex-wrap:wrap;gap:2px;margin-top:8px}.og-lives .lost{opacity:.25;filter:grayscale(1)}
+.og-actions{display:grid;gap:10px;margin:14px 0}.og-actions button{width:100%}
+.og-liar{background:var(--hot);color:#141210;border:0;border-radius:12px;padding:16px;font:900 20px "DM Sans",sans-serif;cursor:pointer}
+.og-answers{text-align:left;line-height:1.7}
+.og-gamechoice{display:grid;gap:10px}.og-gamechoice .minilevel{width:100%;text-align:left}
+.og-keyboard{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0}
+.og-keyboard button{padding:10px 2px;min-width:0}
+.og-hangmask{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:16px 0;font:900 clamp(22px,7vw,34px) "DM Sans",sans-serif}
+.og-hangmask span{min-width:.72em;text-align:center;border-bottom:3px solid var(--hot)}
+.og-hangmask span.space{border-bottom:0;min-width:.45em}
+#og-root{max-width:100%;overflow-x:hidden}
+#og-root h1{overflow-wrap:anywhere}
+@media(max-width:380px){.og-scoreboard{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px}.og-player{padding:9px}.og-keyboard{grid-template-columns:repeat(6,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -990,7 +1015,7 @@ function artistGenreOk(i){const g=miniGenre();return g==='todos'||S.some(x=>x.a.
 function miniGenreLabel(){return{'reggaeton-clasico':'📼 Reggaetón clásico','reggaeton-actual':'🔥 Reggaetón actual',baladas:'🎙️ Baladas',pop:'🌟 Pop',rock:'🎸 Rock',regional:'🤠 Regional mexicano',salsa:'💃 Salsa',hiphop:'🎤 Hip hop',cumbia:'🪗 Cumbia',todos:'🎵 Todos los géneros'}[miniGenre()]}
 function miniGenreHTML(){const g=miniGenre();const cnt=key=>{const pool=key==='todos'?S:S.filter(x=>songGenreKey(x)===key);return pool.length+' canciones · '+pool.filter(x=>x.ly).length+' con letra'};return '<div class="lab" style="margin-top:14px">Género</div><div class="genrerow" role="group" aria-label="Género">'+[['todos','🎵 Todos'],['reggaeton-clasico','📼 Reggaetón clásico<small>antes de 2020</small>'],['reggaeton-actual','🔥 Reggaetón actual<small>2020–hoy</small>'],['baladas','🎙️ Baladas'],['pop','🌟 Pop'],['rock','🎸 Rock'],['regional','🤠 Regional mexicano'],['salsa','💃 Salsa'],['hiphop','🎤 Hip hop'],['cumbia','🪗 Cumbia']].map(([k,label])=>'<button type="button" data-mini-genre="'+k+'" class="'+(g===k?'on':'')+'" aria-pressed="'+(g===k)+'">'+label+'<small>'+cnt(k)+'</small></button>').join('')+'</div>'}
 function showMiniGames(){
-  const locked=Array.from({length:4},()=>'<button class="minicard locked" type="button" disabled aria-disabled="true"><span class="ico">🔒</span><span>Próximamente</span></button>').join('');
+  const locked=Array.from({length:2},()=>'<button class="minicard locked" type="button" disabled aria-disabled="true"><span class="ico">🔒</span><span>Próximamente</span></button>').join('');
   const resume=miniActiveState();const resumeHtml=miniLostNoticeHTML()+(resume?'<p><button class="pri" id="miniresume" type="button">▶ Continuar tu partida</button></p>':'');
   renderMini('<p><button class="txt" id="miniback" type="button">← Menú</button></p><h1>🎮<br>Mini Juegos</h1>'+resumeHtml+'<p class="tag">Gana notas y cuida tu racha.</p>'+miniStreakHTML()+miniGenreHTML()+'<div class="minigames">'
   +'<button class="minicard" id="mini1" type="button"><span class="ico">🎤</span><span>Adivina la canción</span><small>3 vinilos</small></button>'
@@ -998,6 +1023,8 @@ function showMiniGames(){
   +'<button class="minicard" id="mini3" type="button"><span class="ico">💿</span><span>Álbum o sencillo</span><small>1 vinilo</small></button>'
   +'<button class="minicard" id="mini4" type="button"><span class="ico">🎼</span><span>Ahorcado musical</span><small>6 vinilos</small></button>'
   +'<button class="minicard" id="mini5" type="button"><span class="ico">🕵️</span><span>Adivina quién</span><small>'+'20 por partida · online</small></button>'
+  +'<button class="minicard" id="mini6" type="button"><span class="ico">🤥</span><span>Mentiroso</span><small>Puja y prueba · online</small></button>'
+  +'<button class="minicard" id="mini7" type="button"><span class="ico">🏆</span><span>Cuánto conoces a...</span><small>Competitivo · online</small></button>'
   +locked+'</div>');
 }
 /* Con ?racha=N abre directo Mini Juegos para ver el color del fuego. */
@@ -2475,7 +2502,7 @@ async function createRoom(target){
     const ch=pendingChallenge;pendingChallenge=null;
     try{
       await sbSend('POST','/rest/v1/matches',
-        {id:'CHAL-'+ch.code,seed:nowS(),host:JSON.stringify({from:myCode(),name:myName(),room,ts:nowS()}),guest:ch.code,host_score:0,guest_score:0},
+        {id:'CHAL-'+ch.code,seed:nowS(),host:JSON.stringify({from:myCode(),name:myName(),room,game:'quien',ts:nowS()}),guest:ch.code,host_score:0,guest_score:0},
         'resolution=merge-duplicates');
       notice('Reto enviado a '+ch.name+'.');
     }catch(e){notice('Sala creada; el aviso a tu amigo no salió. Pásale el código '+room+'.')}
@@ -3268,7 +3295,7 @@ async function challengeToRoom(code,name,btn){
   if(btn){btn.disabled=true;btn.textContent='Enviando reto…'}
   try{
     await sbSend('POST','/rest/v1/matches',
-      {id:'CHAL-'+code,seed:nowS(),host:JSON.stringify({from:myCode(),name:myName(),room,ts:nowS()}),guest:code,host_score:0,guest_score:0},
+      {id:'CHAL-'+code,seed:nowS(),host:JSON.stringify({from:myCode(),name:myName(),room,game:'quien',ts:nowS()}),guest:code,host_score:0,guest_score:0},
       'resolution=merge-duplicates');
     sent.add(code);
     if(btn&&btn.isConnected){btn.disabled=true;btn.textContent='Reto enviado ✓'}
@@ -3304,7 +3331,7 @@ async function openDM(code,name){
       +'<div class="chatbox" id="whoon-dmbox">'+(list.length?list.map(m=>'<p class="'+(m.from===myCode()?'me':'')+'"><b>'+esc(m.name)+':</b> '+esc(m.text)+'</p>').join(''):'<p class="sys">Todavía no hay mensajes. Saluda o rétalo a Adivina quién.</p>')+'</div>'
       +'<div class="whorow"><input id="whoon-dmin" placeholder="Escribe un mensaje…" autocomplete="off" maxlength="240">'
       +'<button class="pri" id="whoon-dmsend" data-whoon-dmcode="'+esc(code)+'" data-whoon-fname="'+esc(name)+'" type="button">Enviar</button></div>'
-      +'<p><button class="sec" data-whoon-challenge="'+esc(code)+'" data-whoon-fname="'+esc(name)+'" type="button">⚔️ Retar a Adivina quién</button></p>');
+      +'<p><button class="sec" data-whoon-challenge="'+esc(code)+'" data-whoon-fname="'+esc(name)+'" type="button">⚔️ Retar</button></p>');
     const b=document.getElementById('whoon-dmbox');if(b)b.scrollTop=b.scrollHeight;
     fetchProfiles([code]).then(profiles=>{
       const title=document.getElementById('whoon-dmtitle');
@@ -3341,6 +3368,7 @@ async function checkChallenge(){
   const modal=document.getElementById('modal');
   if(modal&&!modal.hidden)return;
   if(cur&&document.getElementById('whoonchat'))return;
+  if(document.getElementById('og-root'))return;
   try{
     const rows=await sbGet('/rest/v1/matches?id=eq.'+encodeURIComponent('CHAL-'+myCode())+'&select=host,seed');
     if(!rows.length)return;
@@ -3348,8 +3376,8 @@ async function checkChallenge(){
     if(!ch||!ch.room||ch.from===myCode())return;
     if(Number(localStorage.getItem('fxf-who-chal-seen')||0)>=Number(ch.ts||0))return;
     if(nowS()-Number(ch.ts||0)>3600)return;
-    openModal('<div class="lab">⚔️ ¡Te retaron!</div><p><b>'+esc(ch.name||'Un amigo')+'</b> te reta a Adivina quién online. Sala '+esc(ch.room)+'.</p>'
-      +'<p><button class="pri" id="whoon-chal-accept" data-whoon-room="'+esc(ch.room)+'" data-whoon-ts="'+esc(ch.ts)+'" type="button">Aceptar y entrar</button></p>'
+    openModal('<div class="lab">⚔️ ¡Te retaron!</div><p><b>'+esc(ch.name||'Un amigo')+'</b> te reta a '+({quien:'Adivina quién',mentiroso:'Mentiroso',cuanto:'Cuánto conoces a...'}[ch.game]||'Adivina quién')+' online. Sala '+esc(ch.room)+'.</p>'
+      +'<p><button class="pri" id="whoon-chal-accept" data-whoon-room="'+esc(ch.room)+'" data-whoon-game="'+esc(ch.game||'quien')+'" data-whoon-ts="'+esc(ch.ts)+'" type="button">Aceptar y entrar</button></p>'
       +'<p><button class="sec" id="whoon-chal-decline" data-whoon-ts="'+esc(ch.ts)+'" type="button">Ahora no</button></p>');
   }catch(e){}
 }
@@ -3431,7 +3459,10 @@ document.addEventListener('click',async e=>{
   if(t.id==='whoon-chal-accept'){
     localStorage.setItem('fxf-who-chal-seen',t.dataset.whoonTs||String(nowS()));
     const modal=document.getElementById('modal');if(modal)modal.hidden=true;
-    pendingChallenge=null;await joinRoom(t.dataset.whoonRoom,null);return;
+    pendingChallenge=null;
+    if(t.dataset.whoonGame&&t.dataset.whoonGame!=='quien'&&window.FXFOnlineGames)await window.FXFOnlineGames.join(t.dataset.whoonRoom);
+    else await joinRoom(t.dataset.whoonRoom,null);
+    return;
   }
   if(t.id==='whoon-chal-decline'){
     localStorage.setItem('fxf-who-chal-seen',t.dataset.whoonTs||String(nowS()));
@@ -3502,6 +3533,1107 @@ try{
   if(room&&/^WQ-[A-Z0-9]{6}$/i.test(room))setTimeout(()=>showWhoEntryOnline(room.toUpperCase()),0);
 }catch(e){}
 })();
+</script>
+<script>
+/* FXF_ONLINE_GAMES_START */
+/* Mentiroso y Cuánto conoces a... ONLINE (2026-12-31).
+   Salas en Supabase matches, sin tablas nuevas: ML-XXXXXX para Mentiroso y
+   CC-XXXXXX para Cuánto conoces a..., estado JSON completo en matches.host,
+   guest guarda {code,name}, seed=888000+versión, host_score=versión y
+   guest_score=ganador 0/1/2. Retos por CHAL-<código> con campo game.
+   Vidas = artistas de la partida (máximo 7), sin repetir; si son aleatorios
+   la interfaz solo revela el artista de la ronda actual y los ya jugados.
+   Honesto: sin cuentas reales, el estado viaja en la fila de la sala; quien
+   inspeccione la red podría ver artistas futuros o respuestas. Juego entre
+   amigos, no torneo con premio real. */
+(function(){
+'use strict';
+const esc=miniEsc;
+const nowS=()=>Math.floor(Date.now()/1000);
+const oppOf=r=>r==='host'?'guest':'host';
+const H=()=>({apikey:SB.key,Authorization:'Bearer '+SB.key});
+async function sbGet(p){const r=await fetch(SB.url+p,{headers:H()});if(!r.ok)throw new Error('sb '+r.status);const d=await r.json();return Array.isArray(d)?d:[]}
+async function sbSend(method,p,body,prefer){const r=await fetch(SB.url+p,{method,headers:{...H(),'Content-Type':'application/json',Prefer:prefer||'return=minimal'},body:JSON.stringify(body)});if(!r.ok)throw new Error('sb '+r.status);return r}
+function myCode(){let c=(localStorage.getItem('fxf-mycode')||'').toUpperCase();if(!/^FXF-[A-Z0-9]{6}$/.test(c)){c='FXF-'+Math.random().toString(36).slice(2,8).toUpperCase();localStorage.setItem('fxf-mycode',c)}return c}
+const myName=()=>((typeof playerName==='function'&&playerName())||localStorage.getItem('fxf-name')||'').trim();
+function notice(t){if(typeof miniNotice==='function')miniNotice(t);else alert(t)}
+const GAMES={
+  mentiroso:{prefix:'ML',icon:'🤥',title:'Mentiroso',param:'mentiroso'},
+  cuanto:{prefix:'CC',icon:'🏆',title:'Cuánto conoces a...',param:'cuanto'}
+};
+const CUANTO_MODES=[
+  ['adivina','🎤 Adivina la canción'],
+  ['completa','✍️ Completa la letra'],
+  ['album','💿 Álbum o sencillo'],
+  ['ahorcado','🎼 Ahorcado musical'],
+  ['titulos','📝 Decir títulos']
+];
+const modeLabel=k=>(CUANTO_MODES.find(m=>m[0]===k)||[k,k])[1];
+const shuffle=a=>{const x=[...a];for(let i=x.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[x[i],x[j]]=[x[j],x[i]]}return x};
+const clampInt=(v,min,max,def)=>{const n=parseInt(v,10);return Number.isFinite(n)?Math.max(min,Math.min(max,n)):def};
+const validArtist=i=>Number.isInteger(i)&&i>=0&&i<A.length;
+const artistSongsCache=new Map();
+let artistSongCountsCache=null;
+function artistSongCounts(){
+  if(artistSongCountsCache)return artistSongCountsCache;
+  const counts=Array(A.length).fill(0);
+  S.forEach(song=>{(song.a||[]).forEach(i=>{if(validArtist(i))counts[i]++})});
+  artistSongCountsCache=counts;
+  return counts;
+}
+function songsForArtist(idx){
+  if(artistSongsCache.has(idx))return artistSongsCache.get(idx);
+  const name=A[idx],folded=miniNorm(name);
+  const list=[];
+  S.forEach((s,si)=>{
+    if((s.a||[]).includes(idx)||(s.f&&miniNorm(s.f).includes(folded)))list.push(si);
+  });
+  artistSongsCache.set(idx,list);
+  return list;
+}
+
+/* Validación permisiva de títulos: pasa si se reconoce la canción aunque
+   haya errores de ortografía o gramática; se rechaza solo si no se parece
+   a ninguna canción del artista, es de otro artista o ya se dijo. */
+function wordMatch(a,b){
+  if(a===b)return 1;
+  if(miniClose(a,b))return .92;
+  const min=Math.min(a.length,b.length),max=Math.max(a.length,b.length);
+  if(min>=4&&(a.startsWith(b)||b.startsWith(a))&&min/max>=.66)return .85;
+  if(min>=5&&miniEdit(a,b)<=2)return .8;
+  return 0;
+}
+function titleScore(input,title){
+  if(miniAnswerOk(input,title,false))return {score:100,coverage:1,inputCoverage:1};
+  const iw=miniWords(input,true),tw=miniWords(title,true);
+  if(!iw.length||!tw.length)return {score:0,coverage:0,inputCoverage:0};
+  let matched=0,quality=0;
+  tw.forEach(w=>{
+    let best=0;
+    iw.forEach(x=>{best=Math.max(best,wordMatch(x,w))});
+    if(best>=.8){matched++;quality+=best}
+  });
+  const coverage=matched/tw.length;
+  const inputMatched=iw.filter(x=>tw.some(w=>wordMatch(x,w)>=.8)).length;
+  const inputCoverage=inputMatched/iw.length;
+  const ij=iw.join(''),tj=tw.join('');
+  const editSim=1-(miniEdit(ij,tj)/Math.max(ij.length,tj.length,1));
+  let score=coverage*68+inputCoverage*18+Math.max(0,editSim)*14;
+  if(coverage===1&&iw.length<=tw.length+3)score=Math.max(score,88);
+  if(ij.length>=5&&tj.length>=5&&(tj.startsWith(ij)||ij.startsWith(tj))&&Math.min(ij.length,tj.length)/Math.max(ij.length,tj.length)>=.6)score=Math.max(score,84);
+  if(tw.length===1&&iw.length===1&&wordMatch(iw[0],tw[0])>=.8)score=Math.max(score,90);
+  if(iw.length===1&&tw.length===2&&iw[0].length>=7&&matched===1)score=Math.max(score,76);
+  return {score,coverage,inputCoverage,editSim};
+}
+function titleAcceptable(sc,input,title){
+  const iw=miniWords(input,true),tw=miniWords(title,true);
+  if(sc.score>=100)return true;
+  if(sc.coverage===1&&iw.length<=tw.length+3)return true;
+  if(sc.score>=72&&sc.coverage>=.6)return true;
+  const ij=iw.join(''),tj=tw.join('');
+  if(ij.length>=6&&miniEdit(ij,tj)<=Math.max(2,Math.floor(Math.max(ij.length,tj.length)*.25)))return true;
+  if(ij.length>=5&&tj.length>=5&&(tj.startsWith(ij)||ij.startsWith(tj))&&Math.min(ij.length,tj.length)/Math.max(ij.length,tj.length)>=.6)return true;
+  return false;
+}
+function matchArtistTitle(input,artistIdx,usedSis){
+  const used=new Set(usedSis||[]);
+  const scored=songsForArtist(artistIdx).map(si=>{
+    const sc=titleScore(input,S[si].t);
+    return {si,title:S[si].t,...sc,ok:titleAcceptable(sc,input,S[si].t),used:used.has(si)};
+  }).sort((a,b)=>b.score-a.score);
+  const best=scored[0]||null;
+  const bestUnused=scored.find(x=>!x.used)||null;
+  if(best&&best.ok&&best.used&&(!bestUnused||!bestUnused.ok||best.score>bestUnused.score+5)){
+    return {ok:false,reason:'duplicate',si:best.si,title:best.title,score:best.score};
+  }
+  if(bestUnused&&bestUnused.ok)return {ok:true,reason:'ok',si:bestUnused.si,title:bestUnused.title,score:bestUnused.score};
+  return {ok:false,reason:'not-found',si:best?best.si:null,title:best?best.title:'',score:best?best.score:0};
+}
+
+function randomArtists(lives){
+  const pool=A.map((name,i)=>i).filter(i=>songsForArtist(i).length>=5);
+  return shuffle(pool).slice(0,lives);
+}
+function normalizeConfig(game,raw){
+  raw=raw||{};
+  const lives=clampInt(raw.lives,1,7,3);
+  const randomArtistsFlag=!!raw.randomArtists;
+  let artists=Array.isArray(raw.artists)?raw.artists.map(Number).filter(validArtist):[];
+  artists=[...new Set(artists)];
+  if(randomArtistsFlag&&(artists.length!==lives||raw.regenerateRandom))artists=randomArtists(lives);
+  const modes=Array.isArray(raw.modes)?[...new Set(raw.modes.filter(m=>CUANTO_MODES.some(x=>x[0]===m)))]:CUANTO_MODES.map(m=>m[0]);
+  return {
+    lives,
+    seconds:[5,10,15,20,30,45,60].includes(Number(raw.seconds))?Number(raw.seconds):15,
+    answerSeconds:[15,30,45,60].includes(Number(raw.answerSeconds))?Number(raw.answerSeconds):30,
+    randomArtists:randomArtistsFlag,
+    artists,
+    modes:modes.length?modes:['titulos'],
+    questionsPerArtist:clampInt(raw.questionsPerArtist,1,7,5),
+    targetPoints:clampInt(raw.targetPoints,0,5000,game==='cuanto'?1000:0)
+  };
+}
+function validateConfig(game,config){
+  if(!GAMES[game])return 'Juego no válido.';
+  if(config.lives<1||config.lives>7)return 'Las vidas van de 1 a 7.';
+  if(config.artists.length!==config.lives)return 'Escoge '+config.lives+' artista'+(config.lives===1?'':'s')+', uno por cada vida.';
+  if(new Set(config.artists).size!==config.artists.length)return 'Los artistas no se pueden repetir.';
+  if(game==='cuanto'&&!config.modes.length)return 'Escoge al menos un minijuego.';
+  return null;
+}
+function pickSong(artistIdx,used,predicate){
+  const pool=songsForArtist(artistIdx).filter(si=>!used.has(si)&&(!predicate||predicate(S[si])));
+  if(!pool.length)return null;
+  const si=pool[Math.floor(Math.random()*pool.length)];
+  used.add(si);
+  return si;
+}
+function titleOptions(artistIdx,correctSi){
+  const correct=miniTitle(S[correctSi].t);
+  const same=shuffle([...new Set(songsForArtist(artistIdx).map(si=>miniTitle(S[si].t)).filter(t=>t&&t!==correct))]).slice(0,3);
+  const others=[];
+  for(let tries=0;tries<80&&same.length+others.length<3;tries++){
+    const t=miniTitle(S[Math.floor(Math.random()*S.length)].t);
+    if(t&&t!==correct&&!same.includes(t)&&!others.includes(t))others.push(t);
+  }
+  return shuffle([correct,...same,...others]);
+}
+function makeQuestion(artistIdx,mode,used){
+  let si=null,q=null;
+  if(mode==='adivina'){
+    si=pickSong(artistIdx,used,s=>!!miniSafeLyric(s));
+    if(si!=null)q={artist:artistIdx,mode,si,prompt:'Estrofa: “'+miniSafeLyric(S[si])+'”',options:titleOptions(artistIdx,si),answer:miniTitle(S[si].t)};
+  }else if(mode==='completa'){
+    for(let tries=0;tries<30&&si==null;tries++){
+      const cand=pickSong(artistIdx,used,s=>!!miniSafeLyric(s));
+      if(cand==null)break;
+      const lyric=miniSafeLyric(S[cand]);
+      const titleWords=new Set(miniWords(S[cand].t,true));
+      const words=[...lyric.matchAll(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{4,}/g)]
+        .map(m=>({word:m[0],index:m.index}))
+        .filter(x=>!titleWords.has(miniWords(x.word,true)[0]));
+      if(!words.length)continue;
+      const chosen=words[Math.floor(Math.random()*words.length)];
+      const blank=lyric.slice(0,chosen.index)+'_____'+lyric.slice(chosen.index+chosen.word.length);
+      const distractors=new Set();
+      shuffle(songsForArtist(artistIdx)).slice(0,80).forEach(other=>{
+        if(distractors.size>=3||!S[other].ly)return;
+        miniWords(S[other].ly,false).forEach(w=>{if(distractors.size<3&&w.length>=4&&w!==miniWords(chosen.word,true)[0])distractors.add(w)});
+      });
+      ['amor','noche','corazón','vida'].forEach(w=>{if(distractors.size<3&&miniNorm(w)!==miniNorm(chosen.word))distractors.add(w)});
+      si=cand;
+      q={artist:artistIdx,mode,si,prompt:'Completa la letra: “'+blank+'”',options:shuffle([chosen.word,...[...distractors].slice(0,3)]),answer:chosen.word,title:miniTitle(S[si].t)};
+    }
+  }else if(mode==='album'){
+    si=pickSong(artistIdx,used,s=>!!s.alb);
+    if(si!=null){
+      const isSingle=/^sencillo/i.test(String(S[si].alb));
+      q={artist:artistIdx,mode,si,prompt:'“'+miniTitle(S[si].t)+'”'+(S[si].yr?' · '+S[si].yr:''),options:['Álbum','Sencillo'],answer:isSingle?'Sencillo':'Álbum',album:S[si].alb};
+    }
+  }else if(mode==='ahorcado'){
+    si=pickSong(artistIdx,used,s=>miniTitle(s.t).replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/g,'').length>=4);
+    if(si!=null)q={artist:artistIdx,mode,si,prompt:'Adivina el título letra por letra.'+(S[si].yr?' Salió en '+S[si].yr+'.':'')+(S[si].alb?' Álbum o sencillo: '+S[si].alb+'.':''),answer:miniTitle(S[si].t)};
+  }
+  if(!q){
+    si=pickSong(artistIdx,used,null);
+    if(si==null)si=songsForArtist(artistIdx)[0];
+    q={artist:artistIdx,mode:'titulos',si,prompt:'Escribe una canción de '+A[artistIdx]+'.',answer:miniTitle(S[si].t)};
+  }
+  return q;
+}
+function buildQueue(config){
+  const queue=[];
+  config.artists.forEach(artistIdx=>{
+    const used=new Set();
+    const modes=shuffle(config.modes);
+    for(let i=0;i<config.questionsPerArtist;i++)queue.push(makeQuestion(artistIdx,modes[i%modes.length],used));
+  });
+  return queue;
+}
+function playerState(p,config){
+  return {code:p.code,name:p.name,lives:config.lives,score:0,roundScore:0};
+}
+function newState(game,host,rawConfig,target){
+  const config=normalizeConfig(game,rawConfig);
+  const st={
+    v:1,game,matchNo:1,phase:'waiting',round:1,config,target:target||null,created:nowS(),
+    host:playerState(host,config),guest:null,winner:null,abandonedBy:null,lastResult:null,
+    chat:[{from:'sys',name:'Sistema',text:'⏳ Esperando rival…',ts:nowS()}]
+  };
+  if(game==='mentiroso'){
+    Object.assign(st,{turn:'host',bid:null,prover:null,challenger:null,forced:false,answers:[],deadline:null});
+  }else{
+    Object.assign(st,{queue:buildQueue(config),qIndex:0,answers:{host:null,guest:null},
+      hang:{host:{guessed:[],wrong:0,done:false,correct:false},guest:{guessed:[],wrong:0,done:false,correct:false}},
+      usedTitleSis:[],questionStartedAt:null,deadline:null});
+  }
+  return st;
+}
+function pushChat(st,from,name,text){
+  st.chat=st.chat||[];
+  st.chat.push({from,name,text:String(text).slice(0,240),ts:nowS()});
+  if(st.chat.length>90)st.chat=st.chat.slice(-90);
+}
+function currentArtist(st){return st.config.artists[Math.min(st.round-1,st.config.artists.length-1)]}
+function decideWinner(st){
+  if(st.host.lives!==st.guest.lives)return st.host.lives>st.guest.lives?'host':'guest';
+  if(st.host.score!==st.guest.score)return st.host.score>st.guest.score?'host':'guest';
+  return null;
+}
+function finishMatch(st,winner,reason){
+  st.phase='done';st.winner=winner;st.deadline=null;
+  st.lastResult={...(st.lastResult||{}),winner,reason:reason||''};
+  pushChat(st,'sys','Sistema',winner?'🏆 Ganó '+st[winner].name+'.':'🤝 Empate.');
+}
+function startCuantoQuestion(st,now){
+  st.answers={host:null,guest:null};
+  st.hang={host:{guessed:[],wrong:0,done:false,correct:false},guest:{guessed:[],wrong:0,done:false,correct:false}};
+  st.questionStartedAt=now||nowS();
+  st.deadline=st.questionStartedAt+st.config.answerSeconds;
+  st.phase='playing';
+}
+function startMatch(st){
+  st.phase='playing';st.round=1;st.winner=null;st.lastResult=null;
+  ['host','guest'].forEach(r=>{st[r].lives=st.config.lives;st[r].score=0;st[r].roundScore=0});
+  if(st.game==='mentiroso'){
+    st.turn='host';st.bid=null;st.prover=null;st.challenger=null;st.forced=false;st.answers=[];st.deadline=null;
+  }else{
+    st.qIndex=0;st.usedTitleSis=[];
+    startCuantoQuestion(st);
+  }
+  pushChat(st,'sys','Sistema','▶ Empieza la partida. Artista de la ronda 1: '+A[currentArtist(st)]+'.');
+}
+function actJoin(st,guest){
+  if(st.phase!=='waiting'||st.guest)return 'La sala ya está llena o la partida ya empezó.';
+  if(guest.code===st.host.code)return 'Esa es tu propia sala.';
+  st.guest=playerState(guest,st.config);
+  pushChat(st,'sys','Sistema','👋 '+guest.name+' entró.');
+  startMatch(st);
+  return null;
+}
+function actChat(st,role,text){
+  text=String(text||'').trim();if(!text)return 'Escribe algo.';
+  pushChat(st,role,st[role].name,text);return null;
+}
+function actSurrender(st,role){
+  if(st.phase==='done')return 'La partida ya terminó.';
+  st.abandonedBy=role;
+  if(st.phase==='waiting'||!st.guest){
+    st.phase='done';st.winner=null;st.deadline=null;
+    pushChat(st,'sys','Sistema','🏳️ '+st[role].name+' abandonó la sala.');
+    return null;
+  }
+  finishMatch(st,oppOf(role),'abandono');
+  pushChat(st,'sys','Sistema','🏳️ '+st[role].name+' abandonó.');
+  return null;
+}
+function actRematch(st,role){
+  if(st.phase!=='done'||!st.guest)return 'La revancha va al terminar la partida.';
+  st.matchNo=(st.matchNo||1)+1;
+  if(st.config.randomArtists)st.config.artists=randomArtists(st.config.lives);
+  if(st.game==='cuanto')st.queue=buildQueue(st.config);
+  st.chat=[];
+  startMatch(st);
+  pushChat(st,'sys','Sistema','↻ Revancha. Vidas y puntos reiniciados.');
+  return null;
+}
+
+/* --- Mentiroso: transiciones puras --- */
+function mentirosoFinishRound(st,loser,reason){
+  const winner=oppOf(loser);
+  st[loser].lives=Math.max(0,st[loser].lives-1);
+  st[winner].score+=1;
+  st.lastResult={round:st.round,artist:currentArtist(st),loser,winner,reason,
+    bid:st.bid?st.bid.n:0,prover:st.prover,answers:(st.answers||[]).map(a=>a.title)};
+  pushChat(st,'sys','Sistema','❌ '+st[loser].name+' pierde una vida. '+reason);
+  st.deadline=null;
+  if(st[loser].lives<=0||st.round>=st.config.artists.length){
+    finishMatch(st,decideWinner(st),'fin de rondas');
+  }else st.phase='roundEnd';
+  return null;
+}
+function actBid(st,role,n,phrase){
+  if(st.game!=='mentiroso'||st.phase!=='playing')return 'La partida no está en la puja.';
+  if(st.turn!==role)return 'No es tu turno de pujar.';
+  n=clampInt(n,1,50,0);
+  const maxBid=Math.min(50,songsForArtist(currentArtist(st)).length);
+  if(n>maxBid)return 'Ese artista tiene '+maxBid+' canciones en la base; la puja máxima es '+maxBid+'.';
+  const current=st.bid?st.bid.n:0;
+  if(n<=current)return 'La puja debe subir: ahora va en '+current+'.';
+  const artist=A[currentArtist(st)];
+  const text=(phrase==='puedo'?'Puedo decir ':'Yo conozco ')+n+' cancion'+(n===1?'':'es')+' de '+artist+'.';
+  st.bid={by:role,n,text};
+  st.turn=oppOf(role);
+  pushChat(st,role,st[role].name,text);
+  return null;
+}
+function beginProving(st,prover,challenger,forced,now){
+  st.phase='proving';st.prover=prover;st.challenger=challenger;st.forced=!!forced;st.answers=[];
+  st.deadline=(now||nowS())+st.config.seconds;
+  pushChat(st,'sys','Sistema','🎤 '+st[prover].name+' debe decir '+st.bid.n+' cancion'+(st.bid.n===1?'':'es')+' de '+A[currentArtist(st)]+', una por una, con '+st.config.seconds+'s entre cada una.');
+}
+function actCallLiar(st,role,now){
+  if(st.game!=='mentiroso'||st.phase!=='playing')return 'Ahora no se puede decir Mentiroso.';
+  if(!st.bid)return 'Primero alguien tiene que pujar.';
+  if(st.bid.by===role)return 'La última puja fue tuya.';
+  if(st.turn!==role)return 'No es tu turno.';
+  pushChat(st,role,st[role].name,'¡Mentiroso!');
+  beginProving(st,st.bid.by,role,false,now);
+  return null;
+}
+function actPass(st,role,rng,now){
+  if(st.game!=='mentiroso'||st.phase!=='playing')return 'Ahora no se puede pasar.';
+  if(st.turn!==role)return 'No es tu turno.';
+  if(!st.bid)st.bid={by:role,n:1,text:'Yo conozco 1 canción de '+A[currentArtist(st)]+'.'};
+  const random=rng||Math.random;
+  const prover=random()<.5?'host':'guest';
+  pushChat(st,role,st[role].name,'No subo.');
+  pushChat(st,'sys','Sistema','🎲 Nadie subió ni dijo Mentiroso: al azar le toca probar a '+st[prover].name+'.');
+  beginProving(st,prover,oppOf(prover),true,now);
+  return null;
+}
+function actProve(st,role,input,now){
+  if(st.game!=='mentiroso'||st.phase!=='proving')return 'Ahora no toca decir canciones.';
+  if(st.prover!==role)return 'Le toca decirlas a '+st[st.prover].name+'.';
+  now=now||nowS();
+  if(st.deadline&&now>st.deadline)return actProveTimeout(st,now);
+  input=String(input||'').trim();
+  if(!input)return 'Escribe una canción.';
+  const used=(st.answers||[]).map(a=>a.si);
+  const match=matchArtistTitle(input,currentArtist(st),used);
+  if(!match.ok){
+    const reason=match.reason==='duplicate'
+      ?'Repites “'+match.title+'”.'
+      :'“'+input+'” no se reconoce como canción de '+A[currentArtist(st)]+'.';
+    pushChat(st,role,st[role].name,input);
+    return mentirosoFinishRound(st,role,reason);
+  }
+  st.answers.push({input,si:match.si,title:match.title,at:now});
+  pushChat(st,role,st[role].name,match.title+' ✓ ('+st.answers.length+'/'+st.bid.n+')');
+  if(st.answers.length>=st.bid.n){
+    return mentirosoFinishRound(st,st.challenger,st[role].name+' sí dijo las '+st.bid.n+' canciones.');
+  }
+  st.deadline=now+st.config.seconds;
+  return null;
+}
+function actProveTimeout(st,now){
+  if(st.game!=='mentiroso'||st.phase!=='proving')return '__silent__';
+  now=now||nowS();
+  if(st.deadline&&now<st.deadline)return '__silent__';
+  return mentirosoFinishRound(st,st.prover,'Se le acabó el tiempo entre canción y canción.');
+}
+function actNextRound(st,role){
+  if(st.phase!=='roundEnd')return 'Todavía no termina la ronda.';
+  st.round+=1;st.lastResult=null;
+  if(st.game==='mentiroso'){
+    st.phase='playing';st.turn=st.round%2?'host':'guest';st.bid=null;st.prover=null;st.challenger=null;st.forced=false;st.answers=[];st.deadline=null;
+  }else{
+    startCuantoQuestion(st);
+  }
+  pushChat(st,'sys','Sistema','▶ Ronda '+st.round+': '+A[currentArtist(st)]+'.');
+  return null;
+}
+
+/* --- Cuánto conoces a...: transiciones puras --- */
+function currentQuestion(st){return st.queue&&st.queue[st.qIndex]}
+function speedBonus(st,now){
+  const remain=Math.max(0,(st.deadline||now)-now);
+  return Math.ceil(50*remain/Math.max(1,st.config.answerSeconds));
+}
+function maybeFinishQuestion(st){
+  if(st.phase!=='playing')return null;
+  if(!st.answers.host||!st.answers.guest)return null;
+  ['host','guest'].forEach(r=>{
+    const pts=st.answers[r].points||0;
+    st[r].score+=pts;st[r].roundScore+=pts;
+  });
+  const q=currentQuestion(st);
+  st.lastResult={qIndex:st.qIndex,artist:q.artist,mode:q.mode,answer:q.answer,title:q.title||q.answer,
+    host:{...st.answers.host},guest:{...st.answers.guest}};
+  st.deadline=null;
+  const target=st.config.targetPoints;
+  if(target>0&&(st.host.score>=target||st.guest.score>=target)&&st.host.score!==st.guest.score){
+    finishMatch(st,st.host.score>st.guest.score?'host':'guest','meta de puntos');
+  }else st.phase='reveal';
+  return null;
+}
+function actAnswerCuanto(st,role,value,now){
+  if(st.game!=='cuanto'||st.phase!=='playing')return 'La pregunta ya no está abierta.';
+  if(st.answers[role])return 'Ya respondiste esta pregunta.';
+  const q=currentQuestion(st);if(!q)return 'No hay pregunta.';
+  if(q.mode==='ahorcado')return 'En ahorcado se responde letra por letra.';
+  now=now||nowS();
+  if(st.deadline&&now>st.deadline)return actCuantoTimeout(st,now);
+  value=String(value||'').trim();
+  if(!value)return 'Escribe o elige una respuesta.';
+  let correct=false,shown=value;
+  if(q.mode==='titulos'){
+    const match=matchArtistTitle(value,q.artist,st.usedTitleSis||[]);
+    correct=match.ok;shown=match.ok?match.title:value;
+    if(match.ok)st.usedTitleSis=[...(st.usedTitleSis||[]),match.si];
+  }else if(q.mode==='album'){
+    correct=miniNorm(value)===miniNorm(q.answer);
+  }else{
+    correct=miniAnswerOk(value,q.answer,false)||titleScore(value,q.answer).score>=72;
+  }
+  st.answers[role]={value:shown,correct,points:correct?100+speedBonus(st,now):0,at:now};
+  pushChat(st,'sys','Sistema','✍️ '+st[role].name+' ya respondió.');
+  return maybeFinishQuestion(st);
+}
+function hangNormChar(c){return String(c||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+function hangComplete(title,guessed){
+  const chars=[...String(title||'')].filter(c=>/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/.test(c));
+  return chars.length>0&&chars.every(c=>guessed.includes(hangNormChar(c)));
+}
+function actHangLetter(st,role,letter,now){
+  if(st.game!=='cuanto'||st.phase!=='playing')return 'La pregunta ya no está abierta.';
+  const q=currentQuestion(st);
+  if(!q||q.mode!=='ahorcado')return 'Esta pregunta no es de ahorcado.';
+  const h=st.hang[role];
+  if(h.done||st.answers[role])return 'Ya terminaste tu ahorcado.';
+  now=now||nowS();
+  if(st.deadline&&now>st.deadline)return actCuantoTimeout(st,now);
+  letter=hangNormChar(String(letter||'').trim().slice(0,1));
+  if(!/^[a-z0-9]$/.test(letter))return 'Elige una letra.';
+  if(h.guessed.includes(letter))return 'Esa letra ya la probaste.';
+  h.guessed.push(letter);
+  const chars=[...q.answer].filter(c=>/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/.test(c));
+  if(!chars.some(c=>hangNormChar(c)===letter))h.wrong+=1;
+  if(hangComplete(q.answer,h.guessed)){
+    h.done=true;h.correct=true;
+    st.answers[role]={value:q.answer,correct:true,points:Math.max(40,100-h.wrong*10)+speedBonus(st,now),at:now,wrong:h.wrong};
+    pushChat(st,'sys','Sistema','🎼 '+st[role].name+' completó el ahorcado.');
+  }else if(h.wrong>=6){
+    h.done=true;h.correct=false;
+    st.answers[role]={value:'',correct:false,points:0,at:now,wrong:h.wrong};
+    pushChat(st,'sys','Sistema','🎼 '+st[role].name+' se quedó sin vinilos en el ahorcado.');
+  }
+  return maybeFinishQuestion(st);
+}
+function actCuantoTimeout(st,now){
+  if(st.game!=='cuanto'||st.phase!=='playing')return '__silent__';
+  now=now||nowS();
+  if(st.deadline&&now<st.deadline)return '__silent__';
+  ['host','guest'].forEach(r=>{
+    if(!st.answers[r])st.answers[r]={value:'',correct:false,points:0,at:now,timeout:true,wrong:st.hang[r]?st.hang[r].wrong:0};
+  });
+  return maybeFinishQuestion(st);
+}
+function actNextQuestion(st,role){
+  if(st.game!=='cuanto'||st.phase!=='reveal')return 'Todavía no termina la pregunta.';
+  const q=currentQuestion(st);
+  const next=st.queue[st.qIndex+1];
+  const artistEnds=!next||next.artist!==q.artist;
+  st.qIndex+=1;
+  if(!artistEnds){
+    st.lastResult=null;
+    startCuantoQuestion(st);
+    return null;
+  }
+  let loser=null;
+  if(st.host.roundScore!==st.guest.roundScore)loser=st.host.roundScore<st.guest.roundScore?'host':'guest';
+  if(loser)st[loser].lives=Math.max(0,st[loser].lives-1);
+  st.lastResult={...(st.lastResult||{}),artistEnd:true,artist:q.artist,loser,
+    roundScores:{host:st.host.roundScore,guest:st.guest.roundScore}};
+  pushChat(st,'sys','Sistema',loser
+    ?'❌ '+st[loser].name+' pierde una vida en la ronda de '+A[q.artist]+'.'
+    :'🤝 Ronda de '+A[q.artist]+' empatada: nadie pierde vida.');
+  st.host.roundScore=0;st.guest.roundScore=0;
+  if((loser&&st[loser].lives<=0)||!next){
+    finishMatch(st,decideWinner(st),'fin de rondas');
+  }else st.phase='roundEnd';
+  return null;
+}
+
+/* --- red y sala --- */
+let curOG=null,pollTimerOG=null,timerTimerOG=null,busyOG=false,creatingOG=false,timeoutKeyOG='';
+const pendingTarget={mentiroso:null,cuanto:null};
+const ogDraft={};
+function roomCodeOG(game){
+  let s='';while(s.length<6)s+=Math.random().toString(36).slice(2);
+  return GAMES[game].prefix+'-'+s.slice(0,6).toUpperCase();
+}
+function roomLinkOG(game,room){
+  const base=(location.protocol==='http:'||location.protocol==='https:')?(location.origin+location.pathname):'https://angelseize.github.io/Feat-X-Feat/';
+  return base+'?'+GAMES[game].param+'='+encodeURIComponent(room);
+}
+async function fetchRoomOG(room){
+  const d=await sbGet('/rest/v1/matches?id=eq.'+encodeURIComponent(room)+'&select=*');
+  if(!d.length)return null;
+  let st=null;try{st=JSON.parse(d[0].host)}catch(e){}
+  return st&&st.host&&GAMES[st.game]?{row:d[0],state:st}:null;
+}
+async function saveRoomOG(room,st){
+  st.v=(st.v||1)+1;
+  await sbSend('PATCH','/rest/v1/matches?id=eq.'+encodeURIComponent(room),
+    {host:JSON.stringify(st),guest:st.guest?JSON.stringify({code:st.guest.code,name:st.guest.name}):null,
+     seed:888000+st.v,host_score:st.v,guest_score:st.winner==='host'?1:st.winner==='guest'?2:0});
+  return st;
+}
+async function registerMeOG(){
+  try{await sbSend('POST','/rest/v1/players',{code:myCode(),name:myName()||'Sin nombre'},'resolution=merge-duplicates')}catch(e){}
+}
+async function sendChallengeOG(code,name,game,room){
+  await sbSend('POST','/rest/v1/matches',
+    {id:'CHAL-'+code,seed:nowS(),host:JSON.stringify({from:myCode(),name:myName(),room,game,ts:nowS()}),guest:code,host_score:0,guest_score:0},
+    'resolution=merge-duplicates');
+  notice('Reto enviado a '+name+'.');
+}
+async function actOG(fn){
+  if(!curOG||busyOG)return;
+  busyOG=true;
+  try{
+    const got=await fetchRoomOG(curOG.room);
+    if(!got){notice('La sala ya no existe.');stopPollOG();showEntryOG(curOG.game);curOG=null;return}
+    const err=fn(got.state,curOG.role);
+    if(err==='__silent__'){curOG.state=got.state;curOG.json=JSON.stringify(got.state);return}
+    if(err){notice(err);curOG.state=got.state;curOG.json=JSON.stringify(got.state);renderRoomOG();return}
+    curOG.state=await saveRoomOG(curOG.room,got.state);
+    curOG.json=JSON.stringify(curOG.state);
+    renderRoomOG();
+  }catch(e){notice('Sin conexión. Inténtalo de nuevo.')}
+  finally{busyOG=false}
+}
+function stopPollOG(){
+  if(pollTimerOG){clearInterval(pollTimerOG);pollTimerOG=null}
+  if(timerTimerOG){clearInterval(timerTimerOG);timerTimerOG=null}
+}
+function startPollOG(){
+  stopPollOG();
+  tickOG();
+  timerTimerOG=setInterval(tickOG,500);
+  pollTimerOG=setInterval(async()=>{
+    if(!curOG||busyOG||document.hidden)return;
+    if(!document.getElementById('og-root')){stopPollOG();return}
+    try{
+      const got=await fetchRoomOG(curOG.room);if(!got)return;
+      const json=JSON.stringify(got.state);
+      if(json!==curOG.json){curOG.state=got.state;curOG.json=json;renderRoomOG()}
+      tickOG();
+    }catch(e){}
+  },2000);
+}
+function tickOG(){
+  if(!curOG)return;
+  if(!document.getElementById('og-root')){stopPollOG();return}
+  const st=curOG.state;
+  const el=document.getElementById('og-timer');
+  if(st.deadline){
+    const remainMs=st.deadline*1000-Date.now();
+    const secs=Math.max(0,Math.ceil(remainMs/1000));
+    if(el){el.textContent='⏱️ '+secs+'s';el.style.color=secs<=5?'#ff5a36':''}
+    if(remainMs<=0&&!busyOG){
+      const key=curOG.room+':'+st.phase+':'+st.deadline+':'+(st.qIndex||0)+':'+(st.answers&&st.answers.length||0);
+      if(timeoutKeyOG!==key){
+        timeoutKeyOG=key;
+        if(st.game==='mentiroso'&&st.phase==='proving')actOG(s=>actProveTimeout(s));
+        else if(st.game==='cuanto'&&st.phase==='playing')actOG(s=>actCuantoTimeout(s));
+      }
+    }
+  }else if(el)el.textContent='';
+}
+async function createRoomOG(game,config,target){
+  if(creatingOG)return null;
+  const err=validateConfig(game,config);
+  if(err){notice(err);return null}
+  if(!myName()){notice('Primero pon tu nombre.');showEntryOG(game);return null}
+  creatingOG=true;
+  const room=roomCodeOG(game);
+  const st=newState(game,{code:myCode(),name:myName()},config,target||null);
+  try{
+    await registerMeOG();
+    await sbSend('POST','/rest/v1/matches',{id:room,seed:888001,host:JSON.stringify(st),guest:null,host_score:1,guest_score:0});
+  }catch(e){
+    notice('Sin conexión. No se pudo crear la sala.');
+    creatingOG=false;return null;
+  }
+  creatingOG=false;
+  localStorage.setItem('fxf-og-room-'+game,room);
+  try{localStorage.removeItem('fxf-mini')}catch(e){}
+  curOG={room,role:'host',state:st,json:JSON.stringify(st)};
+  renderRoomOG();startPollOG();
+  if(target){
+    try{await sendChallengeOG(target.code,target.name,game,room)}
+    catch(e){notice('Sala creada; el aviso a tu amigo no salió. Pásale el código '+room+'.')}
+    pendingTarget[game]=null;
+  }
+  return room;
+}
+async function joinRoomOG(room){
+  room=String(room||'').trim().toUpperCase();
+  const game=room.startsWith('ML-')?'mentiroso':room.startsWith('CC-')?'cuanto':null;
+  if(!game||!/^(ML|CC)-[A-Z0-9]{6}$/.test(room)){notice('Código no válido. Es algo como ML-ABC123 o CC-ABC123.');return false}
+  if(!myName()){notice('Primero pon tu nombre.');showEntryOG(game,room);return false}
+  try{
+    await registerMeOG();
+    const got=await fetchRoomOG(room);
+    if(!got){notice('Sala no encontrada. Revisa el código.');return false}
+    const st=got.state,me=myCode();
+    let role=null;
+    if(st.host.code===me)role='host';
+    else if(st.guest&&st.guest.code===me)role='guest';
+    else{
+      const err=actJoin(st,{code:me,name:myName()});
+      if(err){notice(err);return false}
+      await saveRoomOG(room,st);role='guest';
+    }
+    if(st.phase==='done'&&st.abandonedBy===role){
+      if(localStorage.getItem('fxf-og-room-'+game)===room)localStorage.removeItem('fxf-og-room-'+game);
+      notice('Esa partida ya la abandonaste.');showEntryOG(game);return false;
+    }
+    localStorage.setItem('fxf-og-room-'+game,room);
+    try{localStorage.removeItem('fxf-mini')}catch(e){}
+    curOG={room,role,state:st,json:JSON.stringify(st)};
+    renderRoomOG();startPollOG();
+    return true;
+  }catch(e){notice('Sin conexión. Inténtalo de nuevo.');return false}
+}
+
+/* --- entrada y configuración de sala --- */
+function defaultDraft(game){
+  return normalizeConfig(game,{
+    lives:3,seconds:15,answerSeconds:30,randomArtists:false,
+    artists:[1,0,2],modes:CUANTO_MODES.map(m=>m[0]),questionsPerArtist:5,targetPoints:1000
+  });
+}
+function artistOptions(sel){
+  return A.map((name,i)=>[name,i]).sort((a,b)=>a[0].localeCompare(b[0]))
+    .map(([name,i])=>'<option value="'+i+'"'+(i===sel?' selected':'')+'>'+esc(name)+' · '+artistSongCounts()[i]+' canciones</option>').join('');
+}
+function configHTML(game,cfg){
+  const livesOpts=[1,2,3,4,5,6,7].map(n=>'<option value="'+n+'"'+(cfg.lives===n?' selected':'')+'>'+n+' vida'+(n===1?'':'s')+' · '+n+' artista'+(n===1?'':'s')+'</option>').join('');
+  const artistSelects=cfg.randomArtists
+    ?'<p class="og-note">🎲 Artistas aleatorios y ocultos: nadie sabrá cuál sigue hasta que empiece cada ronda.</p>'
+    :Array.from({length:cfg.lives},(_,i)=>'<label class="og-field"><span>Artista '+(i+1)+'</span><select data-og-artist="'+i+'">'+artistOptions(cfg.artists[i])+'</select></label>').join('');
+  let extra='';
+  if(game==='mentiroso'){
+    extra='<label class="og-field"><span>Tiempo entre canción y canción</span><select id="og-seconds">'
+      +[5,10,15,20,30,45,60].map(n=>'<option value="'+n+'"'+(cfg.seconds===n?' selected':'')+'>'+n+' segundos'+(n===15?' · por defecto':'')+'</option>').join('')
+      +'</select></label>';
+  }else{
+    extra='<div class="lab" style="margin-top:16px">Minijuegos en la sala</div><div class="og-checks">'
+      +CUANTO_MODES.map(([k,label])=>'<label><input type="checkbox" data-og-mode="'+k+'"'+(cfg.modes.includes(k)?' checked':'')+'> '+label+'</label>').join('')
+      +'</div>'
+      +'<label class="og-field"><span>Preguntas por artista</span><select id="og-qpa">'
+      +[3,5,7].map(n=>'<option value="'+n+'"'+(cfg.questionsPerArtist===n?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'
+      +'<label class="og-field"><span>Puntos para ganar</span><select id="og-target">'
+      +[[0,'Sin meta: gana por vidas y puntos'],[500,'500 puntos'],[1000,'1000 puntos'],[1500,'1500 puntos'],[2000,'2000 puntos']]
+        .map(([n,label])=>'<option value="'+n+'"'+(cfg.targetPoints===n?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'
+      +'<label class="og-field"><span>Tiempo por pregunta</span><select id="og-answer-seconds">'
+      +[15,30,45,60].map(n=>'<option value="'+n+'"'+(cfg.answerSeconds===n?' selected':'')+'>'+n+' segundos</option>').join('')+'</select></label>';
+  }
+  return '<section class="minihow og-config"><div class="lab">Personaliza tu sala</div>'
+    +'<label class="og-field"><span>Vidas</span><select id="og-lives">'+livesOpts+'</select></label>'
+    +'<div class="og-checks"><label><input type="checkbox" id="og-random"'+(cfg.randomArtists?' checked':'')+'> 🎲 Artistas aleatorios ocultos</label></div>'
+    +artistSelects+extra+'</section>';
+}
+function readConfigOG(game){
+  const prev=ogDraft[game]||defaultDraft(game);
+  const lives=clampInt((document.getElementById('og-lives')||{}).value,1,7,prev.lives);
+  const random=!!(document.getElementById('og-random')||{}).checked;
+  let artists=[...document.querySelectorAll('[data-og-artist]')].map(el=>Number(el.value));
+  if(random)artists=prev.randomArtists&&prev.artists.length===lives?prev.artists:randomArtists(lives);
+  while(artists.length<lives){
+    const next=[1,0,2,4,5,6,3,...A.keys()].find(i=>!artists.includes(i));
+    artists.push(next==null?0:next);
+  }
+  const cfg=normalizeConfig(game,{
+    lives,randomArtists:random,artists:artists.slice(0,lives),
+    seconds:(document.getElementById('og-seconds')||{}).value,
+    answerSeconds:(document.getElementById('og-answer-seconds')||{}).value,
+    modes:[...document.querySelectorAll('[data-og-mode]:checked')].map(el=>el.dataset.ogMode),
+    questionsPerArtist:(document.getElementById('og-qpa')||{}).value,
+    targetPoints:(document.getElementById('og-target')||{}).value
+  });
+  ogDraft[game]=cfg;
+  return cfg;
+}
+function showEntryOG(game,prefill){
+  stopPollOG();curOG=null;
+  const meta=GAMES[game];
+  const cfg=ogDraft[game]||(ogDraft[game]=defaultDraft(game));
+  const last=localStorage.getItem('fxf-og-room-'+game)||'';
+  const target=pendingTarget[game];
+  const how=game==='mentiroso'
+    ?'Pujen “yo conozco N canciones” o “puedo decir N”. Quien no crea la puja dice Mentiroso y el último que pujó debe decirlas una por una dentro del tiempo entre cada una. Si nadie sube ni dice Mentiroso, el juego escoge al azar quién prueba.'
+    :'Ambos responden las mismas preguntas sobre cada artista: estrofas, letras, álbum o sencillo, ahorcado y títulos. Acierto y velocidad dan puntos; perder la ronda de un artista quita una vida.';
+  renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'
+    +'<h1>'+meta.icon+'<br>'+meta.title+'</h1>'
+    +'<section class="minihow"><div class="lab">Cómo se juega</div><p>'+how+'</p>'
+    +'<div class="minichips"><span>🌐 Online 1 vs 1</span><span>❤️ Vidas = artistas</span><span>🎲 Aleatorios ocultos</span><span>🏆 Ganador ♪50</span></div></section>'
+    +(myName()?'':'<section class="minihow"><div class="lab">Tu nombre</div><div class="whorow"><input id="og-name" placeholder="Tu nombre" maxlength="24" autocomplete="off"><button class="pri" id="og-namesave" data-og-game="'+game+'" type="button">Guardar</button></div></section>')
+    +(target?'<div class="who-chips"><span class="who-chip">⚔️ Reto para '+esc(target.name)+'</span></div>':'')
+    +configHTML(game,cfg)
+    +'<div class="minilevels"><div class="minilevelwrap"><button class="minilevel" id="og-create" data-og-game="'+game+'" type="button"><b>'+(target?'Crear sala y retar':'Crear sala online')+'</b><small>Código y link para tu rival</small></button></div></div>'
+    +(target?'<p><button class="txt" id="og-cancel-target" data-og-game="'+game+'" type="button">Cancelar reto</button></p>':'')
+    +'<div class="lab" style="margin-top:18px">Tengo código</div>'
+    +'<div class="whorow"><input id="og-code" placeholder="'+meta.prefix+'-XXXXXX" value="'+esc(prefill||'')+'" autocomplete="off" style="text-transform:uppercase">'
+    +'<button class="pri" id="og-join" type="button">Entrar</button></div>'
+    +(last?'<p><button class="sec" id="og-rejoin" data-og-room="'+esc(last)+'" type="button">↩ Volver a mi sala '+esc(last)+'</button></p>':''));
+}
+
+/* --- pantalla de sala --- */
+function livesHTML(n,max){
+  return '<span class="og-lives" aria-label="'+n+' de '+max+' vidas">'+Array.from({length:max},(_,i)=>'<span class="'+(i<n?'':'lost')+'">❤️</span>').join('')+'</span>';
+}
+function scoreboardHTML(st,role){
+  const cell=r=>{
+    const p=st[r];
+    if(!p)return '<div class="og-player"><b>Esperando rival…</b></div>';
+    return '<div class="og-player'+(r===role?' me':'')+'"><b>'+esc(p.name)+(r===role?' (Tú)':'')+'</b>'
+      +livesHTML(p.lives,st.config.lives)
+      +'<small>'+p.score+' puntos'+(st.game==='cuanto'&&st.phase!=='waiting'?' · ronda '+p.roundScore:'')+'</small></div>';
+  };
+  return '<div class="og-scoreboard">'+cell('host')+'<div class="og-vs">VS</div>'+cell('guest')+'</div>';
+}
+function configSummaryHTML(st){
+  const c=st.config;
+  const artists=c.artists.map((idx,i)=>i<st.round-1||st.phase==='done'?esc(A[idx]):i===st.round-1&&st.phase!=='waiting'?esc(A[idx]):'🎲 oculto').join(' · ');
+  return '<p class="og-note">'+c.lives+' vida'+(c.lives===1?'':'s')+' · '
+    +(st.game==='mentiroso'?c.seconds+'s entre canciones':c.questionsPerArtist+' preguntas por artista · '+c.answerSeconds+'s por pregunta'+(c.targetPoints?' · meta '+c.targetPoints+' puntos':''))
+    +'<br>Artistas: '+artists+'</p>';
+}
+function chatHTML(st,role){
+  const chat=(st.chat||[]).map(x=>'<p class="'+(x.from===role?'me':x.from==='sys'?'sys':'')+'"><b>'+esc(x.name)+':</b> '+esc(x.text)+'</p>').join('');
+  return '<section class="who-chatpanel"><div class="who-chathead"><span class="lab">Chat</span><span>Sala '+esc(curOG.room)+'</span></div>'
+    +'<div class="chatbox" id="og-chatbox">'+chat+'</div>'
+    +'<div class="who-write"><div class="whorow"><input id="og-chat-in" placeholder="Escribir mensaje…" autocomplete="off" maxlength="240">'
+    +'<button class="pri" id="og-chat-send" type="button" aria-label="Enviar mensaje">➤</button></div></div></section>';
+}
+function waitingHTML(st){
+  return '<div class="who-chips"><span class="who-chip wait">⏳ Esperando rival</span><span class="who-chip">'+esc(curOG.room)+'</span></div>'
+    +configSummaryHTML(st)
+    +'<p><input id="og-link" readonly aria-label="Link de la sala" value="'+esc(roomLinkOG(st.game,curOG.room))+'" style="width:100%;padding:12px;border-radius:10px;font-size:14px"></p>'
+    +'<div class="who-actions"><button class="pri" id="og-share" type="button">Compartir</button>'
+    +'<button class="sec" id="og-retar-amigos" type="button">⚔️ Retar amigos</button>'
+    +'<button class="sec" id="og-copy" type="button">Copiar link</button></div>';
+}
+function awardOG(st,role){
+  if(st.phase!=='done'||!st.winner)return '';
+  if(st.winner!==role)return '<p class="reward">Perdiste la partida. Ganó '+esc(st[st.winner].name)+'.</p>';
+  const key='fxf-og-award-'+curOG.room+'-'+(st.matchNo||1);
+  if(localStorage.getItem(key))return '<p class="reward">🏆 ¡Ganaste! ♪50 ya cobrados.</p>';
+  localStorage.setItem(key,'1');
+  setCoins(coins()+50);
+  return '<p class="reward">🏆 ¡Ganaste! +♪50 · Saldo ♪'+coins()+'</p>';
+}
+function doneHTML(st,role){
+  return awardOG(st,role)
+    +(!st.winner?'<p class="reward">🤝 Empate.</p>':'')
+    +'<p><button class="pri" id="og-rematch" type="button">↻ Revancha</button> '
+    +'<button class="sec" id="og-exit" type="button">Salir</button></p>';
+}
+function mentirosoHTML(st,role){
+  const artist=A[currentArtist(st)];
+  let h='<section class="miniquestion"><div class="lab">Ronda '+st.round+' de '+st.config.artists.length+'</div>'
+    +'<h2>'+esc(artist)+'</h2>'+configSummaryHTML(st);
+  if(st.phase==='playing'){
+    const myTurn=st.turn===role;
+    h+='<p>'+(st.bid?'<b>'+esc(st[st.bid.by].name)+':</b> “'+esc(st.bid.text)+'”':'Todavía no hay puja.')+'</p>'
+      +'<p>'+(myTurn?'Tu turno: sube la puja, di Mentiroso o no subas.':'Turno de '+esc(st[st.turn].name)+'.')+'</p></section>';
+    if(myTurn){
+      const next=(st.bid?st.bid.n:0)+1;
+      h+='<div class="og-actions">'
+        +'<button class="pri" id="og-bid-plus" type="button">Yo conozco '+next+' (+1)</button>'
+        +'<div class="whorow"><input id="og-bid-num" type="number" min="'+next+'" max="50" value="'+Math.min(50,next+1)+'" aria-label="Número de canciones">'
+        +'<button class="sec" id="og-bid-num-btn" type="button">Puedo decir ese número</button></div>'
+        +(st.bid&&st.bid.by!==role?'<button class="og-liar" id="og-liar" type="button">🤥 ¡Mentiroso!</button>':'')
+        +'<button class="sec" id="og-pass" type="button">No subo</button></div>';
+    }
+  }else if(st.phase==='proving'){
+    const mine=st.prover===role;
+    h+='<p><b>'+esc(st[st.prover].name)+'</b> debe decir <b>'+st.bid.n+'</b> cancion'+(st.bid.n===1?'':'es')
+      +' · lleva '+(st.answers||[]).length+'/'+st.bid.n+' · <span id="og-timer"></span></p>'
+      +((st.answers||[]).length?'<ol class="og-answers">'+st.answers.map(a=>'<li>'+esc(a.title)+' ✓</li>').join('')+'</ol>':'')
+      +'</section>';
+    if(mine){
+      h+='<div class="whorow"><input id="og-in" placeholder="Una canción de '+esc(artist)+'" autocomplete="off">'
+        +'<button class="pri" id="og-prove" type="button">Decir</button></div>'
+        +'<p class="og-note">Se aceptan errores de ortografía si se reconoce la canción. Si repites o no es de '+esc(artist)+', pierdes la ronda.</p>';
+    }else h+='<p class="og-note">Espera: '+esc(st[st.prover].name)+' está diciendo sus canciones.</p>';
+  }else if(st.phase==='roundEnd'){
+    const r=st.lastResult||{};
+    h+='<p><b>'+esc(st[r.loser].name)+'</b> pierde una vida. '+esc(r.reason||'')+'</p></section>'
+      +'<p><button class="pri" id="og-next-round" type="button">Siguiente artista</button></p>';
+  }
+  return h;
+}
+function hangMaskHTML(title,guessed){
+  return '<div class="og-hangmask">'+[...title].map(c=>{
+    if(!/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/.test(c))return '<span class="space">'+esc(c)+'</span>';
+    return '<span>'+(guessed.includes(hangNormChar(c))?esc(c.toUpperCase()):'_')+'</span>';
+  }).join('')+'</div>';
+}
+function cuantoHTML(st,role){
+  const q=currentQuestion(st);
+  const artist=A[currentArtist(st)];
+  let h='<section class="miniquestion"><div class="lab">Ronda '+st.round+' de '+st.config.artists.length+' · '+esc(artist)+'</div>'
+    +configSummaryHTML(st);
+  if(st.phase==='playing'&&q){
+    const total=st.queue.length;
+    h+='<p class="og-note">Pregunta '+(st.qIndex+1)+' de '+total+' · '+modeLabel(q.mode)+' · <span id="og-timer"></span></p>'
+      +'<h2>'+esc(q.prompt)+'</h2>';
+    const mine=st.answers[role],opp=st.answers[oppOf(role)];
+    if(q.mode==='ahorcado'){
+      const hang=st.hang[role];
+      h+=hangMaskHTML(q.answer,hang.guessed)
+        +'<p>Vinilos: '+'❤️'.repeat(Math.max(0,6-hang.wrong))+' · fallos '+hang.wrong+'/6</p>';
+      if(!mine){
+        h+='<div class="og-keyboard">'+'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ0123456789'.split('').map(l=>
+          '<button class="sec" data-og-letter="'+l+'" type="button"'+(hang.guessed.includes(hangNormChar(l))?' disabled':'')+'>'+l+'</button>').join('')+'</div>';
+      }
+    }else if(!mine){
+      if(q.options&&q.options.length){
+        h+='<div class="minioptions">'+q.options.map(o=>'<button class="sec" data-og-answer="'+esc(o)+'" type="button">'+esc(o)+'</button>').join('')+'</div>';
+      }
+      h+='<div class="whorow"><input id="og-in" placeholder="Tu respuesta" autocomplete="off">'
+        +'<button class="pri" id="og-answer-btn" type="button">Responder</button></div>';
+    }
+    h+='<p>'+(mine?'✅ Ya respondiste.':'✍️ Te falta responder.')+' '+(opp?'✅ Tu rival ya respondió.':'⏳ Tu rival todavía no responde.')+'</p></section>';
+  }else if(st.phase==='reveal'||st.phase==='roundEnd'||st.phase==='done'){
+    const r=st.lastResult||{};
+    const line=r2=>st[r2].name+': '+(r[r2]?(r[r2].correct?'✅':'❌')+' '+(r[r2].value||'sin respuesta')+' · +'+(r[r2].points||0)+' puntos':'—');
+    h+='<p><b>Respuesta:</b> '+esc(r.title||r.answer||'')+'</p>'
+      +'<p>'+esc(line('host'))+'<br>'+esc(line('guest'))+'</p>';
+    if(r.artistEnd){
+      h+='<p>'+(r.loser?'<b>'+esc(st[r.loser].name)+'</b> pierde una vida en esta ronda.':'Ronda empatada: nadie pierde vida.')+'</p>';
+    }
+    h+='</section>';
+    if(st.phase==='reveal')h+='<p><button class="pri" id="og-next-question" type="button">Siguiente pregunta</button></p>';
+    if(st.phase==='roundEnd')h+='<p><button class="pri" id="og-next-round" type="button">Siguiente artista</button></p>';
+  }else h+='</section>';
+  return h;
+}
+function renderRoomOG(){
+  if(!curOG)return;
+  const st=curOG.state,role=curOG.role,meta=GAMES[st.game];
+  const draft=(document.getElementById('og-in')||{}).value||'';
+  const chatDraft=(document.getElementById('og-chat-in')||{}).value||'';
+  const bidDraft=(document.getElementById('og-bid-num')||{}).value||'';
+  const focusedId=document.activeElement&&document.activeElement.id;
+  const scrollY=window.scrollY;
+  let body='';
+  if(st.phase==='waiting')body=waitingHTML(st);
+  else if(st.phase==='done'){
+    const r=st.lastResult||{};
+    body=(st.game==='cuanto'?cuantoHTML(st,role)
+      :r.loser?'<section class="miniquestion"><p><b>'+esc(st[r.loser].name)+'</b> perdió la última ronda. '+esc(r.reason||'')+'</p></section>':'')
+      +doneHTML(st,role);
+  }
+  else body=st.game==='mentiroso'?mentirosoHTML(st,role):cuantoHTML(st,role);
+  renderMini('<div id="og-root"><p><button class="txt" id="'+(st.phase==='done'?'og-exit':'og-abandon')+'" type="button">← '+(st.phase==='done'?'Mini Juegos':'Abandonar partida')+'</button></p>'
+    +'<h1>'+meta.icon+'<br>'+meta.title+'</h1>'
+    +scoreboardHTML(st,role)+body+chatHTML(st,role)+'</div>');
+  const cb=document.getElementById('og-chatbox');if(cb)cb.scrollTop=cb.scrollHeight;
+  const inp=document.getElementById('og-in');if(inp&&draft)inp.value=draft;
+  const chatInp=document.getElementById('og-chat-in');if(chatInp&&chatDraft)chatInp.value=chatDraft;
+  const bidInp=document.getElementById('og-bid-num');if(bidInp&&bidDraft)bidInp.value=bidDraft;
+  if(focusedId&&['og-in','og-chat-in','og-bid-num'].includes(focusedId)){
+    const el=document.getElementById(focusedId);if(el)el.focus();
+  }
+  window.scrollTo(0,scrollY);
+  tickOG();
+}
+
+/* --- retar amigos --- */
+function friendsListOG(){
+  try{
+    const f=JSON.parse(localStorage.getItem('fxf-friends')||'[]');
+    return (Array.isArray(f)?f:[]).map(x=>{
+      const m=String(x).match(/^(.*)\s*\((FXF-[A-Z0-9]{6})\)\s*$/i);
+      return m?{name:m[1].trim()||'Sin nombre',code:m[2].toUpperCase()}:null;
+    }).filter(Boolean);
+  }catch(e){return []}
+}
+async function openRoomFriendsOG(){
+  if(!curOG||curOG.state.phase!=='waiting'){notice('Tu sala ya no está esperando rival.');return}
+  const room=curOG.room,game=curOG.state.game;
+  openModal('<div class="lab">⚔️ Retar amigos</div>'
+    +'<p>Elige a un amigo y le llegará el reto de <b>'+GAMES[game].title+'</b> para entrar a tu sala <b>'+esc(room)+'</b>.</p>'
+    +'<div id="og-roomfriends"><p style="color:var(--mut)">Revisando quién está en línea…</p></div>'
+    +'<p><button class="sec" id="og-roomfriends-close" type="button">Cerrar</button></p>');
+  const friends=friendsListOG().filter(f=>f.code!==myCode());
+  let presence={};
+  try{
+    if(friends.length){
+      const rows=await sbGet('/rest/v1/matches?id=in.('+friends.map(f=>'PRES-'+f.code).join(',')+')&select=id,seed');
+      rows.forEach(r=>{presence[r.id]=Number(r.seed)||0});
+    }
+  }catch(e){}
+  const el=document.getElementById('og-roomfriends');
+  if(!el||!curOG||curOG.room!==room)return;
+  if(!friends.length){
+    el.innerHTML='<p>Todavía no tienes amigos agregados. Agrégalos por nombre o ID en Amigos o comparte el link de tu sala.</p>';
+    return;
+  }
+  const ordered=friends.map(f=>({...f,online:(nowS()-(presence['PRES-'+f.code]||0))<150}))
+    .sort((a,b)=>(b.online-a.online)||a.name.localeCompare(b.name));
+  el.innerHTML=ordered.map(f=>'<div class="fxf-friendrow" style="grid-template-columns:minmax(0,1fr) auto">'
+    +'<div class="fxf-friendmain"><b>'+esc(f.name)+'</b><div class="fxf-presence">'+(f.online?'● en línea':'○ no está jugando')+'</div></div>'
+    +'<button class="pri" data-og-room-challenge="'+esc(f.code)+'" data-og-fname="'+esc(f.name)+'" type="button">⚔️ Retar</button></div>').join('');
+}
+function openChallengeChoice(code,name){
+  if(!myName()){notice('Primero pon tu nombre en Ajustes.');return}
+  openModal('<div class="lab">⚔️ Retar a '+esc(name)+'</div>'
+    +'<p>Escoge el juego online:</p>'
+    +'<div class="og-gamechoice">'
+    +'<button class="minilevel" data-og-challenge-game="quien" data-og-code="'+esc(code)+'" data-og-fname="'+esc(name)+'" type="button"><b>🕵️ Adivina quién</b><small>Preguntas sí o no · 20 artistas</small></button>'
+    +'<button class="minilevel" data-og-challenge-game="mentiroso" data-og-code="'+esc(code)+'" data-og-fname="'+esc(name)+'" type="button"><b>🤥 Mentiroso</b><small>Puja cuántas canciones conoces</small></button>'
+    +'<button class="minilevel" data-og-challenge-game="cuanto" data-og-code="'+esc(code)+'" data-og-fname="'+esc(name)+'" type="button"><b>🏆 Cuánto conoces a...</b><small>Minijuegos competitivos por artista</small></button>'
+    +'</div><p><button class="sec" id="og-choice-close" type="button">Cancelar</button></p>');
+}
+
+/* --- eventos --- */
+document.addEventListener('click',e=>{
+  const chal=e.target.closest&&e.target.closest('[data-whoon-challenge]');
+  if(chal){
+    e.preventDefault();e.stopImmediatePropagation();
+    const modal=document.getElementById('modal');if(modal)modal.hidden=true;
+    openChallengeChoice(chal.dataset.whoonChallenge,chal.dataset.whoonFname);
+  }
+},true);
+document.addEventListener('click',async e=>{
+  const t=(e.target.closest&&e.target.closest('button'))||e.target;
+  if(t.id==='mini6'){showEntryOG('mentiroso');return}
+  if(t.id==='mini7'){showEntryOG('cuanto');return}
+  const choice=t.closest&&t.closest('[data-og-challenge-game]');
+  if(choice){
+    const game=choice.dataset.ogChallengeGame,code=choice.dataset.ogCode,name=choice.dataset.ogFname;
+    const modal=document.getElementById('modal');if(modal)modal.hidden=true;
+    if(game==='quien'){
+      if(window.FXFWhoOnline)await window.FXFWhoOnline.challenge(code,name);
+      return;
+    }
+    pendingTarget[game]={code,name};
+    showEntryOG(game);
+    return;
+  }
+  if(t.id==='og-choice-close'||t.id==='og-roomfriends-close'){
+    const modal=document.getElementById('modal');if(modal)modal.hidden=true;return;
+  }
+  if(t.id==='og-namesave'){
+    const v=(document.getElementById('og-name')||{}).value||'';
+    if(v.trim()){
+      localStorage.setItem('fxf-name',v.trim().slice(0,24));
+      await registerMeOG();
+      if(typeof greet==='function')greet();
+      showEntryOG(t.dataset.ogGame);
+    }
+    return;
+  }
+  if(t.id==='og-create'){
+    const game=t.dataset.ogGame;
+    const cfg=readConfigOG(game);
+    const err=validateConfig(game,cfg);
+    if(err){notice(err);return}
+    await createRoomOG(game,cfg,pendingTarget[game]);
+    return;
+  }
+  if(t.id==='og-cancel-target'){pendingTarget[t.dataset.ogGame]=null;showEntryOG(t.dataset.ogGame);return}
+  if(t.id==='og-join'){await joinRoomOG((document.getElementById('og-code')||{}).value||'');return}
+  if(t.id==='og-rejoin'){await joinRoomOG(t.dataset.ogRoom);return}
+  const roomChal=t.closest&&t.closest('[data-og-room-challenge]');
+  if(roomChal&&curOG){
+    roomChal.disabled=true;roomChal.textContent='Enviando reto…';
+    try{
+      await sendChallengeOG(roomChal.dataset.ogRoomChallenge,roomChal.dataset.ogFname,curOG.state.game,curOG.room);
+      roomChal.textContent='Reto enviado ✓';
+    }catch(err){roomChal.disabled=false;roomChal.textContent='⚔️ Retar';notice('Sin conexión. El reto no salió.')}
+    return;
+  }
+  if(!curOG)return;
+  if(t.id==='og-exit'){stopPollOG();curOG=null;showMiniGames();return}
+  if(t.id==='og-abandon'){
+    openModal('<div class="lab">🏳️ Abandonar partida</div><p>¿Seguro que quieres abandonar y perder?</p>'
+      +'<p><button class="pri" id="og-abandon-confirm" type="button">Sí, abandonar</button> '
+      +'<button class="sec" id="og-abandon-cancel" type="button">Seguir jugando</button></p>');
+    return;
+  }
+  if(t.id==='og-abandon-cancel'){const modal=document.getElementById('modal');if(modal)modal.hidden=true;return}
+  if(t.id==='og-abandon-confirm'){
+    const room=curOG.room,game=curOG.state.game;
+    await actOG((st,role)=>actSurrender(st,role));
+    if(curOG&&curOG.room===room&&curOG.state.phase==='done'){
+      if(localStorage.getItem('fxf-og-room-'+game)===room)localStorage.removeItem('fxf-og-room-'+game);
+      const modal=document.getElementById('modal');if(modal)modal.hidden=true;
+      stopPollOG();curOG=null;showMiniGames();notice('Partida abandonada.');
+    }
+    return;
+  }
+  if(t.id==='og-share'||t.id==='og-copy'){
+    const st=curOG.state;
+    const txt=GAMES[st.game].icon+' Te reto a '+GAMES[st.game].title+' en Feat x Feat. Entra a mi sala '+curOG.room+': '+roomLinkOG(st.game,curOG.room);
+    try{
+      if(t.id==='og-share'&&navigator.share)await navigator.share({title:'Feat x Feat · '+GAMES[st.game].title,text:txt});
+      else{await navigator.clipboard.writeText(txt);notice('Invitación copiada. Pégala donde quieras.')}
+    }catch(err){}
+    return;
+  }
+  if(t.id==='og-retar-amigos'){await openRoomFriendsOG();return}
+  if(t.id==='og-chat-send'){
+    const v=(document.getElementById('og-chat-in')||{}).value||'';
+    await actOG((st,role)=>actChat(st,role,v));return;
+  }
+  if(t.id==='og-bid-plus'){
+    const n=(curOG.state.bid?curOG.state.bid.n:0)+1;
+    await actOG((st,role)=>actBid(st,role,n,'conozco'));return;
+  }
+  if(t.id==='og-bid-num-btn'){
+    const n=Number((document.getElementById('og-bid-num')||{}).value);
+    await actOG((st,role)=>actBid(st,role,n,'puedo'));return;
+  }
+  if(t.id==='og-liar'){await actOG((st,role)=>actCallLiar(st,role));return}
+  if(t.id==='og-pass'){await actOG((st,role)=>actPass(st,role));return}
+  if(t.id==='og-prove'){
+    const v=(document.getElementById('og-in')||{}).value||'';
+    await actOG((st,role)=>actProve(st,role,v));return;
+  }
+  if(t.id==='og-next-round'){await actOG((st,role)=>actNextRound(st,role));return}
+  if(t.id==='og-next-question'){await actOG((st,role)=>actNextQuestion(st,role));return}
+  if(t.id==='og-rematch'){await actOG((st,role)=>actRematch(st,role));return}
+  const answerBtn=t.closest&&t.closest('[data-og-answer]');
+  if(answerBtn){await actOG((st,role)=>actAnswerCuanto(st,role,answerBtn.dataset.ogAnswer));return}
+  if(t.id==='og-answer-btn'){
+    const v=(document.getElementById('og-in')||{}).value||'';
+    await actOG((st,role)=>actAnswerCuanto(st,role,v));return;
+  }
+  const letterBtn=t.closest&&t.closest('[data-og-letter]');
+  if(letterBtn){await actOG((st,role)=>actHangLetter(st,role,letterBtn.dataset.ogLetter));return}
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='og-lives'||e.target.id==='og-random'){
+    const create=document.getElementById('og-create');
+    if(!create)return;
+    const game=create.dataset.ogGame;
+    readConfigOG(game);
+    showEntryOG(game,(document.getElementById('og-code')||{}).value||'');
+  }
+});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter')return;
+  if(e.target.id==='og-in'){
+    e.preventDefault();
+    const b=document.getElementById('og-prove')||document.getElementById('og-answer-btn');
+    if(b)b.click();
+  }
+  if(e.target.id==='og-chat-in'){e.preventDefault();const b=document.getElementById('og-chat-send');if(b)b.click()}
+  if(e.target.id==='og-code'){e.preventDefault();const b=document.getElementById('og-join');if(b)b.click()}
+  if(e.target.id==='og-bid-num'){e.preventDefault();const b=document.getElementById('og-bid-num-btn');if(b)b.click()}
+});
+window.FXFOnlineGames={
+  entry:showEntryOG,create:createRoomOG,join:joinRoomOG,challengeChoice:openChallengeChoice,
+  _test:{normalizeConfig,validateConfig,newState,actJoin,actBid,actCallLiar,actPass,actProve,actProveTimeout,
+    actNextRound,actAnswerCuanto,actHangLetter,actCuantoTimeout,actNextQuestion,actRematch,
+    matchArtistTitle,titleScore,songsForArtist,buildQueue,currentArtist,currentQuestion}
+};
+try{
+  const q=new URLSearchParams(location.search);
+  const ml=q.get('mentiroso'),cc=q.get('cuanto');
+  if(ml&&/^ML-[A-Z0-9]{6}$/i.test(ml))setTimeout(()=>showEntryOG('mentiroso',ml.toUpperCase()),0);
+  else if(cc&&/^CC-[A-Z0-9]{6}$/i.test(cc))setTimeout(()=>showEntryOG('cuanto',cc.toUpperCase()),0);
+}catch(e){}
+})();
+/* FXF_ONLINE_GAMES_END */
 </script>
 <script>
 /* Vincular cuenta de Google (2026-12-30).
