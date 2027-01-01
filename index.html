@@ -2760,33 +2760,6 @@ function actAnswer(st,role,yes){
   setDeadline(st,'decide',DECIDE_SECONDS);
   return null;
 }
-function maybeStartOG(st){
-  if(st.phase==='betting'&&st.guest&&FXFBet.resolved(st)){startMatch(st);return true}
-  return false;
-}
-function actBetPropose(st,role,amount){
-  if(!['waiting','betting'].includes(st.phase))return 'La apuesta se negocia antes de empezar.';
-  const err=FXFBet.propose(st,role,amount);if(err)return err;
-  pushChat(st,'sys','Sistema','💰 '+st[role].name+' propone apostar ♪'+FXFBet.normalizeAmount(amount)+' por jugador.'
-    +(st.bet.suggested!=null?' Punto medio sugerido: ♪'+st.bet.suggested+'.':''));
-  return null;
-}
-function actBetAccept(st,role){
-  if(!['waiting','betting'].includes(st.phase))return 'La apuesta se acepta antes de empezar.';
-  const err=FXFBet.accept(st,role);if(err)return err;
-  pushChat(st,'sys','Sistema','💰 '+st[role].name+' aceptó la apuesta.'
-    +(FXFBet.resolved(st)?' '+FXFBet.summaryText(st)+'.':' Falta que tu rival acepte la misma cantidad.'));
-  maybeStartOG(st);
-  return null;
-}
-function actBetNone(st,role){
-  if(!['waiting','betting'].includes(st.phase))return 'La apuesta se negocia antes de empezar.';
-  const err=FXFBet.noBet(st,role);if(err)return err;
-  pushChat(st,'sys','Sistema','💰 '+st[role].name+' prefiere jugar sin apuesta.'
-    +(FXFBet.resolved(st)?' Queda sin apuesta.':st.bet.suggested!=null?' Punto medio sugerido: ♪'+st.bet.suggested+'.':''));
-  maybeStartOG(st);
-  return null;
-}
 function actChat(st,role,text){
   text=String(text||'').trim();if(!text)return 'Escribe algo.';
   pushChat(st,role,st[role].name,text);return null;
@@ -4315,6 +4288,33 @@ function actRematch(st,role){
   FXFBet.resetBet(st,null);
   st.phase='betting';
   pushChat(st,'sys','Sistema','↻ Revancha. Vidas y puntos reiniciados. Negocien la apuesta otra vez: nadie paga hasta que ambos acepten la misma cantidad.');
+  return null;
+}
+function maybeStartOG(st){
+  if(st.phase==='betting'&&st.guest&&FXFBet.resolved(st)){startMatch(st);return true}
+  return false;
+}
+function actBetPropose(st,role,amount){
+  if(!['waiting','betting'].includes(st.phase))return 'La apuesta se negocia antes de empezar.';
+  const err=FXFBet.propose(st,role,amount);if(err)return err;
+  pushChat(st,'sys','Sistema','💰 '+st[role].name+' propone apostar ♪'+FXFBet.normalizeAmount(amount)+' por jugador.'
+    +(st.bet.suggested!=null?' Punto medio sugerido: ♪'+st.bet.suggested+'.':''));
+  return null;
+}
+function actBetAccept(st,role){
+  if(!['waiting','betting'].includes(st.phase))return 'La apuesta se acepta antes de empezar.';
+  const err=FXFBet.accept(st,role);if(err)return err;
+  pushChat(st,'sys','Sistema','💰 '+st[role].name+' aceptó la apuesta.'
+    +(FXFBet.resolved(st)?' '+FXFBet.summaryText(st)+'.':' Falta que tu rival acepte la misma cantidad.'));
+  maybeStartOG(st);
+  return null;
+}
+function actBetNone(st,role){
+  if(!['waiting','betting'].includes(st.phase))return 'La apuesta se negocia antes de empezar.';
+  const err=FXFBet.noBet(st,role);if(err)return err;
+  pushChat(st,'sys','Sistema','💰 '+st[role].name+' prefiere jugar sin apuesta.'
+    +(FXFBet.resolved(st)?' Queda sin apuesta.':st.bet.suggested!=null?' Punto medio sugerido: ♪'+st.bet.suggested+'.':''));
+  maybeStartOG(st);
   return null;
 }
 
