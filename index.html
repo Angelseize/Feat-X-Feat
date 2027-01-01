@@ -408,6 +408,25 @@ button.who-person:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
 .og-hangmask{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:16px 0;font:900 clamp(22px,7vw,34px) "DM Sans",sans-serif}
 .og-hangmask span{min-width:.72em;text-align:center;border-bottom:3px solid var(--hot)}
 .og-hangmask span.space{border-bottom:0;min-width:.45em}
+.bet-panel{border:1px solid var(--hot);border-radius:16px;background:linear-gradient(180deg,#241a12,#141210);padding:16px;margin:14px 0;overflow-wrap:anywhere}
+.bet-panel .lab{color:var(--hot);margin-bottom:8px}.bet-panel p{margin:8px 0;line-height:1.45}
+.bet-quick{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.bet-quick button{border:1px solid var(--line);background:#1e1b17;color:var(--ink);border-radius:999px;padding:9px 13px;font-weight:800;cursor:pointer}
+.bet-quick button.on{border-color:var(--hot);color:var(--hot)}
+.bet-actions{display:grid;gap:10px;margin-top:12px}.bet-actions button{width:100%}
+.bet-mid{font-size:20px;font-weight:900}.bet-ok{color:#35d461;font-weight:900}.bet-warn{color:#ffb020;font-weight:800}
+.bet-pot{display:flex;align-items:center;gap:16px;margin:12px 0;min-width:0}
+.bet-speaker{flex:0 0 auto;width:118px;height:118px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+.bet-speaker svg{width:100%;height:100%;display:block}
+.bet-pot-txt{min-width:0;overflow-wrap:anywhere}.bet-pot-txt b{display:block;font-size:22px;line-height:1.15}.bet-pot-txt span{color:var(--mut);font-weight:700}
+.bet-pot.compact{border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,#1e1b17,#141210);padding:10px 14px}
+.bet-pot.compact .bet-speaker{width:76px;height:76px}
+@media(max-width:380px){.bet-speaker{width:92px;height:92px}.bet-pot{gap:12px}.bet-pot-txt b{font-size:19px}}
+.bet-speaker{cursor:pointer;-webkit-tap-highlight-color:transparent;transform-origin:50% 82%}
+.bet-speaker svg{transform-origin:50% 82%;animation:betIdle 7s ease-in-out infinite}
+.bet-speaker.bet-shake svg{animation:betShake .72s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes betIdle{0%,86%,100%{transform:rotate(0) translateY(0)}89%{transform:rotate(-3deg) translateY(-2px)}92%{transform:rotate(3deg) translateY(0)}95%{transform:rotate(-2deg) translateY(-1px)}98%{transform:rotate(1.5deg)}}
+@keyframes betShake{0%,100%{transform:rotate(0) translate(0,0) scale(1)}12%{transform:rotate(-9deg) translate(-4px,-5px) scale(1.05)}25%{transform:rotate(8deg) translate(4px,1px) scale(1.03)}38%{transform:rotate(-7deg) translate(-3px,-4px) scale(1.06)}52%{transform:rotate(6deg) translate(3px,0) scale(1.02)}66%{transform:rotate(-4deg) translate(-2px,-2px)}80%{transform:rotate(3deg) translate(1px,0)}}
+@media(prefers-reduced-motion:reduce){.bet-speaker svg,.bet-speaker.bet-shake svg{animation:none!important}}
 #og-root{max-width:100%;overflow-x:hidden}
 #og-root h1{overflow-wrap:anywhere}
 @media(max-width:380px){.og-scoreboard{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px}.og-player{padding:9px}.og-keyboard{grid-template-columns:repeat(6,minmax(0,1fr))}}
@@ -2213,6 +2232,376 @@ document.addEventListener('click',async e=>{
 })();
 })();
 </script>
+
+<script>
+/* Apuesta de notas negociada para los 3 juegos online (2026-12-31).
+   Cada jugador propone su cantidad. Si no coinciden, el juego sugiere el
+   punto medio y ambos deben aceptarlo; nadie paga hasta que ambos acepten
+   la misma cantidad y tengan saldo. Al empezar se descuenta una sola vez
+   en cada dispositivo. Liquidación idempotente en matches:
+   BET-<matchId>-<código> con guest=código del que cobra y delta en seed/host.
+   Honesto: las notas viven en localStorage por dispositivo; sin cuentas ni
+   servidor no se puede forzar el descuento a un dispositivo que nunca abre
+   el juego ni evitar que la misma identidad cobre en dos dispositivos. */
+(function(){
+'use strict';
+const QUICK=[0,50,100,250,500,1000];
+const esc=x=>String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const nowS=()=>Math.floor(Date.now()/1000);
+const normalizeAmount=v=>{const n=Math.floor(Number(v));return Number.isFinite(n)?Math.max(0,Math.min(1000000,n)):0};
+const midpoint=(a,b)=>Math.round((normalizeAmount(a)+normalizeAmount(b))/2);
+const newMatchId=()=>Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,8).toUpperCase();
+function myCode(){let c=(localStorage.getItem('fxf-mycode')||'').toUpperCase();if(!/^FXF-[A-Z0-9]{6}$/.test(c)){c='FXF-'+Math.random().toString(36).slice(2,8).toUpperCase();localStorage.setItem('fxf-mycode',c)}return c}
+function balance(){return typeof coins==='function'?Math.max(0,Math.floor(coins())):Math.max(0,Math.floor(+localStorage.getItem('fxf-coins')||0))}
+function setBalance(n){n=Math.max(0,Math.floor(n));if(typeof setCoins==='function')setCoins(n);else localStorage.setItem('fxf-coins',n);return n}
+function newBet(hostProposal){
+  return {matchId:newMatchId(),status:'negotiating',proposals:{host:hostProposal==null?null:normalizeAmount(hostProposal),guest:null},
+    accepted:{host:null,guest:null},suggested:null,agreedAmount:null,started:false,created:nowS()};
+}
+function recompute(bet){
+  const a=bet.proposals.host,b=bet.proposals.guest;
+  bet.suggested=(a==null||b==null)?null:(a===b?a:midpoint(a,b));
+  return bet.suggested;
+}
+function ensureBet(st,defaultProposal){
+  if(!st.bet||typeof st.bet!=='object'){
+    st.bet=newBet(defaultProposal==null?0:defaultProposal);
+    if(st.phase&&!['waiting','choosing','betting'].includes(st.phase)){
+      st.bet.status='none';st.bet.agreedAmount=0;st.bet.proposals={host:0,guest:0};st.bet.accepted={host:0,guest:0};st.bet.suggested=0;
+    }
+  }
+  const bet=st.bet;
+  bet.matchId=bet.matchId||newMatchId();
+  bet.proposals=bet.proposals||{host:null,guest:null};
+  bet.accepted=bet.accepted||{host:null,guest:null};
+  if(!bet.status)bet.status=bet.agreedAmount>0?'agreed':'negotiating';
+  if(bet.status==='negotiating')recompute(bet);
+  return bet;
+}
+function resetBet(st,hostProposal){
+  st.bet=newBet(hostProposal==null?null:hostProposal);
+  return st.bet;
+}
+function faltaError(amount,bal){
+  return 'Te faltan ♪'+(amount-bal)+' para apostar ♪'+amount+'. Tu saldo es ♪'+bal+'. Propón otra cantidad o juega sin apuesta.';
+}
+function propose(st,role,amount,bal){
+  const bet=ensureBet(st);
+  if(bet.started)return 'La apuesta ya se descontó; no se puede cambiar en esta partida.';
+  amount=normalizeAmount(amount);bal=bal==null?balance():Math.max(0,Math.floor(bal));
+  if(amount>bal)return faltaError(amount,bal);
+  bet.proposals[role]=amount;
+  bet.accepted={host:null,guest:null};
+  bet.status='negotiating';bet.agreedAmount=null;
+  recompute(bet);
+  return null;
+}
+function accept(st,role,bal){
+  const bet=ensureBet(st);
+  if(bet.started)return 'La apuesta ya se descontó.';
+  if(bet.status==='agreed'||bet.status==='none')return null;
+  const opp=role==='host'?'guest':'host';
+  let amount=bet.suggested;
+  if(amount==null){
+    if(bet.proposals[opp]!=null)amount=bet.proposals[opp];
+    else if(bet.proposals[role]!=null)amount=bet.proposals[role];
+    else amount=0;
+  }
+  amount=normalizeAmount(amount);bal=bal==null?balance():Math.max(0,Math.floor(bal));
+  if(amount>bal)return faltaError(amount,bal);
+  if(bet.proposals[role]==null)bet.proposals[role]=amount;
+  bet.accepted[role]=amount;
+  recompute(bet);
+  if(bet.accepted.host!=null&&bet.accepted.host===bet.accepted.guest){
+    bet.agreedAmount=bet.accepted.host;
+    bet.status=bet.agreedAmount>0?'agreed':'none';
+    bet.suggested=bet.agreedAmount;
+  }
+  return null;
+}
+function noBet(st,role){
+  const bet=ensureBet(st);
+  if(bet.started)return 'La apuesta ya se descontó.';
+  const opp=role==='host'?'guest':'host';
+  bet.proposals[role]=0;
+  bet.accepted[role]=0;
+  bet.accepted[opp]=null;
+  bet.status='negotiating';bet.agreedAmount=null;
+  recompute(bet);
+  if(bet.proposals.host===0&&bet.proposals.guest===0){
+    bet.accepted={host:0,guest:0};bet.agreedAmount=0;bet.status='none';bet.suggested=0;
+  }
+  return null;
+}
+const resolved=st=>{const b=ensureBet(st);return b.status==='agreed'||b.status==='none'||b.status==='charged'};
+const amount=st=>{const b=ensureBet(st);return b.status==='agreed'||b.status==='charged'?normalizeAmount(b.agreedAmount):0};
+function markStarted(st){
+  const bet=ensureBet(st);
+  if(!resolved(st))return false;
+  bet.started=true;
+  if(bet.agreedAmount>0)bet.status='charged';
+  bet.chargedAt=nowS();
+  return true;
+}
+function settlements(st){
+  const bet=ensureBet(st),amt=amount(st);
+  if(!bet.started||amt<=0||st.phase!=='done')return [];
+  if(st.winner==='host'||st.winner==='guest'){
+    return [{role:st.winner,code:st[st.winner].code,delta:amt*2,reason:'bote'}];
+  }
+  return ['host','guest'].filter(r=>st[r]&&st[r].code).map(r=>({role:r,code:st[r].code,delta:amt,reason:'devolución por empate'}));
+}
+function chargeLocal(st){
+  const bet=ensureBet(st),amt=amount(st);
+  if(!bet.started||amt<=0)return 0;
+  const key='fxf-bet-charged-'+bet.matchId+'-'+myCode();
+  if(localStorage.getItem(key))return 0;
+  const bal=balance(),deduct=Math.min(bal,amt);
+  setBalance(bal-deduct);
+  localStorage.setItem(key,JSON.stringify({amount:amt,charged:deduct,short:amt-deduct,ts:nowS()}));
+  return deduct;
+}
+async function sb(method,path,body){
+  const r=await fetch(SB.url+path,{method,headers:{apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json',Prefer:'return=minimal'},
+    body:body==null?undefined:JSON.stringify(body)});
+  return r;
+}
+const settlementAttempts={};
+async function createSettlements(room,game,st){
+  const bet=ensureBet(st),list=settlements(st);
+  const attemptKey=bet.matchId+':'+(st.winner||'tie');
+  if(list.length&&settlementAttempts[attemptKey]&&Date.now()-settlementAttempts[attemptKey]<30000)return list;
+  settlementAttempts[attemptKey]=Date.now();
+  for(const item of list){
+    const id='BET-'+bet.matchId+'-'+item.code;
+    try{
+      await sb('POST','/rest/v1/matches',{id,seed:item.delta,
+        host:JSON.stringify({type:'bet-settlement',matchId:bet.matchId,room,game,code:item.code,delta:item.delta,amount:amount(st),winner:st.winner||null,reason:item.reason,ts:nowS()}),
+        guest:item.code,host_score:0,guest_score:0});
+    }catch(e){/* si ya existe, la PK lo hace idempotente */}
+  }
+  return list;
+}
+let claiming=false;
+async function claimSettlements(showNotice){
+  if(claiming||typeof SB==='undefined')return 0;
+  claiming=true;
+  try{
+    const code=myCode();
+    const r=await fetch(SB.url+'/rest/v1/matches?id=like.BET-*&guest=eq.'+encodeURIComponent(code)+'&select=id,host,seed',
+      {headers:{apikey:SB.key,Authorization:'Bearer '+SB.key}});
+    if(!r.ok)return 0;
+    const rows=await r.json();
+    let total=0;
+    (Array.isArray(rows)?rows:[]).forEach(row=>{
+      const key='fxf-bet-claimed-'+row.id;
+      if(localStorage.getItem(key))return;
+      let data=null;try{data=JSON.parse(row.host)}catch(e){}
+      const delta=normalizeAmount(data&&data.delta!=null?data.delta:row.seed);
+      if(delta<=0||(data&&data.code&&data.code!==code))return;
+      localStorage.setItem(key,JSON.stringify({delta,ts:nowS()}));
+      setBalance(balance()+delta);
+      total+=delta;
+    });
+    if(total>0&&showNotice!==false&&typeof miniNotice==='function'){
+      miniNotice('💰 Cobraste ♪'+total+' de apuestas. Saldo ♪'+balance()+'.');
+    }
+    return total;
+  }catch(e){return 0}
+  finally{claiming=false}
+}
+function configHTML(prefix,value){
+  value=normalizeAmount(value);
+  return '<section class="minihow bet-panel"><div class="lab">💰 Apuesta de notas por jugador</div>'
+    +'<p>Tu propuesta inicial. Tu rival propone la suya; si no coinciden, el juego sugiere el punto medio y <b>ambos deben aceptarlo</b>. Nadie paga hasta que acepten la misma cantidad.</p>'
+    +'<p>Tu saldo: <b>♪'+balance()+'</b></p>'
+    +'<div class="bet-quick">'+QUICK.map(n=>'<button type="button" data-bet-config-quick="'+prefix+'" data-bet-value="'+n+'" class="'+(value===n?'on':'')+'">♪'+n+'</button>').join('')+'</div>'
+    +'<label class="og-field"><span>Cantidad personalizada</span><input id="'+prefix+'-bet-amount" type="number" min="0" max="1000000" step="1" value="'+value+'" inputmode="numeric"></label>'
+    +'</section>';
+}
+function readConfig(prefix){
+  const el=document.getElementById(prefix+'-bet-amount');
+  return normalizeAmount(el?el.value:0);
+}
+function bindConfigQuick(root){
+  document.addEventListener('click',e=>{
+    const b=e.target.closest&&e.target.closest('[data-bet-config-quick]');
+    if(!b)return;
+    const prefix=b.dataset.betConfigQuick;
+    const input=document.getElementById(prefix+'-bet-amount');
+    if(input)input.value=b.dataset.betValue;
+    document.querySelectorAll('[data-bet-config-quick="'+prefix+'"]').forEach(x=>x.classList.toggle('on',x===b));
+  });
+}
+
+
+let betAudioCtx=null;
+const betLastSeen={};
+function betSoundOn(){try{return localStorage.getItem('fxf-sound')!=='0'}catch(e){return true}}
+function betReducedMotion(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
+function playCoinSound(big){
+  if(!betSoundOn())return false;
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return false;
+    if(!betAudioCtx)betAudioCtx=new AC();
+    if(betAudioCtx.state==='suspended')betAudioCtx.resume();
+    const ctx=betAudioCtx,now=ctx.currentTime;
+    const notes=big?[1568,2093,2637,3136,2093,2637]:[1760,2349,1976,2637];
+    notes.forEach((freq,i)=>{
+      const osc=ctx.createOscillator(),gain=ctx.createGain(),t=now+i*0.055;
+      osc.type=i%2?'triangle':'sine';
+      osc.frequency.setValueAtTime(freq,t);
+      osc.frequency.exponentialRampToValueAtTime(freq*0.82,t+0.11);
+      gain.gain.setValueAtTime(0.0001,t);
+      gain.gain.exponentialRampToValueAtTime(big?0.16:0.11,t+0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001,t+0.16);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t);osc.stop(t+0.18);
+    });
+    return true;
+  }catch(e){return false}
+}
+function shakeSpeakerEl(el,big){
+  if(el&&!betReducedMotion()){
+    el.classList.remove('bet-shake');
+    void el.offsetWidth;
+    el.classList.add('bet-shake');
+    setTimeout(()=>el.classList.remove('bet-shake'),780);
+  }
+  playCoinSound(!!big);
+}
+function displayPot(st){
+  const bet=ensureBet(st);
+  if(bet.status==='agreed'||bet.status==='charged')return amount(st)*2;
+  if(bet.status==='none')return 0;
+  if(bet.suggested!=null)return normalizeAmount(bet.suggested)*2;
+  if(bet.proposals.host!=null)return normalizeAmount(bet.proposals.host)*2;
+  if(bet.proposals.guest!=null)return normalizeAmount(bet.proposals.guest)*2;
+  return 0;
+}
+function potTier(pot){
+  pot=normalizeAmount(pot);
+  if(pot>1500)return {key:'diamante',label:'Bocina de diamante',body:['#e8fbff','#7ee7ff','#2b7fff'],cone:['#ffffff','#a5f3fc','#0369a1'],trim:'#dff9ff',glow:'rgba(125,231,255,.85)'};
+  if(pot>1000)return {key:'dorada',label:'Bocina dorada',body:['#fff3b0','#f5c542','#9a6a00'],cone:['#fff8d6','#facc15','#854d0e'],trim:'#ffe58a',glow:'rgba(250,204,21,.75)'};
+  if(pot>=750)return {key:'plateada',label:'Bocina plateada',body:['#ffffff','#cbd5e1','#64748b'],cone:['#f8fafc','#94a3b8','#334155'],trim:'#e2e8f0',glow:'rgba(226,232,240,.65)'};
+  if(pot>=500)return {key:'blanca',label:'Bocina blanca',body:['#ffffff','#f1f5f9','#cbd5e1'],cone:['#ffffff','#e2e8f0','#94a3b8'],trim:'#ffffff',glow:'rgba(255,255,255,.55)'};
+  return {key:'negra',label:'Bocina negra',body:['#3a3a3a','#171717','#050505'],cone:['#525252','#262626','#0a0a0a'],trim:'#737373',glow:'rgba(0,0,0,.5)'};
+}
+function speakerSVG(pot,uid){
+  const t=potTier(pot),id='betsp-'+t.key+'-'+String(uid||'x').replace(/[^a-z0-9]/gi,'');
+  const sparkles=t.key==='diamante'
+    ?'<path d="M24 18l2.5 6 6 2.5-6 2.5L24 35l-2.5-6-6-2.5 6-2.5zM96 12l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM104 88l1.8 4.4 4.4 1.8-4.4 1.8L104 100l-1.8-4.4-4.4-1.8 4.4-1.8z" fill="#ffffff" opacity=".95"/>'
+    :t.key==='dorada'?'<path d="M25 20l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM98 82l1.8 4.4 4.4 1.8-4.4 1.8L98 94l-1.8-4.4-4.4-1.8 4.4-1.8z" fill="#fff7cc" opacity=".9"/>':'';
+  return '<svg viewBox="0 0 128 128" role="img" aria-label="'+t.label+' con bote de '+pot+' notas">'
+    +'<defs>'
+    +'<linearGradient id="'+id+'-body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+t.body[0]+'"/><stop offset=".52" stop-color="'+t.body[1]+'"/><stop offset="1" stop-color="'+t.body[2]+'"/></linearGradient>'
+    +'<radialGradient id="'+id+'-cone" cx=".38" cy=".34" r=".78"><stop offset="0" stop-color="'+t.cone[0]+'"/><stop offset=".58" stop-color="'+t.cone[1]+'"/><stop offset="1" stop-color="'+t.cone[2]+'"/></radialGradient>'
+    +'<radialGradient id="'+id+'-dome" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="'+t.trim+'"/><stop offset="1" stop-color="'+t.cone[2]+'"/></radialGradient>'
+    +'</defs>'
+    +'<ellipse cx="64" cy="116" rx="38" ry="7" fill="rgba(0,0,0,.45)"/>'
+    +'<path d="M96 42c10 8 15 18 15 28s-5 20-15 28M104 32c15 12 22 25 22 38s-7 26-22 38" fill="none" stroke="'+t.trim+'" stroke-width="5" stroke-linecap="round" opacity=".9"/>'
+    +'<rect x="24" y="10" width="68" height="106" rx="15" fill="url(#'+id+'-body)" stroke="'+t.trim+'" stroke-width="2.5"/>'
+    +'<rect x="31" y="17" width="54" height="92" rx="11" fill="rgba(0,0,0,.16)" stroke="rgba(255,255,255,.28)"/>'
+    +'<path d="M34 20h18L38 104H30z" fill="rgba(255,255,255,.24)"/>'
+    +'<circle cx="58" cy="38" r="14" fill="#111827" stroke="'+t.trim+'" stroke-width="3"/>'
+    +'<circle cx="58" cy="38" r="9.5" fill="url(#'+id+'-cone)"/>'
+    +'<circle cx="58" cy="38" r="4.2" fill="url(#'+id+'-dome)"/>'
+    +'<circle cx="54" cy="34" r="2" fill="#fff" opacity=".85"/>'
+    +'<circle cx="58" cy="82" r="27" fill="#0b0b0b" stroke="'+t.trim+'" stroke-width="4"/>'
+    +'<circle cx="58" cy="82" r="21" fill="url(#'+id+'-cone)"/>'
+    +'<circle cx="58" cy="82" r="14.5" fill="none" stroke="rgba(255,255,255,.38)" stroke-width="2"/>'
+    +'<circle cx="58" cy="82" r="8" fill="url(#'+id+'-dome)" stroke="rgba(0,0,0,.25)"/>'
+    +'<circle cx="52" cy="75" r="3" fill="#fff" opacity=".8"/>'
+    +'<g fill="rgba(0,0,0,.38)"><circle cx="38" cy="60" r="1.7"/><circle cx="48" cy="60" r="1.7"/><circle cx="68" cy="60" r="1.7"/><circle cx="78" cy="60" r="1.7"/></g>'
+    +'<rect x="45" y="110" width="26" height="4" rx="2" fill="'+t.trim+'" opacity=".9"/>'
+    +sparkles+'</svg>';
+}
+function speakerHTML(st,prefix,compact){
+  const pot=displayPot(st),t=potTier(pot),bet=ensureBet(st);
+  const label=bet.status==='agreed'||bet.status==='charged'?'Bote total':'Bote si aceptan';
+  const seenKey=(prefix||'bet')+':'+bet.matchId;
+  const prev=betLastSeen[seenKey];
+  const changed=!!prev&&(prev.pot!==pot||prev.status!==bet.status);
+  const justAgreed=!!prev&&prev.status==='negotiating'&&(bet.status==='agreed'||bet.status==='charged');
+  betLastSeen[seenKey]={pot,status:bet.status};
+  if(changed&&typeof setTimeout==='function'){
+    setTimeout(()=>{
+      const el=document.querySelector('[data-bet-speaker="'+(prefix||'bet')+'"]');
+      shakeSpeakerEl(el,justAgreed);
+    },30);
+  }
+  return '<div class="bet-pot'+(compact?' compact':'')+'" aria-label="'+t.label+', bote de '+pot+' notas">'
+    +'<div class="bet-speaker'+(changed&&!betReducedMotion()?' bet-shake':'')+'" data-bet-speaker="'+(prefix||'bet')+'" role="button" tabindex="0" aria-label="Tocar la bocina del bote" title="Toca la bocina" style="filter:drop-shadow(0 0 18px '+t.glow+')">'+speakerSVG(pot,(prefix||'bet')+'-'+pot)+'</div>'
+    +'<div class="bet-pot-txt"><b>♪'+pot+' en el bote</b><span>'+t.label+' · '+label+' entre ambos</span></div></div>';
+}
+function proposalText(st,role){
+  const bet=ensureBet(st),p=bet.proposals[role];
+  const name=st[role]?st[role].name:(role==='host'?'Anfitrión':'Rival');
+  return '<b>'+esc(name)+':</b> '+(p==null?'todavía no propone':'propone ♪'+p)
+    +(bet.accepted[role]!=null?' · <span class="bet-ok">aceptó ♪'+bet.accepted[role]+'</span>':'');
+}
+function panelHTML(st,role,prefix){
+  const bet=ensureBet(st),amt=amount(st),bal=balance();
+  const mine=bet.proposals[role];
+  let h='<section class="bet-panel" aria-label="Apuesta de notas"><div class="lab">💰 Apuesta de notas</div>'+speakerHTML(st,prefix,false);
+  if(bet.status==='none'){
+    h+='<p class="bet-ok">Sin apuesta en esta partida.</p>';
+  }else if(bet.status==='agreed'||bet.status==='charged'){
+    h+='<p class="bet-mid">Apuesta aceptada: ♪'+amt+' por jugador · Bote ♪'+(amt*2)+'</p>'
+      +'<p>'+(bet.started?'Ya se descontó al empezar. El ganador se lleva el bote completo, además del premio normal ♪50.':'Se descuenta a cada quien al empezar. El ganador se lleva el bote completo, además del premio normal ♪50.')+'</p>';
+  }else{
+    h+='<p>'+proposalText(st,'host')+'<br>'+proposalText(st,'guest')+'</p>';
+    if(bet.suggested!=null){
+      const a=bet.proposals.host,b=bet.proposals.guest;
+      h+=a===b
+        ?'<p class="bet-mid">Ambos propusieron ♪'+bet.suggested+'. Falta que ambos acepten.</p>'
+        :'<p class="bet-mid">Punto medio sugerido: ♪'+bet.suggested+' por jugador</p><p>Ejemplo: si uno quiere ♪200 y el otro ♪100, el punto medio es ♪150. Solo procede si ambos aceptan ♪'+bet.suggested+'.</p>';
+      if(bet.suggested>bal)h+='<p class="bet-warn">Te faltan ♪'+(bet.suggested-bal)+' para aceptar ♪'+bet.suggested+'. Tu saldo es ♪'+bal+'.</p>';
+    }else{
+      h+='<p>Propón tu cantidad. Cuando ambos propongan, si no coinciden se sugiere el punto medio.</p>';
+    }
+    h+='<p>Tu saldo: <b>♪'+bal+'</b> · Nadie es obligado y no se descuenta nada hasta que ambos acepten la misma cantidad.</p>'
+      +'<div class="bet-quick">'+QUICK.map(n=>'<button type="button" data-bet-panel="'+prefix+'" data-bet-quick="'+n+'" class="'+(mine===n?'on':'')+'">♪'+n+'</button>').join('')+'</div>'
+      +'<div class="whorow"><input id="'+prefix+'-bet-custom" type="number" min="0" max="1000000" step="1" value="'+(mine==null?(bet.suggested==null?0:bet.suggested):mine)+'" inputmode="numeric" aria-label="Cantidad a proponer">'
+      +'<button class="sec" data-bet-panel="'+prefix+'" data-bet-propose="1" type="button">Proponer otra</button></div>'
+      +'<div class="bet-actions">'
+      +(bet.suggested!=null?'<button class="pri" data-bet-panel="'+prefix+'" data-bet-accept="1" type="button">Aceptar ♪'+bet.suggested+'</button>':'')
+      +'<button class="sec" data-bet-panel="'+prefix+'" data-bet-none="1" type="button">Sin apuesta</button></div>';
+  }
+  if(st.phase==='done'&&bet.started&&amt>0){
+    h+=st.winner
+      ?'<p class="bet-mid">🏆 '+esc(st[st.winner].name)+' se lleva el bote de ♪'+(amt*2)+'.</p>'
+      :'<p class="bet-mid">🤝 Empate: se devuelve ♪'+amt+' a cada quien.</p>';
+  }
+  return h+'</section>';
+}
+function summaryText(st){
+  const bet=ensureBet(st);
+  if(bet.status==='none')return 'sin apuesta';
+  if(bet.status==='agreed'||bet.status==='charged')return 'apuesta aceptada ♪'+amount(st)+' por jugador · bote ♪'+(amount(st)*2);
+  const hp=bet.proposals.host,gp=bet.proposals.guest;
+  return 'apuesta por negociar'+(hp!=null?' · anfitrión propone ♪'+hp:'')+(gp!=null?' · rival propone ♪'+gp:'')
+    +(bet.suggested!=null?' · punto medio ♪'+bet.suggested:'');
+}
+window.FXFBet={QUICK,normalizeAmount,midpoint,newBet,ensureBet,resetBet,propose,accept,noBet,resolved,amount,markStarted,
+  settlements,chargeLocal,createSettlements,claimSettlements,configHTML,readConfig,panelHTML,summaryText,balance,displayPot,potTier,speakerHTML,playCoinSound,shakeSpeakerEl,
+  pendingProposal:0,
+  _test:{newBet,propose,accept,noBet,midpoint,settlements,markStarted,normalizeAmount,displayPot,potTier}};
+document.addEventListener('click',e=>{
+  const el=e.target.closest&&e.target.closest('[data-bet-speaker]');
+  if(el)shakeSpeakerEl(el,false);
+});
+document.addEventListener('keydown',e=>{
+  const el=e.target.closest&&e.target.closest('[data-bet-speaker]');
+  if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();shakeSpeakerEl(el,false)}
+});
+bindConfigQuick();
+setTimeout(()=>claimSettlements(true),3000);
+setInterval(()=>claimSettlements(true),25000);
+})();
+</script>
+
 <script>
 /* Adivina quién ONLINE (2026-12-30): sala en Supabase matches, identidad en players.
    Sin tablas nuevas: el estado completo de la sala viaja como JSON en matches.host
@@ -2250,12 +2639,12 @@ function ensureDeck(st,room){
   return st.deck;
 }
 const inDeck=(st,i)=>ensureDeck(st).includes(i);
-function newState(host,target,genre){
+function newState(host,target,genre,betProposal){
   genre=WHO_GENRES.some(x=>x[0]===genre)?genre:whoGenre();
-  return {v:1,round:1,genre,deck:whoDeck(genre),phase:'waiting',turn:'host',turnNo:0,pending:null,winner:null,target:target||null,created:nowS(),
+  return {v:1,round:1,genre,deck:whoDeck(genre),bet:FXFBet.newBet(betProposal==null?0:betProposal),phase:'waiting',turn:'host',turnNo:0,pending:null,winner:null,target:target||null,created:nowS(),
     deadline:null,deadlineKind:null,ready:{host:false,guest:false},
     host:{code:host.code,name:host.name,secret:validSecret(host.secret)?host.secret:null,vinyl:whoVinylKind(host.vinyl),elim:[],q:0},guest:null,
-    chat:[{from:'sys',name:'Sistema',text:'⏳ Esperando rival… Tablero: '+whoGenreLabel(genre)+' · 20 artistas mezclados.',ts:nowS()}]};
+    chat:[{from:'sys',name:'Sistema',text:'⏳ Esperando rival… Tablero: '+whoGenreLabel(genre)+' · 20 artistas mezclados. Apuesta propuesta: ♪'+FXFBet.normalizeAmount(betProposal)+' por jugador; se negocia en la sala.',ts:nowS()}]};
 }
 function pushChat(st,from,name,text){st.chat.push({from,name,text:String(text).slice(0,240),ts:nowS()});if(st.chat.length>90)st.chat=st.chat.slice(-90)}
 const oppOf=r=>r==='host'?'guest':'host';
@@ -2303,11 +2692,45 @@ function actChoose(st,role,i,vinyl){
   st.ready=st.ready||{host:false,guest:false};
   st.ready[role]=true;
   if(first)pushChat(st,'sys','Sistema','✅ '+st[role].name+' listo.');
-  if(st.phase==='choosing'&&st.guest&&st.ready.host&&st.ready.guest){
+  if(st.phase==='choosing'&&st.guest&&st.ready.host&&st.ready.guest&&FXFBet.resolved(st)){
+    FXFBet.markStarted(st);
     st.phase='playing';st.winner=null;st.chat=[];
     startTurn(st,st.turn||'host',3); /* margen para la intro VS de 2.2s */
     pushChat(st,'sys','Sistema','▶ Empieza '+st[st.turn].name+'.');
   }
+  return null;
+}
+function maybeStartWho(st){
+  if(st.phase==='choosing'&&st.guest&&st.ready&&st.ready.host&&st.ready.guest&&FXFBet.resolved(st)){
+    FXFBet.markStarted(st);
+    st.phase='playing';st.winner=null;st.chat=[];
+    startTurn(st,st.turn||'host',3);
+    pushChat(st,'sys','Sistema','▶ Empieza '+st[st.turn].name+'.');
+    return true;
+  }
+  return false;
+}
+function actBetPropose(st,role,amount){
+  if(st.phase==='playing'||st.phase==='done')return 'La apuesta se negocia antes de empezar.';
+  const err=FXFBet.propose(st,role,amount);if(err)return err;
+  pushChat(st,'sys','Sistema','💰 '+st[role].name+' propone apostar ♪'+FXFBet.normalizeAmount(amount)+' por jugador.'
+    +(st.bet.suggested!=null?' Punto medio sugerido: ♪'+st.bet.suggested+'.':''));
+  return null;
+}
+function actBetAccept(st,role){
+  if(st.phase==='playing'||st.phase==='done')return 'La apuesta se acepta antes de empezar.';
+  const err=FXFBet.accept(st,role);if(err)return err;
+  pushChat(st,'sys','Sistema','💰 '+st[role].name+' aceptó la apuesta.'
+    +(FXFBet.resolved(st)?' '+FXFBet.summaryText(st)+'.':' Falta que tu rival acepte la misma cantidad.'));
+  maybeStartWho(st);
+  return null;
+}
+function actBetNone(st,role){
+  if(st.phase==='playing'||st.phase==='done')return 'La apuesta se negocia antes de empezar.';
+  const err=FXFBet.noBet(st,role);if(err)return err;
+  pushChat(st,'sys','Sistema','💰 '+st[role].name+' prefiere jugar sin apuesta.'
+    +(FXFBet.resolved(st)?' Queda sin apuesta.':st.bet.suggested!=null?' Punto medio sugerido: ♪'+st.bet.suggested+'.':''));
+  maybeStartWho(st);
   return null;
 }
 function actAskQuestion(st,role,text,free){
@@ -2335,6 +2758,33 @@ function actAnswer(st,role,yes){
   st.pending.answered=true;st.pending.yes=!!yes;
   pushChat(st,role,st[role].name,yes?'Sí.':'No.');
   setDeadline(st,'decide',DECIDE_SECONDS);
+  return null;
+}
+function maybeStartOG(st){
+  if(st.phase==='betting'&&st.guest&&FXFBet.resolved(st)){startMatch(st);return true}
+  return false;
+}
+function actBetPropose(st,role,amount){
+  if(!['waiting','betting'].includes(st.phase))return 'La apuesta se negocia antes de empezar.';
+  const err=FXFBet.propose(st,role,amount);if(err)return err;
+  pushChat(st,'sys','Sistema','💰 '+st[role].name+' propone apostar ♪'+FXFBet.normalizeAmount(amount)+' por jugador.'
+    +(st.bet.suggested!=null?' Punto medio sugerido: ♪'+st.bet.suggested+'.':''));
+  return null;
+}
+function actBetAccept(st,role){
+  if(!['waiting','betting'].includes(st.phase))return 'La apuesta se acepta antes de empezar.';
+  const err=FXFBet.accept(st,role);if(err)return err;
+  pushChat(st,'sys','Sistema','💰 '+st[role].name+' aceptó la apuesta.'
+    +(FXFBet.resolved(st)?' '+FXFBet.summaryText(st)+'.':' Falta que tu rival acepte la misma cantidad.'));
+  maybeStartOG(st);
+  return null;
+}
+function actBetNone(st,role){
+  if(!['waiting','betting'].includes(st.phase))return 'La apuesta se negocia antes de empezar.';
+  const err=FXFBet.noBet(st,role);if(err)return err;
+  pushChat(st,'sys','Sistema','💰 '+st[role].name+' prefiere jugar sin apuesta.'
+    +(FXFBet.resolved(st)?' Queda sin apuesta.':st.bet.suggested!=null?' Punto medio sugerido: ♪'+st.bet.suggested+'.':''));
+  maybeStartOG(st);
   return null;
 }
 function actChat(st,role,text){
@@ -2399,9 +2849,10 @@ function actRematch(st,role){
   if(st.phase!=='done'||!st.guest)return 'La revancha va al terminar la partida.';
   const loser=st.winner?oppOf(st.winner):'host';
   st.round=(st.round||1)+1;st.deck=whoDeck(st.genre||'todos');st.phase='choosing';st.winner=null;st.pending=null;st.turn=loser;
+  FXFBet.resetBet(st,null);
   st.deadline=null;st.deadlineKind=null;st.ready={host:false,guest:false};
   ['host','guest'].forEach(r=>{st[r].secret=null;st[r].elim=[];st[r].q=0});
-  st.chat=[];pushChat(st,'sys','Sistema','↻ Ronda '+st.round+' · '+whoGenreLabel(st.genre)+' · mazo nuevo de 20 · Empieza '+st[loser].name+'.');
+  st.chat=[];pushChat(st,'sys','Sistema','↻ Ronda '+st.round+' · '+whoGenreLabel(st.genre)+' · mazo nuevo de 20 · Empieza '+st[loser].name+'. Negocien la apuesta otra vez: nadie paga hasta que ambos acepten la misma cantidad.');
   return null;
 }
 /* --- red --- */
@@ -2409,7 +2860,7 @@ async function fetchRoom(room){
   const d=await sbGet('/rest/v1/matches?id=eq.'+encodeURIComponent(room)+'&select=*');
   if(!d.length)return null;
   let st=null;try{st=JSON.parse(d[0].host)}catch(e){}
-  if(st&&st.host)ensureDeck(st,room);return st&&st.host?{row:d[0],state:st}:null;
+  if(st&&st.host){ensureDeck(st,room);FXFBet.ensureBet(st,0)}return st&&st.host?{row:d[0],state:st}:null;
 }
 async function saveRoom(room,st){
   st.v=(st.v||1)+1;
@@ -2461,6 +2912,7 @@ function showWhoEntryOnline(prefill){
     +(myName()?'':'<section class="minihow">'+needNameHTML()+'</section>')
     +'<div class="lab">🌐 Jugar online</div>'
     +(pendingChallenge?'<div class="who-chips"><span class="who-chip">⚔️ '+esc(pendingChallenge.name)+'</span></div>':'')
+    +FXFBet.configHTML('whoon',pendingChallenge&&pendingChallenge.bet!=null?pendingChallenge.bet:FXFBet.pendingProposal)
     +'<div class="minilevels"><div class="minilevelwrap"><button class="minilevel" id="whoon-create" type="button"><b>'+(pendingChallenge?'Crear sala y retar':'Crear sala online')+'</b><small>Código y link · eliges dentro</small></button></div></div>'
     +(pendingChallenge?'<p><button class="txt" id="whoon-cancelchallenge" type="button">Cancelar reto</button></p>':'')
     +'<div class="lab" style="margin-top:18px">Tengo código</div>'
@@ -2478,11 +2930,16 @@ function showWhoEntryOnline(prefill){
     }
   }).catch(()=>{});
 }
-async function createRoom(target){
+async function createRoom(target,betProposal){
   if(creating)return null;
   if(!myName()){notice('Primero pon tu nombre.');showWhoEntryOnline();return null}
+  betProposal=FXFBet.normalizeAmount(betProposal==null?FXFBet.readConfig('whoon'):betProposal);
+  if(betProposal>FXFBet.balance()){
+    notice('Te faltan ♪'+(betProposal-FXFBet.balance())+' para proponer ♪'+betProposal+'. Tu saldo es ♪'+FXFBet.balance()+'. Propón otra cantidad o juega sin apuesta.');
+    return null;
+  }
   const room=roomCode();
-  const st=newState({code:myCode(),name:myName(),secret:null,vinyl:whoMyVinyl()},target||null,whoGenre());
+  const st=newState({code:myCode(),name:myName(),secret:null,vinyl:whoMyVinyl()},target||null,whoGenre(),betProposal);
   const btn=document.getElementById('whoon-create');
   const btnHTML=btn?btn.innerHTML:'';
   creating=true;
@@ -2502,7 +2959,7 @@ async function createRoom(target){
     const ch=pendingChallenge;pendingChallenge=null;
     try{
       await sbSend('POST','/rest/v1/matches',
-        {id:'CHAL-'+ch.code,seed:nowS(),host:JSON.stringify({from:myCode(),name:myName(),room,game:'quien',ts:nowS()}),guest:ch.code,host_score:0,guest_score:0},
+        {id:'CHAL-'+ch.code,seed:nowS(),host:JSON.stringify({from:myCode(),name:myName(),room,game:'quien',bet:betProposal,ts:nowS()}),guest:ch.code,host_score:0,guest_score:0},
         'resolution=merge-duplicates');
       notice('Reto enviado a '+ch.name+'.');
     }catch(e){notice('Sala creada; el aviso a tu amigo no salió. Pásale el código '+room+'.')}
@@ -2574,6 +3031,7 @@ function abandonConfirmHTML(){
   const waiting=cur&&cur.state.phase==='waiting';
   return '<div class="lab">🏳️ Abandonar partida</div>'
     +'<p>'+(waiting?'¿Seguro que quieres abandonar la sala?':'¿Seguro que quieres abandonar y perder?')+'</p>'
+    +(cur.state.bet&&cur.state.bet.started&&FXFBet.amount(cur.state)>0?'<p>💰 Si abandonas, pierdes tu apuesta y tu rival cobra el bote de ♪'+(FXFBet.amount(cur.state)*2)+'.</p>':'<p>La apuesta todavía no se descuenta.</p>')
     +'<p><button class="pri" id="whoon-abandon-confirm" type="button">Sí, abandonar</button> '
     +'<button class="sec" id="whoon-abandon-cancel" type="button">Seguir jugando</button></p>';
 }
@@ -2601,12 +3059,17 @@ async function confirmAbandon(){
 function renderOnline(){
   if(!cur)return;
   const st=cur.state,role=cur.role,me=st[role],opp=st[oppOf(role)];
+  FXFBet.ensureBet(st,0);
+  if(st.bet.started)FXFBet.chargeLocal(st);
+  if(st.phase==='done'&&st.bet.started){FXFBet.createSettlements(cur.room,'quien',st).then(()=>FXFBet.claimSettlements(true))}
   const boardKey=cur.room+':'+(st.round||1);
   if(boardKey!==whoOnBoardKey){whoOnBoardKey=boardKey;whoOnBoardOpen=false}
   const prevChat=document.getElementById('whoon-in');
   const draft=prevChat?prevChat.value:'';
   const prevGuess=document.getElementById('whoon-guesssel');
   const guessVal=prevGuess?prevGuess.value:'';
+  const prevBet=document.getElementById('whoon-bet-custom');
+  const betDraft=prevBet?prevBet.value:null;
   const questionsOpen=!!document.querySelector('.who-questions[open]');
   const scrollY=window.scrollY;
   const deck=ensureDeck(st,cur.room);const elim=(me.elim||[]).filter(i=>deck.includes(i));
@@ -2640,8 +3103,9 @@ function renderOnline(){
       +chooseHTML;
   }else if(st.phase==='done'){
     head=awardIfWon(st,role)
+      +(st.bet.started&&FXFBet.amount(st)>0?'<p class="reward">💰 Bote de ♪'+(FXFBet.amount(st)*2)+' para el ganador, además del premio normal ♪50.</p>':'')
       +(!st.winner?'<p class="reward">Sala abandonada.</p>':st.winner===role?'':'<p class="reward">Perdiste esta ronda. Era '+esc(WHO_ARTISTS[opp&&validSecret(opp.secret)?opp.secret:0])+'.</p>')
-      +'<p>'+(st.winner&&opp?'<button class="pri" id="whoon-rematch" type="button">↻ Revancha</button> ':'')
+      +'<p>'+(st.winner&&opp?'<button class="pri" id="whoon-rematch" type="button">↻ Revancha · negociar apuesta</button> ':'')
       +'<button class="sec" id="whoon-exit" type="button">Salir</button></p>';
   }else{
     const secs=st.deadline?Math.min(TURN_SECONDS,Math.max(0,st.deadline-nowS())):TURN_SECONDS;
@@ -2665,6 +3129,7 @@ function renderOnline(){
          ready:!!(opp&&st.ready&&st.ready[oppOf(role)]&&st.phase!=='done')})
     +'</div>'
     +'<section class="who-status" aria-label="Estado de la partida">'+head+'</section>'
+    +(st.phase!=='playing'?FXFBet.panelHTML(st,role,'whoon'):FXFBet.speakerHTML(st,'whoon',true))
     +(st.phase==='playing'
       ?'<div class="whorow"><select id="whoon-guesssel" aria-label="Adivinar artista" '+(canGuess?'':'disabled')+'>'+guessOpts+'</select>'
         +'<button class="pri" id="whoon-guess" type="button" '+(canGuess?'':'disabled')+'>🎯 Adivinar</button></div>'
@@ -2696,6 +3161,7 @@ function renderOnline(){
         :'')
     +'</section>'
     +onlineStreakHTML()+whoCreditsHTML(deck));
+  const betInp=document.getElementById('whoon-bet-custom');if(betInp&&betDraft!=null&&document.activeElement!==betInp)betInp.value=betDraft;
   const cb=document.getElementById('whoonchat');if(cb)cb.scrollTop=cb.scrollHeight;
   if(abandonConfirmOpen){
     if(st.phase==='done')abandonConfirmOpen=false;
@@ -3254,7 +3720,7 @@ async function openRoomFriends(){
   if(!cur||cur.state.phase!=='waiting'){notice('Tu sala ya no está esperando rival.');return}
   const room=cur.room;
   openModal('<div class="lab">⚔️ Retar amigos</div>'
-    +'<p>Elige a un amigo y le llegará el reto para entrar a tu sala <b>'+esc(room)+'</b>.</p>'
+    +'<p>Elige a un amigo y le llegará el reto para entrar a tu sala <b>'+esc(room)+'</b>. 💰 '+esc(FXFBet.summaryText(cur.state))+'.</p>'
     +'<div id="whoon-roomfriends"><p style="color:var(--mut)">Revisando quién está en línea…</p></div>'
     +'<p><button class="sec" id="whoon-roomfriends-close" type="button">Cerrar</button></p>');
   const friends=friendsList().filter(f=>f.code!==myCode());
@@ -3295,7 +3761,7 @@ async function challengeToRoom(code,name,btn){
   if(btn){btn.disabled=true;btn.textContent='Enviando reto…'}
   try{
     await sbSend('POST','/rest/v1/matches',
-      {id:'CHAL-'+code,seed:nowS(),host:JSON.stringify({from:myCode(),name:myName(),room,game:'quien',ts:nowS()}),guest:code,host_score:0,guest_score:0},
+      {id:'CHAL-'+code,seed:nowS(),host:JSON.stringify({from:myCode(),name:myName(),room,game:'quien',bet:cur.state.bet?cur.state.bet.proposals.host:0,betSummary:FXFBet.summaryText(cur.state),ts:nowS()}),guest:code,host_score:0,guest_score:0},
       'resolution=merge-duplicates');
     sent.add(code);
     if(btn&&btn.isConnected){btn.disabled=true;btn.textContent='Reto enviado ✓'}
@@ -3310,11 +3776,10 @@ async function enhanceFriends(force){
   if(document.getElementById('fxf-friends-home')){await renderFriendsHome();return}
   openFriendsHome();
 }
-async function challengeFriend(code,name){
+async function challengeFriend(code,name,bet){
   if(!myName()){notice('Primero pon tu nombre en Ajustes.');return}
-  pendingChallenge={code,name};
-  const room=await createRoom(code);
-  if(!room)showWhoEntryOnline();
+  pendingChallenge={code,name,bet:FXFBet.normalizeAmount(bet==null?FXFBet.pendingProposal:bet)};
+  showWhoEntryOnline();
 }
 let dmTimer=null;
 function dmId(a,b){return 'DM-'+[a,b].sort().join('-')}
@@ -3376,7 +3841,10 @@ async function checkChallenge(){
     if(!ch||!ch.room||ch.from===myCode())return;
     if(Number(localStorage.getItem('fxf-who-chal-seen')||0)>=Number(ch.ts||0))return;
     if(nowS()-Number(ch.ts||0)>3600)return;
-    openModal('<div class="lab">⚔️ ¡Te retaron!</div><p><b>'+esc(ch.name||'Un amigo')+'</b> te reta a '+({quien:'Adivina quién',mentiroso:'Mentiroso',cuanto:'Cuánto conoces a...'}[ch.game]||'Adivina quién')+' online. Sala '+esc(ch.room)+'.</p>'
+    const betProp=FXFBet.normalizeAmount(ch.bet);
+    const betTxt=ch.betSummary?esc(ch.betSummary):(betProp>0?'propone apostar ♪'+betProp+' por jugador · bote potencial ♪'+(betProp*2):'sin apuesta propuesta');
+    const falta=betProp>FXFBet.balance()?' Te faltan ♪'+(betProp-FXFBet.balance())+' para esa propuesta; puedes entrar, proponer otra cantidad o jugar sin apuesta.':'';
+    openModal('<div class="lab">⚔️ ¡Te retaron!</div><p><b>'+esc(ch.name||'Un amigo')+'</b> te reta a '+({quien:'Adivina quién',mentiroso:'Mentiroso',cuanto:'Cuánto conoces a...'}[ch.game]||'Adivina quién')+' online. Sala '+esc(ch.room)+'.</p><p>💰 Apuesta: '+betTxt+'. Ambos deben aceptar la misma cantidad; si proponen distinto, el juego sugiere el punto medio.'+falta+'</p>'
       +'<p><button class="pri" id="whoon-chal-accept" data-whoon-room="'+esc(ch.room)+'" data-whoon-game="'+esc(ch.game||'quien')+'" data-whoon-ts="'+esc(ch.ts)+'" type="button">Aceptar y entrar</button></p>'
       +'<p><button class="sec" id="whoon-chal-decline" data-whoon-ts="'+esc(ch.ts)+'" type="button">Ahora no</button></p>');
   }catch(e){}
@@ -3394,7 +3862,7 @@ document.addEventListener('click',async e=>{
     return;
   }
   if(t.id==='whoon-cancelchallenge'){pendingChallenge=null;showWhoEntryOnline();return}
-  if(t.id==='whoon-create'){await createRoom(pendingChallenge?pendingChallenge.code:null);return}
+  if(t.id==='whoon-create'){await createRoom(pendingChallenge?pendingChallenge.code:null,FXFBet.readConfig('whoon'));return}
   if(t.id==='whoon-join'){
     const code=(document.getElementById('whoon-code')||{}).value||'';
     await joinRoom(code,null);return;
@@ -3468,6 +3936,14 @@ document.addEventListener('click',async e=>{
     localStorage.setItem('fxf-who-chal-seen',t.dataset.whoonTs||String(nowS()));
     const modal=document.getElementById('modal');if(modal)modal.hidden=true;return;
   }
+  const betQuick=t.closest&&t.closest('[data-bet-quick]');
+  if(betQuick&&betQuick.dataset.betPanel==='whoon'&&cur){await act((st,role)=>actBetPropose(st,role,Number(betQuick.dataset.betQuick)));return}
+  if(t.closest&&t.closest('[data-bet-propose][data-bet-panel="whoon"]')&&cur){
+    const v=(document.getElementById('whoon-bet-custom')||{}).value;
+    await act((st,role)=>actBetPropose(st,role,Number(v)));return;
+  }
+  if(t.closest&&t.closest('[data-bet-accept][data-bet-panel="whoon"]')&&cur){await act((st,role)=>actBetAccept(st,role));return}
+  if(t.closest&&t.closest('[data-bet-none][data-bet-panel="whoon"]')&&cur){await act((st,role)=>actBetNone(st,role));return}
   if(!cur)return;
   const boardToggle=t.closest&&t.closest('[data-whoon-board-toggle]');
   if(boardToggle){whoOnBoardOpen=!whoOnBoardOpen;const b=document.getElementById('whoon-board');if(b)b.hidden=!whoOnBoardOpen;boardToggle.setAttribute('aria-expanded',String(whoOnBoardOpen));const h=boardToggle.querySelector('.who-board-hint');if(h)h.textContent=whoOnBoardOpen?'Toca para ocultar tu tablero':'Toca la foto del rival para ver tu tablero';if(whoOnBoardOpen&&b)b.scrollIntoView({behavior:'smooth',block:'start'});return}
@@ -3505,7 +3981,7 @@ document.addEventListener('click',async e=>{
     return;
   }
   if(t.id==='whoon-share'||t.id==='whoon-copy'){
-    const txt='🕵️ Te reto a Adivina quién en Feat x Feat. Entra a mi sala '+cur.room+': '+roomLink(cur.room);
+    const txt='🕵️ Te reto a Adivina quién en Feat x Feat. 💰 Apuesta: '+FXFBet.summaryText(cur.state)+'. Ambos deben aceptar la misma cantidad. Entra a mi sala '+cur.room+': '+roomLink(cur.room);
     try{
       if(t.id==='whoon-share'&&navigator.share)await navigator.share({title:'Feat x Feat · Adivina quién',text:txt});
       else{await navigator.clipboard.writeText(txt);notice('Invitación copiada. Pégala donde quieras.')}
@@ -3523,7 +3999,7 @@ document.addEventListener('keydown',e=>{
 /* Entrada actualizada: online primero, local sigue. */
 window.showWhoEntry=showWhoEntryOnline;
 window.FXFWhoOnline={create:createRoom,join:joinRoom,entry:showWhoEntryOnline,challenge:challengeFriend,dm:openDM,
-  _test:{newState,actJoin,actChoose,actAskPreset,actAskFree,actAnswer,actElim,actTimeout,actGuess,actSurrender,actRematch,onlineStreakGet,onlineStreakSet,TURN_SECONDS,ANSWER_SECONDS,DECIDE_SECONDS,friendReqId,parseFriendReq,syncFriendRequests,requestFriend,reservedUidForName,fmtUid,framedNameHTML,ensureMyUid,syncMyProfile,fetchProfiles,searchFriends}};
+  _test:{newState,actJoin,actChoose,actBetPropose,actBetAccept,actBetNone,maybeStartWho,actAskPreset,actAskFree,actAnswer,actElim,actTimeout,actGuess,actSurrender,actRematch,onlineStreakGet,onlineStreakSet,TURN_SECONDS,ANSWER_SECONDS,DECIDE_SECONDS,friendReqId,parseFriendReq,syncFriendRequests,requestFriend,reservedUidForName,fmtUid,framedNameHTML,ensureMyUid,syncMyProfile,fetchProfiles,searchFriends}};
 heartbeat();setInterval(heartbeat,45000);syncMyProfile();
 setTimeout(checkFriendRequests,2500);setInterval(checkFriendRequests,60000);
 setTimeout(checkChallenge,3500);setInterval(checkChallenge,25000);
@@ -3670,7 +4146,8 @@ function normalizeConfig(game,raw){
     artists,
     modes:modes.length?modes:['titulos'],
     questionsPerArtist:clampInt(raw.questionsPerArtist,1,7,5),
-    targetPoints:clampInt(raw.targetPoints,0,5000,game==='cuanto'?1000:0)
+    targetPoints:clampInt(raw.targetPoints,0,5000,game==='cuanto'?1000:0),
+    betProposal:FXFBet.normalizeAmount(raw.betProposal)
   };
 }
 function validateConfig(game,config){
@@ -3756,9 +4233,9 @@ function playerState(p,config){
 function newState(game,host,rawConfig,target){
   const config=normalizeConfig(game,rawConfig);
   const st={
-    v:1,game,matchNo:1,phase:'waiting',round:1,config,target:target||null,created:nowS(),
+    v:1,game,matchNo:1,phase:'waiting',round:1,config,bet:FXFBet.newBet(config.betProposal),target:target||null,created:nowS(),
     host:playerState(host,config),guest:null,winner:null,abandonedBy:null,lastResult:null,
-    chat:[{from:'sys',name:'Sistema',text:'⏳ Esperando rival…',ts:nowS()}]
+    chat:[{from:'sys',name:'Sistema',text:'⏳ Esperando rival… Apuesta propuesta: ♪'+config.betProposal+' por jugador; se negocia en la sala.',ts:nowS()}]
   };
   if(game==='mentiroso'){
     Object.assign(st,{turn:'host',bid:null,prover:null,challenger:null,forced:false,answers:[],deadline:null});
@@ -3793,6 +4270,7 @@ function startCuantoQuestion(st,now){
   st.phase='playing';
 }
 function startMatch(st){
+  FXFBet.markStarted(st);
   st.phase='playing';st.round=1;st.winner=null;st.lastResult=null;
   ['host','guest'].forEach(r=>{st[r].lives=st.config.lives;st[r].score=0;st[r].roundScore=0});
   if(st.game==='mentiroso'){
@@ -3807,8 +4285,8 @@ function actJoin(st,guest){
   if(st.phase!=='waiting'||st.guest)return 'La sala ya está llena o la partida ya empezó.';
   if(guest.code===st.host.code)return 'Esa es tu propia sala.';
   st.guest=playerState(guest,st.config);
-  pushChat(st,'sys','Sistema','👋 '+guest.name+' entró.');
-  startMatch(st);
+  pushChat(st,'sys','Sistema','👋 '+guest.name+' entró. Negocien la apuesta: cada quien propone su cantidad y ambos deben aceptar la misma.');
+  st.phase='betting';
   return null;
 }
 function actChat(st,role,text){
@@ -3832,9 +4310,11 @@ function actRematch(st,role){
   st.matchNo=(st.matchNo||1)+1;
   if(st.config.randomArtists)st.config.artists=randomArtists(st.config.lives);
   if(st.game==='cuanto')st.queue=buildQueue(st.config);
-  st.chat=[];
-  startMatch(st);
-  pushChat(st,'sys','Sistema','↻ Revancha. Vidas y puntos reiniciados.');
+  st.chat=[];st.winner=null;st.abandonedBy=null;st.lastResult=null;st.round=1;
+  ['host','guest'].forEach(r=>{st[r].lives=st.config.lives;st[r].score=0;st[r].roundScore=0});
+  FXFBet.resetBet(st,null);
+  st.phase='betting';
+  pushChat(st,'sys','Sistema','↻ Revancha. Vidas y puntos reiniciados. Negocien la apuesta otra vez: nadie paga hasta que ambos acepten la misma cantidad.');
   return null;
 }
 
@@ -4061,7 +4541,7 @@ async function fetchRoomOG(room){
   const d=await sbGet('/rest/v1/matches?id=eq.'+encodeURIComponent(room)+'&select=*');
   if(!d.length)return null;
   let st=null;try{st=JSON.parse(d[0].host)}catch(e){}
-  return st&&st.host&&GAMES[st.game]?{row:d[0],state:st}:null;
+  if(st&&st.host&&GAMES[st.game])FXFBet.ensureBet(st,st.config?st.config.betProposal:0);return st&&st.host&&GAMES[st.game]?{row:d[0],state:st}:null;
 }
 async function saveRoomOG(room,st){
   st.v=(st.v||1)+1;
@@ -4074,8 +4554,9 @@ async function registerMeOG(){
   try{await sbSend('POST','/rest/v1/players',{code:myCode(),name:myName()||'Sin nombre'},'resolution=merge-duplicates')}catch(e){}
 }
 async function sendChallengeOG(code,name,game,room){
+  const betState=curOG&&curOG.room===room?curOG.state:null;
   await sbSend('POST','/rest/v1/matches',
-    {id:'CHAL-'+code,seed:nowS(),host:JSON.stringify({from:myCode(),name:myName(),room,game,ts:nowS()}),guest:code,host_score:0,guest_score:0},
+    {id:'CHAL-'+code,seed:nowS(),host:JSON.stringify({from:myCode(),name:myName(),room,game,bet:betState&&betState.bet?betState.bet.proposals.host:0,betSummary:betState?FXFBet.summaryText(betState):'',ts:nowS()}),guest:code,host_score:0,guest_score:0},
     'resolution=merge-duplicates');
   notice('Reto enviado a '+name+'.');
 }
@@ -4137,6 +4618,10 @@ async function createRoomOG(game,config,target){
   const err=validateConfig(game,config);
   if(err){notice(err);return null}
   if(!myName()){notice('Primero pon tu nombre.');showEntryOG(game);return null}
+  if(config.betProposal>FXFBet.balance()){
+    notice('Te faltan ♪'+(config.betProposal-FXFBet.balance())+' para proponer ♪'+config.betProposal+'. Tu saldo es ♪'+FXFBet.balance()+'. Propón otra cantidad o juega sin apuesta.');
+    return null;
+  }
   creatingOG=true;
   const room=roomCodeOG(game);
   const st=newState(game,{code:myCode(),name:myName()},config,target||null);
@@ -4193,7 +4678,7 @@ async function joinRoomOG(room){
 function defaultDraft(game){
   return normalizeConfig(game,{
     lives:3,seconds:15,answerSeconds:30,randomArtists:false,
-    artists:[1,0,2],modes:CUANTO_MODES.map(m=>m[0]),questionsPerArtist:5,targetPoints:1000
+    artists:[1,0,2],modes:CUANTO_MODES.map(m=>m[0]),questionsPerArtist:5,targetPoints:1000,betProposal:FXFBet.pendingProposal
   });
 }
 function artistOptions(sel){
@@ -4222,7 +4707,8 @@ function configHTML(game,cfg){
       +'<label class="og-field"><span>Tiempo por pregunta</span><select id="og-answer-seconds">'
       +[15,30,45,60].map(n=>'<option value="'+n+'"'+(cfg.answerSeconds===n?' selected':'')+'>'+n+' segundos</option>').join('')+'</select></label>';
   }
-  return '<section class="minihow og-config"><div class="lab">Personaliza tu sala</div>'
+  return FXFBet.configHTML('og',cfg.betProposal)
+    +'<section class="minihow og-config"><div class="lab">Personaliza tu sala</div>'
     +'<label class="og-field"><span>Vidas</span><select id="og-lives">'+livesOpts+'</select></label>'
     +'<div class="og-checks"><label><input type="checkbox" id="og-random"'+(cfg.randomArtists?' checked':'')+'> 🎲 Artistas aleatorios ocultos</label></div>'
     +artistSelects+extra+'</section>';
@@ -4243,7 +4729,8 @@ function readConfigOG(game){
     answerSeconds:(document.getElementById('og-answer-seconds')||{}).value,
     modes:[...document.querySelectorAll('[data-og-mode]:checked')].map(el=>el.dataset.ogMode),
     questionsPerArtist:(document.getElementById('og-qpa')||{}).value,
-    targetPoints:(document.getElementById('og-target')||{}).value
+    targetPoints:(document.getElementById('og-target')||{}).value,
+    betProposal:FXFBet.readConfig('og')
   });
   ogDraft[game]=cfg;
   return cfg;
@@ -4260,7 +4747,7 @@ function showEntryOG(game,prefill){
   renderMini('<p><button class="txt" id="minihome" type="button">← Mini Juegos</button></p>'
     +'<h1>'+meta.icon+'<br>'+meta.title+'</h1>'
     +'<section class="minihow"><div class="lab">Cómo se juega</div><p>'+how+'</p>'
-    +'<div class="minichips"><span>🌐 Online 1 vs 1</span><span>❤️ Vidas = artistas</span><span>🎲 Aleatorios ocultos</span><span>🏆 Ganador ♪50</span></div></section>'
+    +'<div class="minichips"><span>🌐 Online 1 vs 1</span><span>❤️ Vidas = artistas</span><span>🎲 Aleatorios ocultos</span><span>🏆 Ganador ♪50</span><span>💰 Apuesta negociada</span></div></section>'
     +(myName()?'':'<section class="minihow"><div class="lab">Tu nombre</div><div class="whorow"><input id="og-name" placeholder="Tu nombre" maxlength="24" autocomplete="off"><button class="pri" id="og-namesave" data-og-game="'+game+'" type="button">Guardar</button></div></section>')
     +(target?'<div class="who-chips"><span class="who-chip">⚔️ Reto para '+esc(target.name)+'</span></div>':'')
     +configHTML(game,cfg)
@@ -4291,7 +4778,7 @@ function configSummaryHTML(st){
   const artists=c.artists.map((idx,i)=>i<st.round-1||st.phase==='done'?esc(A[idx]):i===st.round-1&&st.phase!=='waiting'?esc(A[idx]):'🎲 oculto').join(' · ');
   return '<p class="og-note">'+c.lives+' vida'+(c.lives===1?'':'s')+' · '
     +(st.game==='mentiroso'?c.seconds+'s entre canciones':c.questionsPerArtist+' preguntas por artista · '+c.answerSeconds+'s por pregunta'+(c.targetPoints?' · meta '+c.targetPoints+' puntos':''))
-    +'<br>Artistas: '+artists+'</p>';
+    +'<br>Artistas: '+artists+'<br>💰 '+esc(FXFBet.summaryText(st))+'</p>';
 }
 function chatHTML(st,role){
   const chat=(st.chat||[]).map(x=>'<p class="'+(x.from===role?'me':x.from==='sys'?'sys':'')+'"><b>'+esc(x.name)+':</b> '+esc(x.text)+'</p>').join('');
@@ -4302,11 +4789,17 @@ function chatHTML(st,role){
 }
 function waitingHTML(st){
   return '<div class="who-chips"><span class="who-chip wait">⏳ Esperando rival</span><span class="who-chip">'+esc(curOG.room)+'</span></div>'
-    +configSummaryHTML(st)
+    +configSummaryHTML(st)+FXFBet.panelHTML(st,curOG.role,'og')
     +'<p><input id="og-link" readonly aria-label="Link de la sala" value="'+esc(roomLinkOG(st.game,curOG.room))+'" style="width:100%;padding:12px;border-radius:10px;font-size:14px"></p>'
     +'<div class="who-actions"><button class="pri" id="og-share" type="button">Compartir</button>'
     +'<button class="sec" id="og-retar-amigos" type="button">⚔️ Retar amigos</button>'
     +'<button class="sec" id="og-copy" type="button">Copiar link</button></div>';
+}
+function bettingHTML(st,role){
+  return '<section class="miniquestion"><div class="lab">Antes de empezar</div>'
+    +'<h2>Negocien la apuesta</h2>'+configSummaryHTML(st)
+    +'<p>La partida empieza cuando ambos acepten la misma cantidad o acuerden jugar sin apuesta.</p></section>'
+    +FXFBet.panelHTML(st,role,'og');
 }
 function awardOG(st,role){
   if(st.phase!=='done'||!st.winner)return '';
@@ -4319,8 +4812,11 @@ function awardOG(st,role){
 }
 function doneHTML(st,role){
   return awardOG(st,role)
+    +(st.bet&&st.bet.started&&FXFBet.amount(st)>0
+      ?(st.winner?'<p class="reward">💰 Bote de ♪'+(FXFBet.amount(st)*2)+' para '+esc(st[st.winner].name)+', además del premio normal ♪50.</p>'
+        :'<p class="reward">💰 Empate: se devuelve ♪'+FXFBet.amount(st)+' a cada quien.</p>'):'')
     +(!st.winner?'<p class="reward">🤝 Empate.</p>':'')
-    +'<p><button class="pri" id="og-rematch" type="button">↻ Revancha</button> '
+    +'<p><button class="pri" id="og-rematch" type="button">↻ Revancha · negociar apuesta</button> '
     +'<button class="sec" id="og-exit" type="button">Salir</button></p>';
 }
 function mentirosoHTML(st,role){
@@ -4410,10 +4906,15 @@ function renderRoomOG(){
   const draft=(document.getElementById('og-in')||{}).value||'';
   const chatDraft=(document.getElementById('og-chat-in')||{}).value||'';
   const bidDraft=(document.getElementById('og-bid-num')||{}).value||'';
+  const betDraft=(document.getElementById('og-bet-custom')||{}).value;
+  FXFBet.ensureBet(st,st.config?st.config.betProposal:0);
+  if(st.bet.started)FXFBet.chargeLocal(st);
+  if(st.phase==='done'&&st.bet.started){FXFBet.createSettlements(curOG.room,st.game,st).then(()=>FXFBet.claimSettlements(true))}
   const focusedId=document.activeElement&&document.activeElement.id;
   const scrollY=window.scrollY;
   let body='';
   if(st.phase==='waiting')body=waitingHTML(st);
+  else if(st.phase==='betting')body=bettingHTML(st,role);
   else if(st.phase==='done'){
     const r=st.lastResult||{};
     body=(st.game==='cuanto'?cuantoHTML(st,role)
@@ -4423,11 +4924,14 @@ function renderRoomOG(){
   else body=st.game==='mentiroso'?mentirosoHTML(st,role):cuantoHTML(st,role);
   renderMini('<div id="og-root"><p><button class="txt" id="'+(st.phase==='done'?'og-exit':'og-abandon')+'" type="button">← '+(st.phase==='done'?'Mini Juegos':'Abandonar partida')+'</button></p>'
     +'<h1>'+meta.icon+'<br>'+meta.title+'</h1>'
-    +scoreboardHTML(st,role)+body+chatHTML(st,role)+'</div>');
+    +scoreboardHTML(st,role)
+    +(['waiting','betting','done'].includes(st.phase)?'':FXFBet.speakerHTML(st,'og',true))
+    +body+chatHTML(st,role)+'</div>');
   const cb=document.getElementById('og-chatbox');if(cb)cb.scrollTop=cb.scrollHeight;
   const inp=document.getElementById('og-in');if(inp&&draft)inp.value=draft;
   const chatInp=document.getElementById('og-chat-in');if(chatInp&&chatDraft)chatInp.value=chatDraft;
   const bidInp=document.getElementById('og-bid-num');if(bidInp&&bidDraft)bidInp.value=bidDraft;
+  const betInp=document.getElementById('og-bet-custom');if(betInp&&betDraft!=null&&document.activeElement!==betInp)betInp.value=betDraft;
   if(focusedId&&['og-in','og-chat-in','og-bid-num'].includes(focusedId)){
     const el=document.getElementById(focusedId);if(el)el.focus();
   }
@@ -4449,7 +4953,7 @@ async function openRoomFriendsOG(){
   if(!curOG||curOG.state.phase!=='waiting'){notice('Tu sala ya no está esperando rival.');return}
   const room=curOG.room,game=curOG.state.game;
   openModal('<div class="lab">⚔️ Retar amigos</div>'
-    +'<p>Elige a un amigo y le llegará el reto de <b>'+GAMES[game].title+'</b> para entrar a tu sala <b>'+esc(room)+'</b>.</p>'
+    +'<p>Elige a un amigo y le llegará el reto de <b>'+GAMES[game].title+'</b> para entrar a tu sala <b>'+esc(room)+'</b>. 💰 '+esc(FXFBet.summaryText(curOG.state))+'.</p>'
     +'<div id="og-roomfriends"><p style="color:var(--mut)">Revisando quién está en línea…</p></div>'
     +'<p><button class="sec" id="og-roomfriends-close" type="button">Cerrar</button></p>');
   const friends=friendsListOG().filter(f=>f.code!==myCode());
@@ -4475,7 +4979,8 @@ async function openRoomFriendsOG(){
 function openChallengeChoice(code,name){
   if(!myName()){notice('Primero pon tu nombre en Ajustes.');return}
   openModal('<div class="lab">⚔️ Retar a '+esc(name)+'</div>'
-    +'<p>Escoge el juego online:</p>'
+    +FXFBet.configHTML('choice',FXFBet.pendingProposal)
+    +'<p>Escoge el juego online. Tu propuesta de apuesta se conserva en los 3 juegos y se negocia en la sala:</p>'
     +'<div class="og-gamechoice">'
     +'<button class="minilevel" data-og-challenge-game="quien" data-og-code="'+esc(code)+'" data-og-fname="'+esc(name)+'" type="button"><b>🕵️ Adivina quién</b><small>Preguntas sí o no · 20 artistas</small></button>'
     +'<button class="minilevel" data-og-challenge-game="mentiroso" data-og-code="'+esc(code)+'" data-og-fname="'+esc(name)+'" type="button"><b>🤥 Mentiroso</b><small>Puja cuántas canciones conoces</small></button>'
@@ -4499,12 +5004,18 @@ document.addEventListener('click',async e=>{
   const choice=t.closest&&t.closest('[data-og-challenge-game]');
   if(choice){
     const game=choice.dataset.ogChallengeGame,code=choice.dataset.ogCode,name=choice.dataset.ogFname;
+    FXFBet.pendingProposal=FXFBet.readConfig('choice');
+    if(FXFBet.pendingProposal>FXFBet.balance()){
+      notice('Te faltan ♪'+(FXFBet.pendingProposal-FXFBet.balance())+' para proponer ♪'+FXFBet.pendingProposal+'. Tu saldo es ♪'+FXFBet.balance()+'. Propón otra cantidad o juega sin apuesta.');
+      return;
+    }
     const modal=document.getElementById('modal');if(modal)modal.hidden=true;
     if(game==='quien'){
-      if(window.FXFWhoOnline)await window.FXFWhoOnline.challenge(code,name);
+      if(window.FXFWhoOnline)await window.FXFWhoOnline.challenge(code,name,FXFBet.pendingProposal);
       return;
     }
     pendingTarget[game]={code,name};
+    if(ogDraft[game])ogDraft[game].betProposal=FXFBet.pendingProposal;
     showEntryOG(game);
     return;
   }
@@ -4541,10 +5052,19 @@ document.addEventListener('click',async e=>{
     }catch(err){roomChal.disabled=false;roomChal.textContent='⚔️ Retar';notice('Sin conexión. El reto no salió.')}
     return;
   }
+  const betQuick=t.closest&&t.closest('[data-bet-quick]');
+  if(betQuick&&betQuick.dataset.betPanel==='og'&&curOG){await actOG((st,role)=>actBetPropose(st,role,Number(betQuick.dataset.betQuick)));return}
+  if(t.closest&&t.closest('[data-bet-propose][data-bet-panel="og"]')&&curOG){
+    const v=(document.getElementById('og-bet-custom')||{}).value;
+    await actOG((st,role)=>actBetPropose(st,role,Number(v)));return;
+  }
+  if(t.closest&&t.closest('[data-bet-accept][data-bet-panel="og"]')&&curOG){await actOG((st,role)=>actBetAccept(st,role));return}
+  if(t.closest&&t.closest('[data-bet-none][data-bet-panel="og"]')&&curOG){await actOG((st,role)=>actBetNone(st,role));return}
   if(!curOG)return;
   if(t.id==='og-exit'){stopPollOG();curOG=null;showMiniGames();return}
   if(t.id==='og-abandon'){
     openModal('<div class="lab">🏳️ Abandonar partida</div><p>¿Seguro que quieres abandonar y perder?</p>'
+      +(curOG.state.bet&&curOG.state.bet.started&&FXFBet.amount(curOG.state)>0?'<p>💰 Si abandonas, pierdes tu apuesta y tu rival cobra el bote de ♪'+(FXFBet.amount(curOG.state)*2)+'.</p>':'<p>La apuesta todavía no se descuenta.</p>')
       +'<p><button class="pri" id="og-abandon-confirm" type="button">Sí, abandonar</button> '
       +'<button class="sec" id="og-abandon-cancel" type="button">Seguir jugando</button></p>');
     return;
@@ -4562,7 +5082,7 @@ document.addEventListener('click',async e=>{
   }
   if(t.id==='og-share'||t.id==='og-copy'){
     const st=curOG.state;
-    const txt=GAMES[st.game].icon+' Te reto a '+GAMES[st.game].title+' en Feat x Feat. Entra a mi sala '+curOG.room+': '+roomLinkOG(st.game,curOG.room);
+    const txt=GAMES[st.game].icon+' Te reto a '+GAMES[st.game].title+' en Feat x Feat. 💰 Apuesta: '+FXFBet.summaryText(st)+'. Ambos deben aceptar la misma cantidad. Entra a mi sala '+curOG.room+': '+roomLinkOG(st.game,curOG.room);
     try{
       if(t.id==='og-share'&&navigator.share)await navigator.share({title:'Feat x Feat · '+GAMES[st.game].title,text:txt});
       else{await navigator.clipboard.writeText(txt);notice('Invitación copiada. Pégala donde quieras.')}
@@ -4622,7 +5142,7 @@ document.addEventListener('keydown',e=>{
 });
 window.FXFOnlineGames={
   entry:showEntryOG,create:createRoomOG,join:joinRoomOG,challengeChoice:openChallengeChoice,
-  _test:{normalizeConfig,validateConfig,newState,actJoin,actBid,actCallLiar,actPass,actProve,actProveTimeout,
+  _test:{normalizeConfig,validateConfig,newState,actJoin,actBetPropose,actBetAccept,actBetNone,maybeStartOG,actSurrender,actBid,actCallLiar,actPass,actProve,actProveTimeout,
     actNextRound,actAnswerCuanto,actHangLetter,actCuantoTimeout,actNextQuestion,actRematch,
     matchArtistTitle,titleScore,songsForArtist,buildQueue,currentArtist,currentQuestion}
 };
