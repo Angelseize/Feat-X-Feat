@@ -430,6 +430,25 @@ button.who-person:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
 #og-root{max-width:100%;overflow-x:hidden}
 #og-root h1{overflow-wrap:anywhere}
 @media(max-width:380px){.og-scoreboard{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px}.og-player{padding:9px}.og-keyboard{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+/* UX online: saldo arriba, avisos de turno, vidas vinilo, bocina ganadora */
+#fxf-online-saldo{position:sticky;top:0;z-index:60;display:none;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;margin:0 0 12px;border:1px solid var(--hot);border-radius:14px;background:rgba(20,18,16,.96);box-shadow:3px 3px 0 var(--hot);font-weight:900}
+#fxf-online-saldo.on{display:flex}
+#fxf-online-saldo .amt{color:var(--hot);font-size:20px;white-space:nowrap}
+#fxf-turn-banner{position:fixed;left:50%;top:18%;z-index:999;transform:translate(-50%,-30px) scale(.96);opacity:0;pointer-events:none;max-width:min(92vw,560px);padding:18px 26px;border-radius:20px;background:var(--hot);color:#141210;font:900 clamp(28px,8vw,52px)/1.05 "DM Sans",sans-serif;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.55);overflow-wrap:anywhere;transition:transform .28s ease,opacity .28s ease}
+#fxf-turn-banner.show{transform:translate(-50%,0) scale(1);opacity:1}
+#fxf-turn-banner.rival{background:#efe9dc}
+.og-lives .fxf-life-vinyl{display:inline-flex;width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,#ff5a36 0 18%,#111 19% 58%,#2b2b2b 59% 68%,#050505 69%);box-shadow:0 0 0 2px #3a3a3a,0 0 12px rgba(255,90,54,.55);animation:fxfVinylSpin 2.4s linear infinite}
+.og-lives .fxf-life-vinyl.lost{opacity:.28;filter:grayscale(1);animation:none;box-shadow:0 0 0 2px #333}
+.og-lives .fxf-life-vinyl.breaking{animation:fxfVinylBreak .7s ease both}
+@keyframes fxfVinylSpin{to{transform:rotate(360deg)}}
+@keyframes fxfVinylBreak{0%{transform:scale(1) rotate(0)}35%{transform:scale(1.25) rotate(-18deg);filter:brightness(2)}100%{transform:scale(.82) rotate(24deg);opacity:.28;filter:grayscale(1)}}
+.bet-speaker.fxf-winner-lit{animation:fxfSpeakerWin .55s ease-in-out infinite alternate;filter:drop-shadow(0 0 34px rgba(255,215,0,.95))!important}
+@keyframes fxfSpeakerWin{from{transform:scale(1) rotate(-2deg)}to{transform:scale(1.08) rotate(2deg)}}
+.fxf-fly-note{position:fixed;z-index:1000;pointer-events:none;color:var(--hot);font:900 30px "DM Sans",sans-serif;text-shadow:0 2px 12px #000;transition:transform 1.15s cubic-bezier(.2,.8,.2,1),opacity 1.15s ease}
+.fxf-saldo-plus{position:absolute;right:14px;top:42px;color:#35d461;font-weight:900;animation:fxfPlusUp 1.6s ease both}
+@keyframes fxfPlusUp{from{opacity:0;transform:translateY(8px)}25%{opacity:1}to{opacity:0;transform:translateY(-18px)}}
+@media(prefers-reduced-motion:reduce){#fxf-turn-banner{transition:none}.og-lives .fxf-life-vinyl,.bet-speaker.fxf-winner-lit{animation:none}.fxf-fly-note{transition:none}}
 </style>
 </head>
 <body>
@@ -5379,6 +5398,87 @@ try{
     decorateSettings();
   })();
   window.FXFGoogle={session:session,start:startGoogle,signOut:signOut,_test:{parseHash:parseHash,decideLink:decideLink,showConnectedAsk:showConnectedAsk,showSwitchWarning:showSwitchWarning}};
+})();
+</script>
+
+<script>
+(function(){
+'use strict';
+var lastCue='',lastLives={},winnerDone={};
+function coinsNow(){return Math.max(0,Math.floor(+localStorage.getItem('fxf-coins')||0))}
+function mainEl(){return document.querySelector('main')||document.body}
+function ensureSaldo(){
+ var bar=document.getElementById('fxf-online-saldo');
+ if(!bar){bar=document.createElement('div');bar.id='fxf-online-saldo';bar.innerHTML='<span>Saldo</span><span class="amt">♪<span id="fxf-online-saldo-amt">0</span></span>';var m=mainEl();m.insertBefore(bar,m.firstChild)}
+ var txt=(mainEl().innerText||'');
+ var online=/Mentiroso|Cuánto conoces|Adivina quién/.test(txt)&&/(sala|Turno|turno|apuesta|Esperando rival|Tu propuesta|Bote)/i.test(txt);
+ bar.classList.toggle('on',!!online);
+ var amt=document.getElementById('fxf-online-saldo-amt');if(amt&&amt.textContent!=String(coinsNow()))amt.textContent=coinsNow();
+ return bar;
+}
+function banner(text,rival){
+ var b=document.getElementById('fxf-turn-banner');
+ if(!b){b=document.createElement('div');b.id='fxf-turn-banner';b.setAttribute('role','status');document.body.appendChild(b)}
+ b.textContent=text;b.className=rival?'rival':'';
+ requestAnimationFrame(function(){b.classList.add('show')});
+ clearTimeout(b._t);b._t=setTimeout(function(){b.classList.remove('show')},1700);
+}
+function cueFromText(txt){
+ var m;
+ if(/Te toca decir|Di las canciones|escribe las canciones/i.test(txt))return['Tu turno: di las canciones',false];
+ if(/Tu turno: sube la puja/i.test(txt))return['Tu turno: puja o di Mentiroso',false];
+ if(/Te falta responder/i.test(txt))return['Tu turno: responde',false];
+ if(/Aceptar ♪|aceptar la apuesta|punto medio/i.test(txt)&&/Tu propuesta|Bote si aceptan/i.test(txt))return['Te toca aceptar la apuesta',false];
+ if(/Escoge tu personaje|Elige tu personaje|escoge un artista/i.test(txt))return['Te toca escoger',false];
+ if(/Responde sí o no|¿Es .+\?/.test(txt)&&/Sí/.test(txt)&&/No/.test(txt)&&/Adivina quién/.test(txt))return['Tu turno: responde sí o no',false];
+ m=txt.match(/Turno de ([^\n.]{1,60})/);if(m)return['Turno de '+m[1].trim(),true];
+ if(/Tu turno/.test(txt))return['Tu turno',false];
+ if(/Esperando rival/.test(txt))return['Esperando rival',true];
+ return null;
+}
+function vinylizeLives(){
+ document.querySelectorAll('.og-lives').forEach(function(el,idx){
+  var spans=[].slice.call(el.children);var total=spans.length;var alive=spans.filter(function(x){return !x.classList.contains('lost')}).length;
+  var key=idx+':'+total;var prev=lastLives[key];
+  spans.forEach(function(sp,i){if(sp.textContent)sp.textContent='';sp.classList.add('fxf-life-vinyl');if(prev!=null&&alive<prev&&i===alive)sp.classList.add('breaking')});
+  el.setAttribute('aria-label',alive+' de '+total+' vidas en vinilos');
+  lastLives[key]=alive;
+ });
+ // Ahorcado online: corazones de texto -> vinilos visibles
+ document.querySelectorAll('p').forEach(function(p){
+  if(/^Vinilos:/.test(p.textContent||'')&&p.textContent.indexOf('❤️')>=0){
+   var n=(p.textContent.match(/❤️/g)||[]).length;var rest=p.textContent.replace(/^Vinilos:\s*❤️*\s*/,'');
+   p.innerHTML='Vinilos: <span class="og-lives" style="display:inline-flex;vertical-align:middle">'+Array.from({length:6},function(_,i){return '<span class="fxf-life-vinyl'+(i<n?'':' lost')+'"></span>'}).join('')+'</span> '+rest.replace(/</g,'&lt;');
+  }
+ });
+}
+function winnerFx(txt){
+ var m=txt.match(/se lleva el bote de ♪(\d+)/);
+ if(!m||!/¡Ganaste!/.test(txt))return;
+ var key=m[0]+':'+coinsNow();if(winnerDone[key])return;winnerDone[key]=1;
+ var sp=document.querySelector('.bet-speaker');var bar=ensureSaldo();
+ if(sp)sp.classList.add('fxf-winner-lit');
+ var from=sp?sp.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0};
+ var to=bar.getBoundingClientRect();
+ for(var i=0;i<14;i++){
+  var note=document.createElement('div');note.className='fxf-fly-note';note.textContent=i%3?'♪':'♫';
+  note.style.left=(from.left+from.width/2)+'px';note.style.top=(from.top+from.height/2)+'px';document.body.appendChild(note);
+  (function(note,i){requestAnimationFrame(function(){note.style.transform='translate('+((to.left+to.width-70)-(from.left+from.width/2)+(i%5-2)*18)+'px,'+((to.top+18)-(from.top+from.height/2))+'px) scale(.65) rotate('+(i*37%120-60)+'deg)';note.style.opacity='0'});setTimeout(function(){note.remove()},1400)})(note,i);
+ }
+ var plus=document.createElement('span');plus.className='fxf-saldo-plus';plus.textContent='+♪'+m[1];bar.appendChild(plus);setTimeout(function(){plus.remove()},1700);
+ try{if(localStorage.getItem('fxf-sound')!=='0'){var AC=window.AudioContext||window.webkitAudioContext;if(AC){var ac=new AC();[523,659,784,1046].forEach(function(f,i){var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='sine';g.gain.value=.08;o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+i*.12);o.stop(ac.currentTime+i*.12+.22)})}}}catch(e){}
+}
+var scheduled=false;
+function scan(){
+ scheduled=false;ensureSaldo();vinylizeLives();
+ var txt=mainEl().innerText||'';var cue=cueFromText(txt);
+ if(cue){var key=cue[0];if(key!==lastCue){lastCue=key;banner(cue[0],cue[1])}}
+ winnerFx(txt);
+}
+function queue(){if(!scheduled){scheduled=true;setTimeout(scan,60)}}
+new MutationObserver(queue).observe(document.body,{childList:true,subtree:true,characterData:true});
+setInterval(ensureSaldo,1000);queue();
+window.FXFOnlineUX={cueFromText:cueFromText,scan:scan};
 })();
 </script>
 </body>
