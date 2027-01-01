@@ -432,7 +432,8 @@ button.who-person:focus-visible{outline:3px solid var(--hot);outline-offset:3px}
 @media(max-width:380px){.og-scoreboard{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px}.og-player{padding:9px}.og-keyboard{grid-template-columns:repeat(6,minmax(0,1fr))}}
 
 /* UX online: saldo arriba, avisos de turno, vidas vinilo, bocina ganadora */
-#fxf-online-saldo{position:sticky;top:0;z-index:60;display:none;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;margin:0 0 12px;border:1px solid var(--hot);border-radius:14px;background:rgba(20,18,16,.96);box-shadow:3px 3px 0 var(--hot);font-weight:900}
+#fxf-online-saldo{position:fixed;top:8px;left:50%;transform:translateX(-50%);width:min(428px,calc(100vw - 32px));box-sizing:border-box;z-index:70;display:none;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border:1px solid var(--hot);border-radius:14px;background:rgba(20,18,16,.97);box-shadow:3px 3px 0 var(--hot);font-weight:900}
+body.fxf-saldo-on #miniscreen{padding-top:84px}
 #fxf-online-saldo.on{display:flex}
 #fxf-online-saldo .amt{color:var(--hot);font-size:20px;white-space:nowrap}
 #fxf-turn-banner{position:fixed;left:50%;top:18%;z-index:999;transform:translate(-50%,-30px) scale(.96);opacity:0;pointer-events:none;max-width:min(92vw,560px);padding:18px 26px;border-radius:20px;background:var(--hot);color:#141210;font:900 clamp(28px,8vw,52px)/1.05 "DM Sans",sans-serif;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.55);overflow-wrap:anywhere;transition:transform .28s ease,opacity .28s ease}
@@ -5406,13 +5407,19 @@ try{
 'use strict';
 var lastCue='',lastLives={},winnerDone={};
 function coinsNow(){return Math.max(0,Math.floor(+localStorage.getItem('fxf-coins')||0))}
-function mainEl(){return document.querySelector('main')||document.body}
+function mainEl(){var sc=document.getElementById('miniscreen');return (sc&&!sc.hidden)?sc:document.body}
 function ensureSaldo(){
  var bar=document.getElementById('fxf-online-saldo');
- if(!bar){bar=document.createElement('div');bar.id='fxf-online-saldo';bar.innerHTML='<span>Saldo</span><span class="amt">♪<span id="fxf-online-saldo-amt">0</span></span>';var m=mainEl();m.insertBefore(bar,m.firstChild)}
- var txt=(mainEl().innerText||'');
- var online=/Mentiroso|Cuánto conoces|Adivina quién/.test(txt)&&/(sala|Turno|turno|apuesta|Esperando rival|Tu propuesta|Bote)/i.test(txt);
+ if(!bar){bar=document.createElement('div');bar.id='fxf-online-saldo';bar.setAttribute('role','status');bar.setAttribute('aria-label','Tu saldo');bar.innerHTML='<span>Saldo</span><span class="amt">♪<span id="fxf-online-saldo-amt">0</span></span>';document.body.appendChild(bar)}
+ var sc=document.getElementById('miniscreen');
+ var online=false;
+ if(sc&&!sc.hidden){
+  var h=sc.querySelector('h1');var head=h?(h.innerText||h.textContent||''):'';
+  var txt=sc.innerText||'';
+  online=/Mentiroso|Cuánto conoces|Adivina\s*quién/.test(head)||(/\b(ML|CC|WQ)-[A-Z0-9]{6}\b/.test(txt)&&/(sala|Turno|turno|apuesta|Esperando rival|Tu propuesta|Bote)/i.test(txt));
+ }
  bar.classList.toggle('on',!!online);
+ document.body.classList.toggle('fxf-saldo-on',!!online);
  var amt=document.getElementById('fxf-online-saldo-amt');if(amt&&amt.textContent!=String(coinsNow()))amt.textContent=coinsNow();
  return bar;
 }
@@ -5477,7 +5484,7 @@ function scan(){
 }
 function queue(){if(!scheduled){scheduled=true;setTimeout(scan,60)}}
 new MutationObserver(queue).observe(document.body,{childList:true,subtree:true,characterData:true});
-setInterval(ensureSaldo,1000);queue();
+setInterval(ensureSaldo,500);queue();
 window.FXFOnlineUX={cueFromText:cueFromText,scan:scan};
 })();
 </script>
