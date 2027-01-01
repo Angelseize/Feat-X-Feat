@@ -446,10 +446,16 @@ body.fxf-saldo-on #miniscreen{padding-top:84px}
 @keyframes fxfVinylBreak{0%{transform:scale(1) rotate(0)}35%{transform:scale(1.25) rotate(-18deg);filter:brightness(2)}100%{transform:scale(.82) rotate(24deg);opacity:.28;filter:grayscale(1)}}
 .bet-speaker.fxf-winner-lit{animation:fxfSpeakerWin .55s ease-in-out infinite alternate;filter:drop-shadow(0 0 34px rgba(255,215,0,.95))!important}
 @keyframes fxfSpeakerWin{from{transform:scale(1) rotate(-2deg)}to{transform:scale(1.08) rotate(2deg)}}
-.fxf-fly-note{position:fixed;z-index:1000;pointer-events:none;color:var(--hot);font:900 30px "DM Sans",sans-serif;text-shadow:0 2px 12px #000;transition:transform 1.15s cubic-bezier(.2,.8,.2,1),opacity 1.15s ease}
-.fxf-saldo-plus{position:absolute;right:14px;top:42px;color:#35d461;font-weight:900;animation:fxfPlusUp 1.6s ease both}
+.fxf-fly-note{position:fixed;z-index:2100;pointer-events:none;color:#ffd23f;font:900 38px "DM Sans",sans-serif;text-shadow:0 0 14px rgba(255,90,54,.95),0 3px 10px #000;will-change:transform,opacity}
+#fxf-win-fx{position:fixed;inset:0;z-index:2000;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(circle at 50% 46%,rgba(255,210,63,.28),rgba(0,0,0,.18) 42%,rgba(0,0,0,0) 72%)}
+#fxf-win-fx .fxf-win-speaker{width:min(46vw,190px);height:min(46vw,190px);animation:fxfSpeakerWin .5s ease-in-out infinite alternate;filter:drop-shadow(0 0 42px rgba(255,215,0,1))}
+#fxf-win-fx .fxf-win-speaker svg{width:100%;height:100%;display:block}
+#fxf-win-fx .fxf-win-label{font:900 clamp(26px,7vw,44px)/1.05 "DM Sans",sans-serif;color:#fff;text-align:center;text-shadow:0 3px 16px #000,0 0 24px rgba(255,210,63,.8);padding:0 18px}
+#fxf-win-fx .fxf-win-amt{font:900 clamp(34px,10vw,64px)/1 "DM Sans",sans-serif;color:#35d461;text-shadow:0 3px 16px #000,0 0 28px rgba(53,212,97,.85)}
+#fxf-online-saldo.fxf-saldo-pulse{box-shadow:0 0 0 3px #35d461,0 0 34px rgba(53,212,97,.95)}
+.fxf-saldo-plus{position:absolute;right:14px;top:42px;color:#35d461;font:900 24px "DM Sans",sans-serif;text-shadow:0 2px 10px #000;animation:fxfPlusUp 2.6s ease both}
 @keyframes fxfPlusUp{from{opacity:0;transform:translateY(8px)}25%{opacity:1}to{opacity:0;transform:translateY(-18px)}}
-@media(prefers-reduced-motion:reduce){#fxf-turn-banner{transition:none}.og-lives .fxf-life-vinyl,.bet-speaker.fxf-winner-lit{animation:none}.fxf-fly-note{transition:none}}
+@media(prefers-reduced-motion:reduce){#fxf-turn-banner{transition:none}.og-lives .fxf-life-vinyl,.bet-speaker.fxf-winner-lit,#fxf-win-fx .fxf-win-speaker{animation:none}.fxf-fly-note{display:none}}
 </style>
 </head>
 <body>
@@ -2423,8 +2429,10 @@ async function claimSettlements(showNotice){
       setBalance(balance()+delta);
       total+=delta;
     });
-    if(total>0&&showNotice!==false&&typeof miniNotice==='function'){
-      miniNotice('💰 Cobraste ♪'+total+' de apuestas. Saldo ♪'+balance()+'.');
+    if(total>0){
+      if(showNotice!==false&&typeof miniNotice==='function')miniNotice('💰 Cobraste ♪'+total+' de apuestas. Saldo ♪'+balance()+'.');
+      if(typeof window!=='undefined'&&typeof window.FXFWinFx==='function')window.FXFWinFx(total,'¡Cobraste tu apuesta!');
+      else if(typeof window!=='undefined')window.__fxfPendingWinFx={amount:total,label:'¡Cobraste tu apuesta!',ts:Date.now()};
     }
     return total;
   }catch(e){return 0}
@@ -2606,7 +2614,7 @@ function summaryText(st){
 }
 window.FXFBet={QUICK,normalizeAmount,midpoint,newBet,ensureBet,resetBet,propose,accept,noBet,resolved,amount,markStarted,
   settlements,chargeLocal,createSettlements,claimSettlements,configHTML,readConfig,panelHTML,summaryText,balance,displayPot,potTier,speakerHTML,playCoinSound,shakeSpeakerEl,
-  pendingProposal:0,
+  pendingProposal:0,speakerSVG,
   _test:{newBet,propose,accept,noBet,midpoint,settlements,markStarted,normalizeAmount,displayPot,potTier}};
 document.addEventListener('click',e=>{
   const el=e.target.closest&&e.target.closest('[data-bet-speaker]');
@@ -2617,8 +2625,11 @@ document.addEventListener('keydown',e=>{
   if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();shakeSpeakerEl(el,false)}
 });
 bindConfigQuick();
-setTimeout(()=>claimSettlements(true),3000);
-setInterval(()=>claimSettlements(true),25000);
+setTimeout(()=>claimSettlements(true),1000);
+setInterval(()=>{if(!document.hidden)claimSettlements(true)},5000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)claimSettlements(true)});
+window.addEventListener('focus',()=>claimSettlements(true));
+window.addEventListener('pageshow',()=>claimSettlements(true));
 })();
 </script>
 
@@ -3014,6 +3025,7 @@ function awardIfWon(st,role){
   if(localStorage.getItem(key))return '<p class="reward">🏆 ¡Ganaste! ♪50 ya cobrados.</p>';
   localStorage.setItem(key,'1');
   setCoins(coins()+50);
+  if(st.bet&&st.bet.started&&FXFBet.amount(st)>0)setTimeout(()=>{if(window.FXFWinFx)window.FXFWinFx(FXFBet.amount(st)*2,'¡Ganaste el bote!')},350);
   const s=onlineStreakGet();const current=s.current+1;
   const saved=[...MINI_CHECKPOINTS].filter(c=>c<=current).pop()||s.saved;
   onlineStreakSet({current,saved:Math.max(s.saved,saved)});
@@ -3201,7 +3213,7 @@ function startPoll(){
       if(json!==cur.json){cur.state=got.state;cur.json=json;renderOnline()}
       tickTimer();
     }catch(e){}
-  },2500);
+  },1200);
 }
 function stopPoll(){
   if(pollTimer){clearInterval(pollTimer);pollTimer=null}
@@ -3806,7 +3818,7 @@ async function openDM(code,name){
       if(rows.length){const list=JSON.parse(rows[0].host).msgs||[];
         if(JSON.stringify(list)!==JSON.stringify(msgs)){msgs=list;const draft=(document.getElementById('whoon-dmin')||{}).value||'';draw(msgs);const inp=document.getElementById('whoon-dmin');if(inp)inp.value=draft}}
     }catch(e){}
-  },3000);
+  },2000);
 }
 async function sendDM(code,name){
   const inp=document.getElementById('whoon-dmin');const text=inp?inp.value.trim():'';
@@ -3821,7 +3833,13 @@ async function sendDM(code,name){
     openDM(code,name);
   }catch(e){notice('Sin conexión. No se envió.')}
 }
+let checkChallengeBusy=false;
 async function checkChallenge(){
+  if(document.hidden||checkChallengeBusy)return;
+  checkChallengeBusy=true;
+  try{return await checkChallengeInner()}finally{checkChallengeBusy=false}
+}
+async function checkChallengeInner(){
   if(document.hidden)return;
   const modal=document.getElementById('modal');
   if(modal&&!modal.hidden)return;
@@ -3993,9 +4011,12 @@ document.addEventListener('keydown',e=>{
 window.showWhoEntry=showWhoEntryOnline;
 window.FXFWhoOnline={create:createRoom,join:joinRoom,entry:showWhoEntryOnline,challenge:challengeFriend,dm:openDM,
   _test:{newState,actJoin,actChoose,actBetPropose,actBetAccept,actBetNone,maybeStartWho,actAskPreset,actAskFree,actAnswer,actElim,actTimeout,actGuess,actSurrender,actRematch,onlineStreakGet,onlineStreakSet,TURN_SECONDS,ANSWER_SECONDS,DECIDE_SECONDS,friendReqId,parseFriendReq,syncFriendRequests,requestFriend,reservedUidForName,fmtUid,framedNameHTML,ensureMyUid,syncMyProfile,fetchProfiles,searchFriends}};
-heartbeat();setInterval(heartbeat,45000);syncMyProfile();
-setTimeout(checkFriendRequests,2500);setInterval(checkFriendRequests,60000);
-setTimeout(checkChallenge,3500);setInterval(checkChallenge,25000);
+heartbeat();setInterval(heartbeat,20000);syncMyProfile();
+setTimeout(checkFriendRequests,1200);setInterval(()=>{if(!document.hidden)checkFriendRequests()},8000);
+setTimeout(checkChallenge,800);setInterval(checkChallenge,3000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkChallenge();checkFriendRequests();heartbeat()}});
+window.addEventListener('focus',()=>{checkChallenge();checkFriendRequests()});
+window.addEventListener('pageshow',()=>{checkChallenge();checkFriendRequests()});
 try{
   const q=new URLSearchParams(location.search);
   const room=q.get('quien');
@@ -4612,7 +4633,7 @@ function startPollOG(){
       if(json!==curOG.json){curOG.state=got.state;curOG.json=json;renderRoomOG()}
       tickOG();
     }catch(e){}
-  },2000);
+  },1000);
 }
 function tickOG(){
   if(!curOG)return;
@@ -4828,6 +4849,7 @@ function awardOG(st,role){
   if(localStorage.getItem(key))return '<p class="reward">🏆 ¡Ganaste! ♪50 ya cobrados.</p>';
   localStorage.setItem(key,'1');
   setCoins(coins()+50);
+  if(st.bet&&st.bet.started&&FXFBet.amount(st)>0)setTimeout(()=>{if(window.FXFWinFx)window.FXFWinFx(FXFBet.amount(st)*2,'¡Ganaste el bote!')},350);
   return '<p class="reward">🏆 ¡Ganaste! +♪50 · Saldo ♪'+coins()+'</p>';
 }
 function doneHTML(st,role){
@@ -5405,10 +5427,10 @@ try{
 <script>
 (function(){
 'use strict';
-var lastCue='',lastLives={},winnerDone={};
+var lastCue='',lastLives={},winnerDone={},winFxUntil=0;
 function coinsNow(){return Math.max(0,Math.floor(+localStorage.getItem('fxf-coins')||0))}
 function mainEl(){var sc=document.getElementById('miniscreen');return (sc&&!sc.hidden)?sc:document.body}
-function ensureSaldo(){
+function ensureSaldo(force){
  var bar=document.getElementById('fxf-online-saldo');
  if(!bar){bar=document.createElement('div');bar.id='fxf-online-saldo';bar.setAttribute('role','status');bar.setAttribute('aria-label','Tu saldo');bar.innerHTML='<span>Saldo</span><span class="amt">♪<span id="fxf-online-saldo-amt">0</span></span>';document.body.appendChild(bar)}
  var sc=document.getElementById('miniscreen');
@@ -5418,7 +5440,7 @@ function ensureSaldo(){
   var txt=sc.innerText||'';
   online=/Mentiroso|Cuánto conoces|Adivina\s*quién/.test(head)||(/\b(ML|CC|WQ)-[A-Z0-9]{6}\b/.test(txt)&&/(sala|Turno|turno|apuesta|Esperando rival|Tu propuesta|Bote)/i.test(txt));
  }
- bar.classList.toggle('on',!!online);
+ bar.classList.toggle('on',!!online||!!force||Date.now()<winFxUntil);
  document.body.classList.toggle('fxf-saldo-on',!!online);
  var amt=document.getElementById('fxf-online-saldo-amt');if(amt&&amt.textContent!=String(coinsNow()))amt.textContent=coinsNow();
  return bar;
@@ -5459,22 +5481,72 @@ function vinylizeLives(){
   }
  });
 }
-function winnerFx(txt){
- var m=txt.match(/se lleva el bote de ♪(\d+)/);
- if(!m||!/¡Ganaste!/.test(txt))return;
- var key=m[0]+':'+coinsNow();if(winnerDone[key])return;winnerDone[key]=1;
- var sp=document.querySelector('.bet-speaker');var bar=ensureSaldo();
- if(sp)sp.classList.add('fxf-winner-lit');
- var from=sp?sp.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0};
- var to=bar.getBoundingClientRect();
- for(var i=0;i<14;i++){
-  var note=document.createElement('div');note.className='fxf-fly-note';note.textContent=i%3?'♪':'♫';
-  note.style.left=(from.left+from.width/2)+'px';note.style.top=(from.top+from.height/2)+'px';document.body.appendChild(note);
-  (function(note,i){requestAnimationFrame(function(){note.style.transform='translate('+((to.left+to.width-70)-(from.left+from.width/2)+(i%5-2)*18)+'px,'+((to.top+18)-(from.top+from.height/2))+'px) scale(.65) rotate('+(i*37%120-60)+'deg)';note.style.opacity='0'});setTimeout(function(){note.remove()},1400)})(note,i);
- }
- var plus=document.createElement('span');plus.className='fxf-saldo-plus';plus.textContent='+♪'+m[1];bar.appendChild(plus);setTimeout(function(){plus.remove()},1700);
- try{if(localStorage.getItem('fxf-sound')!=='0'){var AC=window.AudioContext||window.webkitAudioContext;if(AC){var ac=new AC();[523,659,784,1046].forEach(function(f,i){var o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.type='sine';g.gain.value=.08;o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+i*.12);o.stop(ac.currentTime+i*.12+.22)})}}}catch(e){}
+var lastWinFx={amount:0,ts:0};
+function reducedMotion(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
+function winSound(){
+ try{if(localStorage.getItem('fxf-sound')==='0')return;var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;var ac=winSound._ac||(winSound._ac=new AC());if(ac.state==='suspended')ac.resume();[523,659,784,1046,1318].forEach(function(f,i){var o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.12,ac.currentTime+i*.13);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+i*.13+.34);o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+i*.13);o.stop(ac.currentTime+i*.13+.36)})}catch(e){}
 }
+function showWinFx(amount,label){
+ amount=Math.max(0,Math.floor(+amount||0));if(!amount)return false;
+ var now=Date.now();
+ if(lastWinFx.amount===amount&&now-lastWinFx.ts<4000)return false;
+ lastWinFx={amount:amount,ts:now};winFxUntil=now+3400;
+ var bar=ensureSaldo(true);
+ bar.classList.add('fxf-saldo-pulse');
+ var old=document.getElementById('fxf-win-fx');if(old)old.remove();
+ var ov=document.createElement('div');ov.id='fxf-win-fx';ov.setAttribute('role','status');
+ ov.setAttribute('aria-label',(label||'¡Ganaste el bote!')+' Más '+amount+' notas');
+ var speaker='';
+ try{if(window.FXFBet&&FXFBet.speakerSVG)speaker=FXFBet.speakerSVG(amount,'winfx-'+amount)}catch(e){}
+ if(!speaker){var sp=document.querySelector('.bet-speaker svg');speaker=sp?sp.outerHTML:'<div style="font-size:120px">🔊</div>'}
+ ov.innerHTML='<div class="fxf-win-speaker bet-speaker fxf-winner-lit">'+speaker+'</div>'
+  +'<div class="fxf-win-label">'+String(label||'¡Ganaste el bote!').replace(/</g,'&lt;')+'</div>'
+  +'<div class="fxf-win-amt">+♪'+amount+'</div>';
+ document.body.appendChild(ov);
+ var plus=document.createElement('span');plus.className='fxf-saldo-plus';plus.textContent='+♪'+amount;bar.appendChild(plus);
+ winSound();
+ if(!reducedMotion()){
+  var spEl=ov.querySelector('.fxf-win-speaker');
+  var from=spEl?spEl.getBoundingClientRect():{left:innerWidth/2-80,top:innerHeight/2-80,width:160,height:160};
+  var to=bar.getBoundingClientRect();
+  var sx=from.left+from.width/2,sy=from.top+from.height/2;
+  var tx=to.left+to.width-56,ty=to.top+to.height/2;
+  for(var i=0;i<30;i++){
+   var note=document.createElement('div');note.className='fxf-fly-note';note.textContent=i%3?'♪':'♫';
+   note.style.left=sx+'px';note.style.top=sy+'px';note.style.fontSize=(28+(i%5)*7)+'px';
+   document.body.appendChild(note);
+   var dx=tx-sx+(i%7-3)*16,dy=ty-sy;
+   var arcX=dx*.45+(i%9-4)*34,arcY=dy*.45-90-(i%6)*26;
+   var delay=i*55,dur=1500+(i%6)*140;
+   if(note.animate){
+    note.animate([
+     {transform:'translate(-50%,-50%) scale(.55) rotate(0deg)',opacity:0},
+     {transform:'translate(calc(-50% + '+arcX+'px),calc(-50% + '+arcY+'px)) scale(1.25) rotate('+((i*47)%160-80)+'deg)',opacity:1,offset:.48},
+     {transform:'translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px)) scale(.7) rotate('+((i*71)%220-110)+'deg)',opacity:0}
+    ],{duration:dur,delay:delay,easing:'cubic-bezier(.2,.75,.25,1)',fill:'both'});
+   }else{
+    note.style.transition='transform '+dur+'ms cubic-bezier(.2,.75,.25,1) '+delay+'ms,opacity '+dur+'ms ease '+delay+'ms';
+    requestAnimationFrame(function(n,dx,dy){return function(){n.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px)) scale(.7)';n.style.opacity='0'}}(note,dx,dy));
+   }
+   (function(n){setTimeout(function(){n.remove()},delay+dur+250)})(note);
+  }
+ }
+ setTimeout(function(){ov.remove();plus.remove();bar.classList.remove('fxf-saldo-pulse');ensureSaldo()},3400);
+ return true;
+}
+function winnerFx(txt){
+ /* Respaldo al reabrir una partida ya ganada/cobrada. El disparo principal es
+    explícito al ganar y al cobrar la liquidación; los textos reales son
+    "Bote de ♪X para ..." (OG) y "Bote de ♪X para el ganador" (quién). */
+ var m=txt.match(/(?:se lleva el bote de|Bote de) ♪(\d+)/);
+ if(!m||!/¡Ganaste!/.test(txt)||!/ya cobrados/.test(txt))return;
+ var room=(txt.match(/\b(?:ML|CC|WQ)-[A-Z0-9]{6}\b/)||['sala'])[0];
+ var key='fxf-winfx-seen-'+room+'-'+m[1];
+ try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,'1')}catch(e){if(winnerDone[key])return;winnerDone[key]=1}
+ showWinFx(+m[1],'¡Ganaste el bote!');
+}
+window.FXFWinFx=showWinFx;
+if(window.__fxfPendingWinFx){var pend=window.__fxfPendingWinFx;window.__fxfPendingWinFx=null;setTimeout(function(){showWinFx(pend.amount,pend.label)},250)}
 var scheduled=false;
 function scan(){
  scheduled=false;ensureSaldo();vinylizeLives();
@@ -5485,7 +5557,7 @@ function scan(){
 function queue(){if(!scheduled){scheduled=true;setTimeout(scan,60)}}
 new MutationObserver(queue).observe(document.body,{childList:true,subtree:true,characterData:true});
 setInterval(ensureSaldo,500);queue();
-window.FXFOnlineUX={cueFromText:cueFromText,scan:scan};
+window.FXFOnlineUX={cueFromText:cueFromText,scan:scan,showWinFx:showWinFx};
 })();
 </script>
 </body>
